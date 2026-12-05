@@ -63,11 +63,24 @@ def daily_readings(day: datetime, end: datetime, reference: str) -> list[RawMeas
 def quarter_readings(end: datetime, reference: str) -> list[RawMeasurement]:
     """Reproduce the live PAS600 day, including its last quarter at the following midnight."""
     settings = dict(categories=[dict(row, has_meter=True) for row in channels()], costs_demo=True)
-    data = scenario(end - timedelta(minutes=1), ZONE.key, settings)
+    end = end.astimezone(UTC).astimezone(ZONE)
+    data = scenario(end.astimezone(UTC) - timedelta(minutes=1), ZONE.key, settings)
     data = data.model_copy(update={"end": end})
     return [RawMeasurement(building_id=BUILDING, category_id=row.category_id, source_id=SOURCES[row.category_id],
         start=row.start, end=row.end, value=str(row.energy), unit="kWh", source_evidence_ref=reference,
         correlation_ref=reference) for row in generate_samples(data)]
+
+
+async def admit_readings(database: Database, samples: list[RawMeasurement], reference: str,
+                         admitted_at: datetime, attempt_id: UUID) -> None:
+    """Admit one synthetic batch with the same validation and audit trail as historical seed data."""
+    receiver = Reception(database, FrozenClock(admitted_at), authorized_processes={ACTOR: {BUILDING}},
+                         calendar_processes=(ACTOR,))
+    result = await receiver.accept(attempt_id, BUILDING, reference, ACTOR,
+        [row.model_dump() for row in samples], reference)
+    failures = {row.reason_code for row in result.results if row.status not in {"accepted", "duplicate"}}
+    if len(result.results) != len(samples) or failures:
+        raise ValueError(f"Incorporación incompleta para {reference}: {failures}")
 
 
 async def history(database: Database, start: datetime, first_live_day: datetime) -> None:
@@ -86,11 +99,5 @@ async def history(database: Database, start: datetime, first_live_day: datetime)
         if ref not in completed:
             samples = (quarter_readings(end, ref) if day >= first_live_day - timedelta(days=1)
                        else daily_readings(day, end, ref))
-            receiver = Reception(database, FrozenClock(end), authorized_processes={ACTOR: {BUILDING}},
-                                 calendar_processes=(ACTOR,))
-            result = await receiver.accept(uuid5(BUILDING, ref), BUILDING, ref, ACTOR,
-                [row.model_dump() for row in samples], ref)
-            failures = {row.reason_code for row in result.results if row.status not in {"accepted", "duplicate"}}
-            if len(result.results) != len(samples) or failures:
-                raise ValueError(f"Incorporación incompleta para {day.date()}: {failures}")
+            await admit_readings(database, samples, ref, end, uuid5(BUILDING, ref))
         day = end

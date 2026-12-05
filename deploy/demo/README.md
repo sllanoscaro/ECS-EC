@@ -21,7 +21,7 @@ Los archivos están en `${XDG_STATE_HOME:-$HOME/.local/state}/ecs-ec/presentatio
 | Tiempo | Vista y acción |
 | --- | --- |
 | 0:00–0:45 | En el dashboard, mostrar la cobertura y seleccionar una categoría para cambiar la curva del día. |
-| 0:45–1:35 | En **Consumo**, abrir el detalle de un intervalo y cambiar la agrupación a días para recorrer el histórico. |
+| 0:45–1:35 | En **Consumo**, elegir una fecha del mes anterior en **Día completo** y pulsar **Consultar**. Comparar el total del gráfico con la tabla. Repetir con el último día cerrado para mostrar los cuartos de hora. |
 | 1:35–2:35 | En **Costos**, alternar los dos ciclos cerrados. Mostrar la distribución por categoría y la diferencia respecto de la boleta simulada. |
 | 2:35–3:15 | En **Reportes**, abrir el enlace mensual que imprimió el arranque. Mostrar la vista previa y descargar el PDF. |
 | 3:15–3:55 | En **Reglas de notificación**, seleccionar **Prueba SMTP de un minuto**, pulsar **Previsualizar fechas** y **Activar regla**. |
@@ -29,7 +29,7 @@ Los archivos están en `${XDG_STATE_HOME:-$HOME/.local/state}/ecs-ec/presentatio
 | 5:20–5:55 | En **Notificaciones**, actualizar el historial y abrir la entrega aceptada. Mostrar el mensaje dirigido al operador en [Mailpit](http://localhost:8070/) y pulsar **Pausar regla** en la regla de prueba. |
 | 5:55–6:30 | En Grafana, mostrar los registros de Loki y abrir una traza en Jaeger. |
 
-La primera carga crea lecturas diarias desde el inicio del mismo mes del año anterior y cuartos de hora para el último día cerrado. El simulador PAS600 publica el día en curso por SFTP. Los dos ciclos previos al primer arranque incluyen tarifa BT4.3 ilustrativa, máximos documentales simulados, cálculo, boleta y contraste. El resumen diario queda activo y el buzón contiene un ejemplo. Mailpit captura el SMTP local dirigido al operador. La entrega a la bandeja de Gmail requiere configurar un relay externo.
+La primera carga crea lecturas diarias desde el inicio del mismo mes del año anterior y cuartos de hora para el último día cerrado. El simulador PAS600 publica el día en curso por SFTP. Si la demo estuvo apagada, el arranque recupera las lecturas sintéticas pendientes de los días cerrados de la configuración inicial. Cuando hay lecturas que recuperar, puede esperar hasta el próximo cuarto de hora para incorporarlas. Los dos ciclos previos al primer arranque incluyen tarifa BT4.3 ilustrativa, máximos documentales simulados, cálculo, boleta y contraste. El resumen diario queda activo y el buzón contiene un ejemplo. Mailpit captura el SMTP local dirigido al operador. La entrega a la bandeja de Gmail requiere configurar un relay externo.
 
 Para bajar la demo y volver a iniciarla desde la raíz:
 

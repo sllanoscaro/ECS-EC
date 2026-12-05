@@ -26,6 +26,7 @@ function ConsumptionContent() {
   const [period, setPeriod] = useState<Period | null>(null);
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
+  const [selection, setSelection] = useState<'day' | 'range'>('range');
   const [granularity, setGranularity] = useState<Granularity>("detail");
   useBuildingTimezone(catalog?.timezone);
   useEffect(() => {
@@ -43,13 +44,13 @@ function ConsumptionContent() {
     const scale = new URLSearchParams(window.location.search).get('escala');
     if (['hour', 'day', 'month', 'year'].includes(scale ?? '')) setGranularity(scale as Granularity);
   }, []);
-  const query = useConsumptionQuery(category, period, consumptionApi.detail, granularity);
+  const query = useConsumptionQuery(category, period, consumptionApi.detail, selection === 'day' ? 'detail' : granularity);
   if (catalogError) return <div className="notice notice--error" role="alert"><Icon name="warning" />No se pudo cargar el catálogo.<button onClick={() => { setCatalogAttempt(value => value + 1); }}>Reintentar catálogo</button></div>;
   if (!catalog || !period) return <p role="status">Cargando catálogo…</p>;
   const selected = catalog.categories.find(item => item.id === category)!;
   return <>
     <div className="consumption-toolbar"><p>En esta sección, puedes consultar el registro histórico del consumo eléctrico del edificio</p><button disabled={query.loading} onClick={query.retry}><Icon name="refresh" />Actualizar</button></div>
-    <ConsumptionFilters catalog={catalog} category={category} period={period} apply={(nextCategory, nextPeriod) => { setCategory(nextCategory); setPeriod(nextPeriod); query.retry(); }} />
+    <ConsumptionFilters catalog={catalog} category={category} period={period} apply={(nextCategory, nextPeriod, nextSelection) => { setSelection(nextSelection); setCategory(nextCategory); setPeriod(nextPeriod); query.retry(); }} />
     <QueryState loading={query.loading} error={query.error} data={query.data} retry={query.retry} />
     {query.data && <>
       <PeriodMetrics data={query.data} />

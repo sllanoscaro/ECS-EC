@@ -1,4 +1,5 @@
 /** Exact local wall-time resolution; never assume the browser's zone or a fixed Santiago offset. */
+import type { Period } from '../../lib/api/consumption';
 import { instantMicros } from './format';
 /** Preserve fractional seconds while removing only the explicit offset for native inputs. */
 export function wallValue(value: string) { return value.replace(/(?:Z|[+-]\d{2}:\d{2})$/, ''); }
@@ -24,4 +25,32 @@ export function wallCandidates(wall: string, timezone: string): string[] {
     const get = (type: string) => parts.find(p => p.type === type)!.value;
     return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}` === normalized.slice(0, 19) ? [value] : [];
   }).sort((a, b) => instantMicros(a) < instantMicros(b) ? -1 : 1);
+}
+
+/** Resolve the first real minute of a civil day, including a skipped or repeated midnight. */
+function dayStart(date: string, timezone: string): string | undefined {
+  const midnight = wallCandidates(date + 'T00:00', timezone)[0];
+  if (midnight) return midnight;
+  let low = 1, high = 24 * 60;
+  const at = (minute: number): string | undefined => {
+    const hours = String(Math.floor(minute / 60)).padStart(2, '0');
+    const minutes = String(minute % 60).padStart(2, '0');
+    return wallCandidates(`${date}T${hours}:${minutes}`, timezone)[0];
+  };
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (at(middle)) high = middle;
+    else low = middle + 1;
+  }
+  return low < 24 * 60 ? at(low) : undefined;
+}
+
+/** Advance the calendar date before resolving either boundary in the building timezone. */
+export function calendarDay(date: string, timezone: string): Period | null {
+  const next = new Date(date + 'T00:00:00Z');
+  if (!Number.isFinite(next.getTime())) return null;
+  next.setUTCDate(next.getUTCDate() + 1);
+  const start = dayStart(date, timezone);
+  const end = dayStart(next.toISOString().slice(0, 10), timezone);
+  return start && end ? {start, end, timezone} : null;
 }

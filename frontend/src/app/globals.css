@@ -106,7 +106,7 @@ main:has(.consumption-toolbar)>h1 { margin-top:28px; }
 .consumption-toolbar>p { margin:0; }
 .consumption-toolbar>button { flex-shrink:0; }
 .panel { border:1px solid var(--rule); border-radius:7px; background:var(--surface); padding:20px; margin-bottom:18px; min-width:0; }
-.consumption-filters { display:grid; grid-template-columns:minmax(180px,1.35fr) repeat(2,minmax(150px,1fr)) auto; align-items:end; gap:18px; }
+.consumption-filters { display:grid; grid-template-columns:minmax(160px,1.35fr) minmax(135px,.8fr) repeat(2,minmax(150px,1fr)) auto; align-items:end; gap:18px; }
 .consumption-filters label { display:flex; flex-direction:column; gap:7px; min-width:0; font-size:14px; }
 .consumption-filters select { width:100%; font-size:14px; }
 .notice { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:16px 0; padding:12px 16px; border:1px solid; border-radius:6px; font-size:14px; font-weight:400; overflow-wrap:anywhere; }

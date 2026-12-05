@@ -9,6 +9,13 @@ import { categoryColors, shortInstant } from '../../lib/visual';
 import { smoothLine, type ChartPoint } from './smoothLine';
 import { dashboardDecimal, dashboardPointLabel } from './dashboardFormat';
 const AxisDecimal = Decimal.clone({ precision: 50 });
+/** Round a single reading's axis up to a multiple of 2.5 at its order of magnitude. */
+function singleReadingMaximum(peak: string): string {
+  const value = new AxisDecimal(peak);
+  const step = new AxisDecimal(10).pow(value.e).mul('2.5');
+  return value.div(step).ceil().mul(step).toFixed();
+}
+
 /** Render shared source values at actual container width; each datum has keyboard-accessible exact evidence. */
 export function EnergyChart({ rows: detailRows, blocks, points, timezone, categoryId = 'CAT-01', period, smooth = false, footerNote, presentation = 'detail' }: { presentation?: 'detail' | 'dashboard' | 'consumption'; footerNote?: ReactNode; smooth?: boolean; points?: readonly { start: string; end: string; energy_kwh: string | null }[]; blocks?: readonly AggregateBlock[]; rows: readonly DetailRow[]; timezone: string; categoryId?: CategoryId; period?: Period }) {
   const [hintState, setActive] = useState<{ categoryId: CategoryId; label: string; text: string; x: number; y: number } | null>(null);
@@ -27,7 +34,10 @@ export function EnergyChart({ rows: detailRows, blocks, points, timezone, catego
   const lower = period ? instantMicros(period.start) : times[0]?.start ?? 0n;
   const upper = period ? instantMicros(period.end) : times.reduce((maximum, t) => t.end > maximum ? t.end : maximum, lower + 1n);
   const span = (upper - lower).toString();
-  const maximum = chartMaximum(rows.flatMap(row => row.energy_kwh === null ? [] : [row.energy_kwh]));
+  const peak = chartMaximum(rows.flatMap(row => row.energy_kwh === null ? [] : [row.energy_kwh]));
+  const singleReading = presentation === 'consumption' && rows.length === 1 && rows[0].energy_kwh !== null;
+  // A daily total needs scale headroom so different totals do not always fill the plot.
+  const maximum = singleReading ? singleReadingMaximum(peak) : peak;
   // Reserve space for rounded ticks; extreme magnitudes use one-decimal scientific notation.
   const ticks = [0, 1, 2, 3, 4].map(i => {
     const value = new AxisDecimal(maximum).mul(i).div(4);
@@ -65,6 +75,7 @@ export function EnergyChart({ rows: detailRows, blocks, points, timezone, catego
         const hint = { categoryId, label, text: compact ? dashboardPointLabel(row.energy_kwh, row.end, timezone) : label, x: (x + end) / 2, y: baseline - height };
         return <g key={row.record_id} role="graphics-symbol" tabIndex={0} aria-label={label} aria-describedby={active?.label === label ? tooltip : undefined} data-kind={kind} data-x={x} data-x-end={end} onFocus={() => setActive(hint)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(hint)} onMouseLeave={() => setActive(null)}>
           {!compact && <title>{label}</title>}{smooth && kind !== 'gap' ? <circle cx={(x + end) / 2} cy={baseline - height} r="3" fill={zero ? 'white' : color} stroke={color} strokeWidth="2" /> : kind === 'bar' ? <rect x={x + .5} y={baseline - height} width={Math.max(.5, end - x - 1)} height={height} fill={color} /> : kind === 'zero' ? <circle cx={(x + end) / 2} cy={baseline} r="4" fill="white" stroke={color} strokeWidth="2" /> : kind === 'subpixel-positive' ? <polygon points={`${(x+end)/2},${baseline-7} ${(x+end)/2+4},${baseline-3} ${(x+end)/2},${baseline+1} ${(x+end)/2-4},${baseline-3}`} fill={color} /> : <line x1={x} x2={end} y1={baseline+7} y2={baseline+7} stroke="var(--muted)" strokeDasharray="2 3" />}
+          {singleReading && row.energy_kwh !== null && <text x={(left + right) / 2} y={Math.max(16, baseline - height - 8)} textAnchor="middle" fontSize="14" fill="currentColor">{dashboardDecimal(row.energy_kwh)} kWh</text>}
         </g>;
       })}
       </g>

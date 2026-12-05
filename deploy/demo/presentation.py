@@ -28,6 +28,7 @@ from ecs_ec.notifications.settings import NotificationSettings
 
 from prepare_costs import bill_for, tariff
 from presentation_history import BUILDING, NAME, SOURCES, ZONE, building, history, month_start
+from presentation_recovery import recover_closed_days
 from setup import prepare_transport
 
 ADMIN = "admin@presentacion.example.test"
@@ -134,6 +135,7 @@ async def main() -> None:
             await logout(identity, admin)
             (ROOT / "costs-demo-v1.json").write_text(json.dumps(dict(configuration_revision=1, effective_from=start.isoformat())))
             ready.touch(mode=0o600)
+        await recover_closed_days(database, first, today, clock)
         await prepare_transport(database, clock, BUILDING, ZONE.key, int(os.environ["DEMO_UID"]))
         print("Historial, ciclos, cuentas y reglas preparados.", flush=True)
     finally:

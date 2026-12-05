@@ -89,10 +89,20 @@ it('keeps dashboard zero and missing energy distinct in compact tooltips', () =>
 it('formats consumption tooltips like the dashboard and reserves axis space for large values', () => {
   /** Large rounded ticks remain inside the SVG; compact hover evidence never appears below it. */
   const { container } = render(<EnergyChart presentation="consumption" rows={[row('9432001.57')]} timezone="America/Santiago" />);
-  const tick = screen.getByText('9.432.001,6');
+  const tick = screen.getByText('10.000.000,0');
   expect(Number(tick.getAttribute('x'))).toBeGreaterThanOrEqual(90);
   fireEvent.mouseEnter(screen.getByRole('graphics-symbol'));
   expect(screen.getByRole('tooltip').textContent).toBe('9.432.001,6 kWh · 01:00:00');
   expect(container.querySelector('p.chart-tooltip')).toBeNull();
   expect(screen.getByRole('graphics-symbol').getAttribute('aria-label')).toContain('9432001.57 kWh');
+});
+
+it('changes the height and label when replacing a single daily total', () => {
+  const chart = (value: string) => <EnergyChart presentation="consumption" rows={[row(value)]} timezone="America/Santiago" />;
+  const { container, rerender } = render(chart('1900.8'));
+  const height = () => Number(container.querySelector('[data-kind="bar"] rect')?.getAttribute('height'));
+  const firstHeight = height();
+  rerender(chart('2052'));
+  expect(height()).toBeGreaterThan(firstHeight);
+  expect(screen.getByRole('graphics-symbol').textContent).toContain('2.052,0 kWh');
 });
