@@ -91,7 +91,7 @@ def check(state: Path) -> None:
             if time.monotonic() >= deadline:
                 raise RuntimeError("La presentación requiere registros en Loki y trazas en Jaeger.")
             time.sleep(3)
-    print(f"Demo lista: {ORIGIN} · Mailpit: http://localhost:8070 · Grafana: https://localhost:3470/grafana/d/ecs-platform/platform?from=now-3m&to=now-1m")
+    print(f"Demo lista: {ORIGIN} · Mailpit: http://localhost:8070 · Grafana: https://localhost:3470/grafana/d/ecs-platform/platform?from=now-1h&to=now")
 
 
 if __name__ == "__main__":

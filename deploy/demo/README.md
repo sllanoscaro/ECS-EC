@@ -14,7 +14,7 @@ Esperar el mensaje **Demo lista** antes de empezar a cronometrar. El comando pre
 | --- | --- | --- |
 | [Plataforma](http://localhost:8770/ingreso/) | `admin@presentacion.example.test` | `accounts/admin` |
 | Operador y destinatario SMTP | `sllanoscaro@gmail.com` | `accounts/operator` |
-| [Grafana con registros de Loki](https://localhost:3470/grafana/d/ecs-platform/platform?from=now-3m&to=now-1m) y [Jaeger con trazas de ECS-EC](https://localhost:3470/jaeger/search?service=ecs-ec) | `prog-presentacion` | `technical-password` |
+| [Grafana con lecturas y latencia de consultas](https://localhost:3470/grafana/d/ecs-platform/platform?from=now-1h&to=now), [tiempos de envío SMTP](https://localhost:3470/grafana/d/ecs-notifications/notificaciones?from=now-1h&to=now) y [Jaeger con trazas de ECS-EC](https://localhost:3470/jaeger/search?service=ecs-ec) | `prog-presentacion` | `technical-password` |
 
 Los archivos están en `${XDG_STATE_HOME:-$HOME/.local/state}/ecs-ec/presentation/`. Las contraseñas se generan una vez. Las dos cuentas funcionales ya completaron la renovación inicial. El acceso técnico tiene permiso de lectura. Antes de presentar, importar como autoridad local el certificado **público** `observability/test/ca.crt` de ese mismo directorio en el navegador que se usará para Grafana y Jaeger. Abrir esas pestañas e ingresar con el usuario técnico para dejarlas preparadas.
 
@@ -27,7 +27,7 @@ Los archivos están en `${XDG_STATE_HOME:-$HOME/.local/state}/ecs-ec/presentatio
 | 3:15–3:55 | En **Reglas de notificación**, seleccionar **Prueba SMTP de un minuto**, pulsar **Previsualizar fechas** y **Activar regla**. |
 | 3:55–5:20 | Mientras llega el mensaje, recorrer **Administración**. Mostrar fuentes de consumo, suministro y perfil tarifario, períodos de demanda, las dos cuentas y el historial de cambios. |
 | 5:20–5:55 | En **Notificaciones**, actualizar el historial y abrir la entrega aceptada. Mostrar el mensaje dirigido al operador en [Mailpit](http://localhost:8070/) y pulsar **Pausar regla** en la regla de prueba. |
-| 5:55–6:30 | En Grafana, mostrar los registros de Loki y abrir una traza en Jaeger. |
+| 5:55–6:30 | En Grafana, comparar las lecturas aceptadas y duplicadas de cada lote y señalar el p95 de las consultas de costos. Abrir una traza en Jaeger para inspeccionar una operación. |
 
 La primera carga crea lecturas diarias desde el inicio del mismo mes del año anterior y cuartos de hora para el último día cerrado. El simulador PAS600 publica el día en curso por SFTP. Si la demo estuvo apagada, el arranque recupera las lecturas sintéticas pendientes de los días cerrados de la configuración inicial. Cuando hay lecturas que recuperar, puede esperar hasta el próximo cuarto de hora para incorporarlas. Los dos ciclos previos al primer arranque incluyen tarifa BT4.3 ilustrativa, máximos documentales simulados, cálculo, boleta y contraste. El resumen diario queda activo y el buzón contiene un ejemplo. Mailpit captura el SMTP local dirigido al operador. La entrega a la bandeja de Gmail requiere configurar un relay externo.
 

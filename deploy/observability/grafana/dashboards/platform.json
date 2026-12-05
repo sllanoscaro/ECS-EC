@@ -3,7 +3,7 @@
   "title": "ECS-EC — observabilidad técnica",
   "editable": false,
   "schemaVersion": 41,
-  "version": 2,
+  "version": 3,
   "timezone": "utc",
   "refresh": "15s",
   "time": {
@@ -15,12 +15,279 @@
   ],
   "panels": [
     {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Lecturas recibidas por resultado",
+      "description": "Cada barra suma las lecturas informadas al terminar los lotes en cinco minutos. Los duplicados corresponden a lecturas ya conocidas. Un hueco indica que falta un resumen para ese intervalo. Una relectura del log puede repetir un lote.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "ecs-loki"
+      },
+      "interval": "5m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "axisLabel": "Lecturas / 5 min",
+            "spanNulls": false,
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Aceptadas"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duplicadas"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Inválidas"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Otros rechazos"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(sum_over_time({service_name=\"ecs-ec\",environment=\"$environment\",operation=\"reception.accept\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |= \"${operation_ref:percentencode}\" | json terminal=\"event\", value=\"counts.records_accepted\" | terminal=\"reception.completed\" | value!=\"\" | unwrap value | __error__=\"\" [5m]))",
+          "legendFormat": "Aceptadas",
+          "queryType": "range",
+          "step": "5m"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(sum_over_time({service_name=\"ecs-ec\",environment=\"$environment\",operation=\"reception.accept\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |= \"${operation_ref:percentencode}\" | json terminal=\"event\", value=\"counts.records_duplicate\" | terminal=\"reception.completed\" | value!=\"\" | unwrap value | __error__=\"\" [5m]))",
+          "legendFormat": "Duplicadas",
+          "queryType": "range",
+          "step": "5m"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(sum_over_time({service_name=\"ecs-ec\",environment=\"$environment\",operation=\"reception.accept\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |= \"${operation_ref:percentencode}\" | json terminal=\"event\", value=\"counts.records_invalid\" | terminal=\"reception.completed\" | value!=\"\" | unwrap value | __error__=\"\" [5m]))",
+          "legendFormat": "Inválidas",
+          "queryType": "range",
+          "step": "5m"
+        },
+        {
+          "refId": "D",
+          "expr": "sum(sum_over_time({service_name=\"ecs-ec\",environment=\"$environment\",operation=\"reception.accept\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |= \"${operation_ref:percentencode}\" | json terminal=\"event\", value=\"counts.records_other_rejected\" | terminal=\"reception.completed\" | value!=\"\" | unwrap value | __error__=\"\" [5m]))",
+          "legendFormat": "Otros rechazos",
+          "queryType": "range",
+          "step": "5m"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Tiempo de respuesta de las consultas · p95",
+      "description": "Compara las consultas de consumo, costos y reportes. En cada tramo de cinco minutos, el 95 % de las duraciones observadas queda en este valor o por debajo. Con pocas consultas, un punto puede corresponder a una sola operación.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "ecs-loki"
+      },
+      "interval": "5m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "axisLabel": "Duración",
+            "spanNulls": false,
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 6,
+            "insertNulls": 300000
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "consumption.query_detail"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Detalle de consumo"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "consumption.query_aggregates"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumo agregado"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost.query"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Costos"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "report.query"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Reportes"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.95, {service_name=\"ecs-ec\",environment=\"$environment\",operation=~\"consumption[.]query_(detail|aggregates)|cost[.]query|report[.]query\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |= \"${operation_ref:percentencode}\" | json terminal=\"event\", duration=\"duration_ms\" | terminal=\"operation.completed\" | duration!=\"\" | unwrap duration | __error__=\"\" [5m]) by (operation)",
+          "legendFormat": "{{operation}}",
+          "queryType": "range",
+          "step": "5m"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 1,
       "type": "text",
       "title": "Política y cobertura esperadas",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 9,
         "w": 24,
         "h": 3
       },
@@ -35,7 +302,7 @@
       "title": "Continuidad, métricas y diagnóstico · UTC",
       "gridPos": {
         "x": 0,
-        "y": 3,
+        "y": 12,
         "w": 24,
         "h": 20
       },
@@ -50,7 +317,7 @@
       "title": "Eventos técnicos observados — UTC",
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 32,
         "w": 24,
         "h": 10
       },
@@ -78,7 +345,7 @@
       "description": "Agregados brutos de Loki; pueden incluir relecturas. El panel de conciliación contrasta filas únicas y limita la cobertura si difieren. Excluye admisiones, ejecuciones y rechazos PDF previos a admisión.",
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 42,
         "w": 24,
         "h": 5
       },
