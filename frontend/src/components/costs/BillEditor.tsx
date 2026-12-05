@@ -61,7 +61,7 @@ export function BillEditor({ calculation, previous = null, onSaved }: { calculat
       <label>Impuesto del concepto {index + 1}<input value={line.tax_amount ?? ""} onChange={e => { editLine(index, { tax_amount: e.target.value || null }); }} /></label>
       <label>Relación con ciclo {index + 1}<select value={line.cycle_relation} onChange={e => { editLine(index, { cycle_relation: e.target.value as BillLine['cycle_relation'] }); }}>{["current_cycle", "outside_cycle", "unknown"].map(value => <option key={value}>{value}</option>)}</select></label>
       <label>Referencia del concepto {index + 1}<input required value={line.document_reference} onChange={e => { editLine(index, { document_reference: e.target.value }); }} /></label>
-      <button type="button" onClick={() => { patch({ lines: body.lines.filter((_, i) => i !== index) }); }}>Quitar concepto {index + 1}</button>
+      <button className="admin-remove" type="button" onClick={() => { patch({ lines: body.lines.filter((_, i) => i !== index) }); }}>Quitar concepto {index + 1}</button>
     </fieldset>)}
     <button type="button" onClick={() => { patch({ lines: [...body.lines, { code: "", description: "", quantity: null, unit: "kWh", amount: "", tax_basis: "neto", tax_amount: null, cycle_relation: "current_cycle", document_reference: body.document_reference }] }); }}>Añadir concepto</button>
     <button className="primary-button" type="submit">Confirmar boleta</button></fieldset>

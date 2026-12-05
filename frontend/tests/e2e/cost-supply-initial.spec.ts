@@ -11,14 +11,14 @@ test("create supply and initial published calendar, calculate and reload", async
   await page.getByRole("button", { name: "Ingresar", exact: true }).click();
   await expect(page).toHaveURL(/\/cuenta\/$/);
   await page.getByLabel("Contraseña actual", { exact: true }).fill(password);
-  await page.getByLabel("Nueva contraseña", { exact: true }).fill(password + " renewed");
+  await page.locator('input[aria-describedby="password-policy"]').fill(password + " renewed");
   await page.getByLabel("Confirmar nueva contraseña", { exact: true }).fill(password + " renewed");
   await page.getByRole("button", { name: "Cambiar contraseña", exact: true }).click();
   await expect(page).toHaveURL(/\/ingreso\/$/);
   await page.getByLabel("Correo electrónico", { exact: true }).fill("admin-active@example.test");
   await page.getByLabel("Contraseña", { exact: true }).fill(password + " renewed");
   await page.getByRole("button", { name: "Ingresar", exact: true }).click();
-  await expect(page).toHaveURL(/\/cuenta\/$/);
+  await expect(page).toHaveURL(new URL("/", page.url()).href);
   await page.goto("/administracion/costos/");
   await expect(page.getByRole("heading", { name: "Suministro general · Alta inicial", exact: true })).toBeVisible();
   await page.getByLabel("Tablero general", { exact: true }).fill("synthetic:initial-board");
@@ -31,9 +31,14 @@ test("create supply and initial published calendar, calculate and reload", async
   await expect(page.getByRole("heading", { name: "Suministro general · Revisión 1", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Tablero general", { exact: true })).toHaveValue("synthetic:initial-board");
+  await page.locator("#nav-perfil-tarifario").click();
   await page.getByLabel("Condiciones territoriales", { exact: true }).fill("Synthetic initial calendar");
   await page.getByRole("textbox", { name: "Fuentes del perfil", exact: true }).fill("synthetic:profile");
   await page.getByRole("combobox", { name: /^Estado de la nueva revisión/ }).selectOption("published");
+  // Only energy has a documented price in this synthetic profile.
+  for (const kind of ["transmision", "servicio_publico", "fijo", "demanda_punta", "potencia_suministrada"]) {
+    await page.locator(`#required-charge-${kind}`).uncheck();
+  }
   await page.getByRole("button", { name: "Añadir segmento", exact: true }).click();
   await page.getByLabel("Inicio de vigencia 1", { exact: true }).fill("2025-01-01T00:00:00Z");
   await page.getByRole("textbox", { name: "Fuentes del segmento 1", exact: true }).fill("synthetic:segment");
@@ -47,7 +52,8 @@ test("create supply and initial published calendar, calculate and reload", async
   await page.getByLabel("Precio cargo 1.1", { exact: true }).fill("100");
   await page.getByRole("textbox", { name: "Fuentes cargo 1.1", exact: true }).fill("synthetic:energy");
   await page.getByRole("button", { name: "Confirmar nueva revisión de perfil", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Copiar calendario revisión 1", exact: true })).toBeVisible();
+  await expect(page.locator("#published-profile")).toHaveText("Revisión 1");
+  await page.locator("#nav-ciclos").click();
   await page.getByLabel("Inicio del ciclo con offset", { exact: true }).fill("2026-01-01T00:00:00Z");
   await page.getByLabel("Fin del ciclo con offset", { exact: true }).fill("2026-01-01T01:00:00Z");
   await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();

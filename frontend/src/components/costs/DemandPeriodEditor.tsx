@@ -75,16 +75,16 @@ export function DemandPeriodEditor({ supply }: { supply: SupplyDetail }) {
 
   return <>
     <h2 id="demand-periods-title">Períodos de lectura para demanda</h2>
-    <p>Registre las fechas efectivas del medidor general. Informe máximos en kW solo si el documento identifica valores leídos y su período de medición.</p>
+    <p className="section-description">Registre las fechas efectivas del medidor general. Informe máximos en kW solo si el documento identifica valores leídos y su período de medición.</p>
     {load === "loading" && <p role="status">Consultando períodos…</p>}
     {load === "error" && <p role="alert">No se pudieron consultar los períodos. <button type="button" onClick={() => setAttempt(value => value + 1)}>Reintentar</button></p>}
-    {load === "ready" && periods.length > 0 && <details>
-      <summary>Períodos registrados</summary>
-      <ul>{periods.map(value => <li key={value.id}>{value.month} · Revisión {value.revision} · {value.document_reference}
+    {load === "ready" && periods.length > 0 && <details className="admin-version-history">
+      <summary id="registered-demand-periods">Períodos registrados ({periods.length})</summary>
+      <ul className="admin-records">{periods.map(value => <li key={value.id}><div>{value.month} · Revisión {value.revision}<span className="admin-cell-detail">{value.document_reference}</span></div>
         <button type="button" id={`edit-demand-${value.month}`} disabled={busy} onClick={() => edit(value)}>Corregir período</button>
       </li>)}</ul>
     </details>}
-    <form onSubmit={submit}>
+    <form onSubmit={submit}><h3>{previous ? `Corregir período · ${previous.month}` : "Nuevo período de lectura"}</h3>
       <fieldset disabled={busy}>
         <label>Mes atribuido<input id="demand-month" type="month" required readOnly={previous !== null} value={draft.month} onChange={e => setDraft({ ...draft, month: e.target.value })} /></label>
         <label>Inicio de lectura con offset<input id="demand-start" required value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} /></label>
@@ -93,7 +93,7 @@ export function DemandPeriodEditor({ supply }: { supply: SupplyDetail }) {
         <label>Máximo leído de todas las horas (kW)<input id="demand-supplied" inputMode="decimal" value={draft.supplied} onChange={e => setDraft({ ...draft, supplied: e.target.value })} /></label>
         <label>Máximo leído en punta (kW)<input id="demand-peak" inputMode="decimal" value={draft.peak} onChange={e => setDraft({ ...draft, peak: e.target.value })} /></label>
         {draft.peak && <label>Versiones del calendario de punta, separadas por comas<input id="demand-calendars" required value={draft.calendars} onChange={e => setDraft({ ...draft, calendars: e.target.value })} /></label>}
-        <button type="submit" id="save-demand-period">{previous ? "Guardar corrección" : "Registrar período"}</button>
+        <button type="submit" className="primary-button" id="save-demand-period">{previous ? "Guardar corrección" : "Registrar período"}</button>
         {previous && <button type="button" onClick={() => edit(null)}>Registrar otro período</button>}
       </fieldset>
     </form>

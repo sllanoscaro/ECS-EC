@@ -124,12 +124,14 @@ test('real providers enforce both profiles, activity deadlines and private clean
     await login(role);
     if(role==='admin') {
       await page.goto('/administracion/costos/');
+      await page.locator("#nav-ciclos").click();
       await page.getByLabel('Inicio del ciclo con offset',{exact:true}).fill('2026-01-01T00:00:00Z');
       await page.getByLabel('Fin del ciclo con offset',{exact:true}).fill('2026-01-01T01:00:00Z');
       await page.getByLabel('Mes de demanda documentado (opcional)',{exact:true}).fill('2026-01');
       await page.getByLabel('Referencia documental del mes',{exact:true}).fill('synthetic:identity:month');
       await page.getByRole('button',{name:'Confirmar cálculo',exact:true}).click();
       await expect(page.getByText('Costo completo: 100000 CLP',{exact:true})).toBeVisible();
+      await page.locator("#edit-calculation").click();
       await page.getByLabel('Motivo del recálculo',{exact:true}).fill('Synthetic identity recalc');
       const recalculated=page.waitForResponse(r=>r.url().endsWith('/costs/calculations')&&r.request().method()==='POST');
       await page.getByRole('button',{name:'Confirmar cálculo',exact:true}).click();
@@ -232,9 +234,12 @@ test('administrative invalid inputs preserve revisions and history retains trust
   await expect(page.getByLabel('Zona IANA del edificio',{exact:true})).toHaveValue('Invalid/Zone');
   await page.goto('/administracion/costos/');
   // Confirm an actual new profile revision and bill through004's forms before checking invalid drafts.
+  await page.locator("#nav-perfil-tarifario").click();
+  await page.locator("#edit-profile").click();
   const published=page.waitForResponse(r=>r.url().endsWith('/costs/profiles')&&r.request().method()==='POST');
   await page.getByRole('button',{name:'Confirmar nueva revisión de perfil',exact:true}).click();
   expect((await published).status()).toBe(201);
+  await page.locator("#nav-ciclos").click();
   await page.getByRole('button',{name:'Nueva boleta',exact:true}).click();
   await page.getByLabel('Identificador de boleta',{exact:true}).fill(`identity-${Date.now()}`);
   await page.getByLabel('Emisión con offset',{exact:true}).fill('2026-01-02T00:00:00Z');
@@ -248,6 +253,8 @@ test('administrative invalid inputs preserve revisions and history retains trust
   await page.getByRole('button',{name:'Confirmar boleta',exact:true}).click();
   expect((await billed).status()).toBe(201);
   const profiles=await(await page.request.get('/api/v1/costs/profiles')).json();
+  await page.locator("#nav-perfil-tarifario").click();
+  await page.locator("#profile-charge-0-0").click();
   await page.getByLabel('Precio cargo 1.1',{exact:true}).fill('-1');
   await page.getByRole('button',{name:'Confirmar nueva revisión de perfil',exact:true}).click();
   expect((await(await page.request.get('/api/v1/costs/profiles')).json()).latest_version_id).toBe(profiles.latest_version_id);

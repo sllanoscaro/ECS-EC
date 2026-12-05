@@ -28,9 +28,16 @@ export function SupplyEditor({ current, onSaved }: { current: SupplyDetail | nul
     try { const value = await costsApi.supply(); setReference(value); setBody(writable(value)); }
     catch { setReloadError(true); }
   }
-  return <form onSubmit={submit}>
+  return <>
     <h2 id="supply-title">Suministro general <span className="admin-meta">· {reference ? `Revisión ${reference.revision}` : "Alta inicial"}</span></h2>
-    <p className="section-description">La fuente debe ser la CAT-01 física configurada en <a href="/administracion/consumo/">Fuentes de consumo</a>.</p>
+    {reference && <dl className="admin-supply-facts">
+      <div><dt>Tablero general</dt><dd>{reference.general_board_ref}</dd></div>
+      <div><dt>Distribuidora</dt><dd>{reference.distributor ?? "Sin registrar"}</dd></div>
+      <div><dt>Ubicación</dt><dd>{reference.location ?? "Sin registrar"}</dd></div>
+      {reference.connection_conditions && <div><dt>Condiciones de conexión</dt><dd>{reference.connection_conditions}</dd></div>}
+    </dl>}
+    <details className="admin-edit-disclosure" open={!reference}><summary id="edit-supply">{reference ? "Editar suministro" : "Configurar suministro"}</summary>
+    <form onSubmit={submit}><p className="section-description">La fuente debe ser la CAT-01 física configurada en <a href="/administracion/consumo/">Fuentes de consumo</a>.</p>
     <fieldset disabled={operation.busy}>
       <label>Tablero general<input required value={body.general_board_ref} onChange={e => { patch({ general_board_ref: e.target.value }); }} /></label>
       <label>UUID del medidor general<input required value={body.general_source_id} onChange={e => { patch({ general_source_id: e.target.value }); }} /></label>
@@ -44,5 +51,5 @@ export function SupplyEditor({ current, onSaved }: { current: SupplyDetail | nul
     {operation.error && <p className="notice notice--error" role="alert">{operation.error}</p>}
     {operation.conflict && <button type="button" onClick={() => { void reload(); }}>Revisar suministro actual</button>}
     {reloadError && <p role="alert">No se pudo revisar el suministro actual. Se conserva el borrador.</p>}
-  </form>;
+  </form></details></>;
 }

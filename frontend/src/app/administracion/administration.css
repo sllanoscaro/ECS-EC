@@ -79,12 +79,31 @@
 .admin-source-summary h3 { font-size:15px; margin:0; }
 .admin-source-summary p { margin:4px 0 0; }
 
-/* The cost workspace gives dense documentary forms a shared field rhythm and jump links. */
+/* Cost settings keep one task visible and distinguish navigation, edits and removals. */
 .admin-cost-toolbar { margin-bottom:14px; }
-.admin-cost-toolbar nav { display:flex; flex-wrap:wrap; gap:2px 16px; }
-.admin-cost-toolbar a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; font-weight:600; }
+.admin-cost-toolbar nav { display:flex; flex-wrap:wrap; gap:4px; padding:4px; border:1px solid var(--rule); border-radius:7px; background:var(--surface); }
+.admin-cost-toolbar a { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:6px 12px; border-radius:4px; color:var(--brand); font-size:14px; font-weight:600; text-decoration:none; }
+.admin-cost-toolbar a:hover { background:#edf5f0; }
+.admin-cost-toolbar a[aria-current] { background:var(--brand); color:white; }
+.admin-costs button:not(.primary-button,.formula-info__trigger,:disabled) { color:var(--brand); border-color:#9ab7a8; }
+.admin-costs button.admin-remove:not(:disabled) { color:var(--error-ink); border-color:var(--rule); }
+.admin-costs button.admin-remove:hover { background:var(--error-bg); }
+.admin-supply-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:18px; margin:20px 0; }
+.admin-supply-facts dt { font-size:13px; color:var(--muted); }
+.admin-supply-facts dd { margin:4px 0 0; font-size:15px; }
+.admin-edit-disclosure { margin-top:16px; border-top:1px solid var(--rule); padding-top:14px; }
+.admin-edit-disclosure>summary { display:list-item; width:fit-content; padding:9px 15px; border-radius:5px; background:var(--brand); color:white; font-size:14px; font-weight:600; }
+.admin-edit-disclosure>summary:hover { background:#12634a; }
+.admin-edit-disclosure[open]>summary { margin-bottom:16px; }
+.admin-version-history>summary,.admin-profile-group>summary { color:var(--brand); font-size:14px; font-weight:600; padding-block:8px; }
+.admin-rate-table { max-width:52rem; margin-top:12px; }
+.admin-rate-table th[scope=row] { font-size:14px; color:var(--ink); }
+.admin-profile-group { grid-column:1/-1; border-top:1px solid var(--rule); }
+.admin-cost-panel .admin-profile-group>fieldset { border:0; margin:0; padding:8px 0; }
+.admin-cost-panel h3 { font-size:16px; }
+.admin-costs .cost-history-table { min-width:600px; }
 .admin-cost-panel { scroll-margin-top:76px; }
-.admin-cost-panel form>fieldset,.admin-cost-panel section>form,.admin-cost-panel fieldset fieldset {
+.admin-cost-panel form>fieldset,.admin-cost-panel section>form:not(:has(>fieldset)),.admin-cost-panel fieldset fieldset {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin:14px 0 0; padding:0; border:0;
 }
 .admin-cost-panel fieldset fieldset {
@@ -100,7 +119,7 @@
 .admin-records li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0; border-bottom:1px solid var(--rule); font-size:14px; }
 .admin-records li:first-child { border-top:1px solid var(--rule); }
 .admin-records button[aria-pressed=true] { color:var(--brand); background:#edf5f0; border-color:var(--brand); }
-.admin-cost-panel .table-scroll table { min-width:760px; }
+.admin-cost-panel .table-scroll table:not(.cost-history-table) { min-width:760px; }
 .admin-cost-panel figure { margin-inline:0; }
 
 @container (max-width:639px) {
@@ -121,11 +140,14 @@
   .admin-source-fields .admin-check { grid-column:1/-1; }
 }
 @media(max-width:640px) {
+  .admin-cost-toolbar nav { width:100%; }
+  .admin-cost-toolbar a { flex:auto; }
+  .admin-costs .cost-history-table { min-width:0; }
   .admin-heading { margin-bottom:18px; }
   .admin-heading p { font-size:14px; }
   .admin-page .admin-loading { padding:16px; }
   .admin-fields,.admin-source:first-child .admin-source-fields,
-  .admin-cost-panel form>fieldset,.admin-cost-panel section>form,.admin-cost-panel fieldset fieldset { grid-template-columns:minmax(0,1fr); }
+  .admin-cost-panel form>fieldset,.admin-cost-panel section>form:not(:has(>fieldset)),.admin-cost-panel fieldset fieldset { grid-template-columns:minmax(0,1fr); }
   .admin-account-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .admin-page .admin-actions>.primary-button { width:100%; }
 }

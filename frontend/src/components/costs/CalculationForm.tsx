@@ -34,8 +34,9 @@ export function CalculationForm({ supply, previous, onSaved, save = costsApi.cal
     catch (failure) { setError(failure instanceof Problem ? failure.message : "No se pudo calcular. Puede reintentar la misma operación."); }
     finally { active.current = false; setBusy(false); }
   }
-  return <form onSubmit={submit}><h2>{previous ? `Recalcular desde revisión ${previous.revision}` : "Nuevo cálculo"}</h2>
-    <p>Suministro {supply.id}, revisión {supply.revision}. Solo CAT-01 física.</p><fieldset disabled={busy}>
+  return <details className="admin-edit-disclosure" open={!previous}><summary id="edit-calculation">{previous ? `Recalcular desde revisión ${previous.revision}` : "Nuevo cálculo"}</summary>
+    <form onSubmit={submit}>
+    <p className="section-description">{supply.general_board_ref} · Suministro revisión {supply.revision}</p><fieldset disabled={busy}>
     <label>Inicio del ciclo con offset<input required value={start} onChange={event => { setStart(event.target.value); }} /></label>
     <label>Fin del ciclo con offset<input required value={end} onChange={event => { setEnd(event.target.value); }} /></label>
     <label>Zona IANA<input required value={zone} onChange={event => { setZone(event.target.value); }} /></label>
@@ -46,5 +47,5 @@ export function CalculationForm({ supply, previous, onSaved, save = costsApi.cal
     <p>Indique el mes respaldado por el documento si la política exige evidencia explícita o si el ciclo tiene el mismo número de días en ambos meses.</p>
     <label>Motivo del recálculo<input required={Boolean(previous)} value={reason} onChange={event => { setReason(event.target.value); }} /></label>
     <button className="primary-button" type="submit">Confirmar cálculo</button></fieldset>{error && <p className="notice notice--error" role="alert">{error}</p>}
-  </form>;
+  </form></details>;
 }

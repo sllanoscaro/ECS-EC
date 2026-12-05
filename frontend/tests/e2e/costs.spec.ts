@@ -25,24 +25,29 @@ for (const role of ["admin", "operator"]) {
     }
     if (role === "admin") {
       await page.locator('a[href="/administracion/costos/"]').click();
+      await page.locator("#nav-ciclos").click();
+      const editor = page.locator("#edit-calculation");
+      if (await editor.locator("..").getAttribute("open") === null) await editor.click();
       await expect(page.getByLabel("Inicio del ciclo con offset", { exact: true })).toBeVisible();
       await page.getByLabel("Inicio del ciclo con offset", { exact: true }).fill("2026-01-01T00:00:00Z");
       await page.getByLabel("Fin del ciclo con offset", { exact: true }).fill("2026-01-01T01:00:00Z");
       if (await page.getByLabel("Motivo del recálculo", { exact: true }).getAttribute("required") !== null) {
         await page.getByLabel("Motivo del recálculo", { exact: true }).fill("Synthetic resumed calculation");
       }
-      await page.getByLabel("Mes de demanda documentado (opcional)", { exact: true }).fill("2026-01");
-      await page.getByLabel("Referencia documental del mes", { exact: true }).fill("synthetic:month:2026-01");
+      // The January 1 UTC interval falls on December 31 in America/Santiago.
+      await page.getByLabel("Mes de demanda documentado (opcional)", { exact: true }).fill("2025-12");
+      await page.getByLabel("Referencia documental del mes", { exact: true }).fill("synthetic:month:2025-12");
       const createdResponse = page.waitForResponse(response => response.url().endsWith("/api/v1/costs/calculations") && response.request().method() === "POST");
       await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();
       const created = await (await createdResponse).json();
       await expect(page.getByRole("heading", { name: /Cálculo · Revisión/ })).toContainText(`Revisión ${created.revision}`);
       await expect(page.getByText("Costo completo: 100000 CLP", { exact: true })).toBeVisible();
-      await expect(page.getByText("Mes de demanda: 2026-01", { exact: true })).toBeVisible();
+      await expect(page.getByText("Mes de demanda: 2025-12", { exact: true })).toBeVisible();
       const first = page.url();
       const firstRevision = created.revision as number;
       await page.reload();
       await expect(page.getByText("Costo completo: 100000 CLP", { exact: true })).toBeVisible();
+      await page.locator("#edit-calculation").click();
       await page.getByLabel("Motivo del recálculo", { exact: true }).fill("Synthetic recheck");
       await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();
       await expect(page.getByRole("heading", { name: /Cálculo · Revisión/ })).toContainText(`Revisión ${firstRevision + 1}`);
@@ -58,7 +63,8 @@ for (const role of ["admin", "operator"]) {
       await expect(page.getByRole("button", { name: "Confirmar cálculo", exact: true })).toHaveCount(0);
     }
     if (role === 'admin') {
-      await expect(page.locator('section[aria-label="Resultado del cálculo"]').getByRole("cell", { name: "100000 CLP", exact: true })).toBeVisible();
+      await expect(page.locator('section[aria-label="Resultado del cálculo"]').getByRole("cell", { name: /^100000 CLP Ver fórmula · Importe de energy$/ })).toBeVisible();
+      await page.locator("#component-cost-chart").click();
       await expect(page.locator('section[aria-label="Resultado del cálculo"] [role="graphics-symbol"]')).toHaveAttribute("aria-label", "energy: 100000 CLP");
     } else {
       await expect(page.locator('.cost-charges tbody').getByRole('cell',{name:'$100.000',exact:true}).first()).toBeVisible();
