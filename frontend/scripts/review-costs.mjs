@@ -7,6 +7,7 @@ const output = resolve(process.argv[2] ?? 'test-results/costs-integrated');
 await mkdir(output, { recursive:true });
 const baseURL = process.env.UI_REVIEW_URL ?? 'http://127.0.0.1:3011';
 if (!['localhost','127.0.0.1'].includes(new URL(baseURL).hostname)) throw new Error('Local preview only.');
+const sessionExpiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 const period = {start:'2026-10-01T00:00:00-03:00',end:'2026-11-01T00:00:00-03:00',timezone:'America/Santiago'};
 const cutoff = '2026-11-02T12:00:00Z';
 const component = (code,kind,amount) => ({code,kind,presented_amount:amount,state:'available',tax_basis:kind === 'impuesto' ? 'impuesto_separado' : 'neto', basis_value:'10000', unit:'kWh',rule_id:'exact_intervals',unit_price:'100',applied_prices:[],limitation_codes:[],profile_version_refs:[],evidence_refs:[]});
@@ -30,7 +31,7 @@ try {
       requests.push({path,method:route.request().method()});
       const reply = (value,status=200) => route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)});
       if (route.request().method() !== 'GET') throw new Error('Consultation made a mutation.');
-      if (path === '/auth/session') return reply({account:{id:'preview-account',email:'operador@edificio.cl',role:'operador',status:'active'},session_state:'normal',must_change_password:false,absolute_expires_at:'2099-01-01T00:00:00Z',idle_expires_at:'2099-01-01T00:00:00Z',permissions:['consumption.read','costs.read']});
+      if (path === '/auth/session') return reply({account:{id:'preview-account',email:'operador@edificio.cl',role:'operador',status:'active'},session_state:'normal',must_change_password:false,absolute_expires_at:sessionExpiry,idle_expires_at:sessionExpiry,permissions:['consumption.read','costs.read']});
       if (scenario === 'error') return reply({code:'preview_error',detail:'Fallo de muestra'},503);
       if (path === '/costs/readiness') return reply({physical_general:false,supply_configured:false,profile_published:false});
       if (path.endsWith('/distribution')) {
@@ -86,10 +87,10 @@ try {
       await page.evaluate(() => scrollTo(0,0));
       await page.screenshot({path:resolve(output,screenshot),fullPage:true});
       if (scenario === 'complete') {
-        await page.getByText('Historial de ciclos y revisiones',{exact:false}).click();
-        await page.getByRole('button',{name:'Consultar historial de costos',exact:true}).waitFor();
-        await page.getByRole('button',{name:'Consultar cálculo 3',exact:true}).click();
-        await page.getByText('Revisar bases de reproducción',{exact:true}).click();
+        await page.locator('#cost-history-toggle').click();
+        await page.locator('#cost-history-submit').waitFor();
+        await page.getByTestId(`history-calculation-${calculation.id}`).click();
+        await page.locator('#cost-demand-evidence').click();
         await page.waitForLoadState('networkidle');
         await page.locator('.table-scroll').evaluateAll(elements => elements.forEach(el => { el.scrollLeft = 0; }));
         await page.evaluate(() => scrollTo(0,0));

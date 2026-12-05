@@ -93,6 +93,6 @@ function CostsContent({ administrative }: { administrative: boolean }) {
       <div className="panel admin-cost-panel"><CostBreakdown calculation={selected} /></div>
       <div className="panel admin-cost-panel"><FinancialPanel key={selected.id} calculation={selected} administrative={administrative} /></div>
     </>}
-    <div id="historial-costos" className="panel admin-cost-panel"><CostHistory onSelect={choose} /></div>
+    <div id="historial-costos" className="panel admin-cost-panel"><h2>Historial por ciclo real</h2><CostHistory onSelect={choose} /></div>
   </>;
 }

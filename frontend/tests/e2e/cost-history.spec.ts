@@ -44,8 +44,8 @@ test("historical comparison stays historical after recalculation; demand and cur
   const result = page.getByRole("region", { name: "Resultado del cálculo", exact: true });
   await expect(result.getByText("Costo completo: no disponible", { exact: true })).toBeVisible();
   await expect(result.getByText(/Diferencia del punto de medición: synthetic:distinct-meter-point. Sin ajuste implícito./).first()).toBeVisible();
-  await result.getByText("Revisar bases de reproducción", { exact: true }).click();
-  await expect(result.getByText(/Versión del método: bt43-v1/)).toBeVisible();
+  await result.locator("#cost-demand-evidence").click();
+  await expect(result.locator(".cost-capture dd").first()).toHaveText("bt43-v1");
   const future = new Date(Date.now() + 86400000).toISOString();
   await page.getByRole("button", { name: "Calcular otro ciclo", exact: true }).click();
   await page.getByLabel("Inicio del ciclo con offset", { exact: true }).fill("2026-01-01T00:00:00Z");

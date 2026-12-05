@@ -12,7 +12,7 @@ import { CostTable } from './CostTable';
 import { ReproductionDetail } from './ReproductionDetail';
 import { CostsEmptyState } from './CostsEmptyState';
 import { limitationLabel } from './labels';
-import { chargeNames, cycleDate, cycleBoundary, money } from './presentation';
+import { chargeNames, cycleBoundary, money } from './presentation';
 import { chargeAmountFormula, costFormulas } from './formulas';
 
 export function CostsConsultation({ page, selected, busy, error, refresh, choose }: {
@@ -66,7 +66,6 @@ export function CostsConsultation({ page, selected, busy, error, refresh, choose
   const totalFormula = selected?.complete_total == null ? costFormulas.subtotal : costFormulas.total;
   return <div className="costs-consultation">
     <div className="consumption-toolbar"><p>Consulta del suministro general · Tarifa BT4.3</p><button disabled={busy} onClick={refresh}><Icon name="refresh" />Actualizar</button></div>
-    {selected?.snapshot.profile?.source_refs.some(reference => reference.startsWith('synthetic:costs-demo-')) && <p className="notice cost-demo-notice">Demostración local con mediciones simuladas y tarifas ilustrativas.</p>}
     {busy && <p role="status" className="loading-state">Consultando costos…</p>}
     {error && <p className="notice notice--error" role="alert">{error}<button onClick={refresh}>Reintentar</button></p>}
     {cycles && cycles.items.length > 0 && <form className="panel cost-filters" onSubmit={submit}>
@@ -105,7 +104,10 @@ export function CostsConsultation({ page, selected, busy, error, refresh, choose
         <FinancialPanel key={selected.id} calculation={selected} administrative={false} />
       </div>
     </>}
-    <details className="panel cost-disclosure"><summary>Historial de ciclos y revisiones <span>Consultar períodos anteriores</span></summary><CostHistory onSelect={choose} /></details>
-    {selected && <div className="panel cost-provenance"><ReproductionDetail calculation={selected} /><p className="cost-footnote">Corte del cálculo: {cycleDate(selected.cutoff_at ?? selected.snapshot.cutoff_at, timezone!)} · {selected.execution_state === 'completado' ? 'Ejecución completada' : 'Ejecución fallida'} · {selected.sufficiency === 'completo' ? 'Evidencia completa' : 'Evidencia insuficiente'}.</p></div>}
+    <details className="panel cost-disclosure">
+      <summary id="cost-history-toggle"><span>Historial de ciclos y revisiones<small>Consultar períodos anteriores</small></span></summary>
+      <CostHistory onSelect={choose} />
+    </details>
+    {selected && <div className="panel cost-provenance"><ReproductionDetail calculation={selected} /></div>}
   </div>;
 }
