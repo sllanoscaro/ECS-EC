@@ -270,7 +270,7 @@ El contenido obligatorio se sintetiza con esta prioridad dentro de la misma pág
   y boleta al corte. Créditos, ajustes, impuestos y conceptos no comparables DEBEN mantener
   su tratamiento y signo conforme a la spec-004.
 - **FR-016**: El PDF DEBE identificar período, zona horaria, fecha de emisión, corte de datos,
-  referencia del reporte y los estados temporales y de completitud de cada sección,
+  referencia corta en sus propiedades y los estados temporales y de completitud de cada sección,
   incluidas las situaciones en curso, completas, incompletas y sin información disponible.
   La información indispensable para interpretarlo DEBE estar contenida en la misma página.
 - **FR-017**: Todas las secciones DEBEN corresponder a una captura coherente de datos y

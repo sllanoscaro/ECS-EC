@@ -28,15 +28,22 @@ export OBS_STORE_SUBNET=172.30.8.0/24 OBS_STORE_DYNAMIC_RANGE=172.30.8.128/25
 export OBS_GATEWAY_IP=172.30.8.2 OBS_RETENTION=24h OBS_RETENTION_HOURS=24
 export OBS_REQUIRE_QUOTAS=true OBS_POLICY_REVISION=007-v1 OBS_TRACE_RATIO=1.0
 # Construir antes de crear los recursos privilegiados exclusivos del host.
-docker compose build app
+docker compose -f compose.yaml build app
 uv run python scripts/observability/prepare_quotas.py prepare   --root "$OBS_RESOURCE_ROOT" --image ecs-ec-platform:local --allow-host-mounts
 bash scripts/observability/manage_programmer.sh grant --environment test --subject prog-test-01
-docker compose -p ecs007-test --profile observability config --quiet
-docker compose -p ecs007-test --profile observability up -d technical-gateway
+docker compose -f compose.yaml -p ecs007-test --profile observability config --quiet
+docker compose -f compose.yaml -p ecs007-test --profile observability up -d technical-gateway
 # Con identidad006, DB y migraciones ya configuradas según su guía:
 export OBS_ENABLED=true
-docker compose -p ecs007-test --profile observability up -d app
+docker compose -f compose.yaml -p ecs007-test --profile observability up -d --wait app
 ```
+
+`-f compose.yaml` usa la configuración base. La extensión automática de la demo PAS600
+prepara sus claves SFTP para el UID `10001`, mientras este entorno usa `OBS_UID`.
+
+Al ejecutar `grant`, escribe la misma contraseña en ambos avisos de la terminal.
+Debe ocupar entre 16 y 72 bytes en UTF-8 (16 a 72 caracteres si todos son ASCII).
+La terminal oculta lo que escribes.
 
 La imagen local usada por `--image` debe ser la construida por Compose; comprobar
 su nombre con `docker compose config --images` o usar un tag explícito mediante
@@ -86,8 +93,10 @@ Los doce meses funcionales y el historial006 conservan sus propias políticas.
 
 ## Consultar y diagnosticar
 
-Abrir `/grafana/d/ecs-platform/platform` con Basic/TLS vigente. Importar la CA pública,
-sin desactivar verificación TLS. [Provisión/revocación](../technical-gateway/README.md).
+En `test`, importar el certificado público `$OBS_RESOURCE_ROOT/ca.crt` en el navegador y
+abrir [Grafana — Plataforma](https://localhost:3444/grafana/d/ecs-platform/platform).
+Ingresar con el usuario y la contraseña técnica de `grant`. Para `local`, usar el puerto
+3443 y la CA de ese entorno. [Provisión/revocación](../technical-gateway/README.md).
 Panel `ecsec-coverage-panel` nativo de Grafana, fuente manual local y sin dependencias
 remotas. Solo ese identificador se admite como plugin sin firma; no habilitar una
 allowlist global. Conserva Viewer y las APIs finitas autorizadas existentes.

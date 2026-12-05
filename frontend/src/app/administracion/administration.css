@@ -1,0 +1,131 @@
+/* Administrative workspaces extend the application panels, controls and notices. */
+.admin-page { overflow:visible; }
+.admin-heading { margin-bottom:24px; }
+.admin-heading p { color:var(--muted); margin:0; max-width:70ch; }
+.admin-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 20px; }
+.admin-toolbar h2,.admin-toolbar p { margin:0; }
+.admin-meta { color:var(--muted); font-size:13px; font-weight:400; letter-spacing:normal; overflow-wrap:anywhere; }
+.admin-editor,.admin-cost-panel { overflow-wrap:anywhere; }
+.admin-editor .section-description { max-width:75ch; }
+.admin-page .admin-loading { padding:20px; }
+.admin-page button { min-height:44px; font-size:14px; }
+.admin-page .primary-button:disabled { background:#eef1ef; border-color:var(--control); color:var(--muted); }
+.admin-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:16px; }
+.admin-success { color:var(--brand); background:#edf5f0; border-color:var(--control); }
+.admin-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin-top:14px; }
+.admin-fields p { grid-column:1/-1; margin:0; }
+.admin-fields label,.admin-cost-panel :is(form,fieldset)>label {
+  display:flex; flex-direction:column; gap:6px; min-width:0; font-size:14px; font-weight:600;
+}
+.admin-fields :is(input,select),.admin-cost-panel label :is(input,select,textarea) {
+  width:100%; min-height:44px; font-size:14px; font-weight:400;
+}
+.admin-fields .admin-check,.admin-cost-panel label:has(>input[type=checkbox]) { flex-direction:row; align-items:center; gap:8px; min-height:44px; font-weight:400; }
+.admin-fields input[type=checkbox],.admin-cost-panel label input[type=checkbox] {
+  width:17px; height:17px; min-height:0; flex-shrink:0; margin:0;
+}
+.admin-page fieldset { min-inline-size:0; }
+
+/* Keep account actions visible and isolate horizontal scrolling to the audit table. */
+.admin-account-filters { grid-template-columns:repeat(2,minmax(0,240px)); }
+.admin-account-fields { grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)); }
+.admin-account-editor { scroll-margin-top:76px; }
+.admin-account-editor:focus { outline:2px solid var(--brand); outline-offset:3px; }
+.admin-table-scroll { margin-top:16px; }
+.admin-table { table-layout:fixed; }
+.admin-table thead { background:var(--ground); }
+.admin-table tbody tr:last-child>* { border-bottom:0; }
+.admin-table thead th { padding-block:11px; }
+.admin-table tbody :is(th,td) { padding-block:13px; overflow-wrap:anywhere; }
+.admin-table th[scope=row],.admin-audit-action { color:var(--ink); font-size:14px; font-weight:600; }
+.admin-registry,.admin-history-results { container-type:inline-size; }
+.admin-mobile-label,.admin-scroll-hint { display:none; }
+.admin-accounts-table thead th:nth-child(1) { width:26%; }
+.admin-accounts-table thead th:nth-child(2) { width:18%; }
+.admin-accounts-table thead th:nth-child(3) { width:13%; }
+.admin-accounts-table thead th:nth-child(4) { width:14%; }
+.admin-row-actions { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.admin-row-actions button,.admin-row-actions a { font-size:13px; }
+.admin-row-actions a { display:inline-flex; align-items:center; min-height:44px; }
+.admin-status {
+  display:inline-block; border-radius:5px; padding:3px 8px; background:var(--ground);
+  color:var(--muted); font-size:12px; font-weight:600;
+}
+.admin-status[data-tone=positive] { background:#edf5f0; color:var(--brand); }
+.admin-status[data-tone=neutral] { background:#edf0ee; }
+.admin-status[data-tone=warning] { background:var(--warning-bg); color:var(--warning-ink); }
+.admin-status[data-tone=negative] { background:var(--error-bg); color:var(--error-ink); }
+.admin-history-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.admin-history-table { min-width:890px; }
+.admin-history-table th:nth-child(1) { width:12%; }
+.admin-history-table th:nth-child(2) { width:22%; }
+.admin-history-table th:nth-child(3) { width:14%; }
+.admin-history-table th:nth-child(4) { width:17%; }
+.admin-history-table th:nth-child(5) { width:19%; }
+.admin-cell-detail { display:block; margin-top:3px; color:var(--muted); font-size:12px; }
+.admin-reference { font-size:12px; color:var(--muted); }
+
+/* The category markers reuse the chart legend colors, with a single flat source list. */
+.admin-source-settings,.admin-source { margin:0; padding:0; border:0; }
+.admin-source-settings>.admin-fields { max-width:820px; }
+.admin-source-list { margin-top:20px; border-top:1px solid var(--rule); }
+.admin-source { padding-bottom:16px; border-bottom:1px solid var(--rule); margin-top:16px; }
+.admin-source legend { padding:0; max-width:100%; font-size:15px; font-weight:600; }
+.admin-category-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; vertical-align:1px; }
+.admin-category-code { color:var(--muted); font-size:12px; font-weight:600; margin-right:5px; }
+.admin-source-fields { grid-template-columns:minmax(125px,.55fr) minmax(0,1.35fr) minmax(0,1fr); align-items:end; margin-top:8px; }
+.admin-source:first-child .admin-source-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.admin-source-summary { padding:14px 16px; background:var(--ground); border-radius:5px; margin-top:16px; font-size:14px; }
+.admin-source-summary h3 { font-size:15px; margin:0; }
+.admin-source-summary p { margin:4px 0 0; }
+
+/* The cost workspace gives dense documentary forms a shared field rhythm and jump links. */
+.admin-cost-toolbar { margin-bottom:14px; }
+.admin-cost-toolbar nav { display:flex; flex-wrap:wrap; gap:2px 16px; }
+.admin-cost-toolbar a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; font-weight:600; }
+.admin-cost-panel { scroll-margin-top:76px; }
+.admin-cost-panel form>fieldset,.admin-cost-panel section>form,.admin-cost-panel fieldset fieldset {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin:14px 0 0; padding:0; border:0;
+}
+.admin-cost-panel fieldset fieldset {
+  grid-column:1/-1; margin:6px 0 0; padding:14px; border:1px solid var(--rule); border-radius:5px;
+}
+.admin-cost-panel legend { padding:0 5px; max-width:100%; font-size:14px; font-weight:600; }
+.admin-cost-panel textarea { resize:vertical; }
+.admin-cost-panel fieldset>p,.admin-cost-panel fieldset>.admin-actions { grid-column:1/-1; margin:0; }
+.admin-cost-panel fieldset>button,.admin-cost-panel section>form>button { justify-self:start; align-self:end; }
+.admin-cost-panel form>fieldset>button[type=submit] { grid-column:1/-1; }
+.admin-cost-panel .admin-actions+form,.admin-cost-panel section[aria-label="Boleta y comparación"] form+form { margin-top:20px; padding-top:16px; border-top:1px solid var(--rule); }
+.admin-cost-panel .admin-records { list-style:none; padding:0; margin:14px 0; }
+.admin-records li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0; border-bottom:1px solid var(--rule); font-size:14px; }
+.admin-records li:first-child { border-top:1px solid var(--rule); }
+.admin-records button[aria-pressed=true] { color:var(--brand); background:#edf5f0; border-color:var(--brand); }
+.admin-cost-panel .table-scroll table { min-width:760px; }
+.admin-cost-panel figure { margin-inline:0; }
+
+@container (max-width:639px) {
+  .admin-accounts-table,.admin-accounts-table tbody { display:block; }
+  .admin-accounts-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+  .admin-accounts-table tbody tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; padding:12px 0; border-top:1px solid var(--rule); }
+  .admin-accounts-table tbody :is(th,td) { display:block; width:auto; padding:0; border:0; }
+  .admin-accounts-table tbody :is(th,td:last-child) { grid-column:1/-1; }
+  .admin-mobile-label { display:block; color:var(--muted); font-size:12px; margin-bottom:3px; }
+}
+@container (max-width:889px) {
+  .admin-scroll-hint { display:block; margin:10px 0 0; }
+  .admin-scroll-hint+.admin-table-scroll { margin-top:8px; }
+}
+
+@media(max-width:760px) {
+  .admin-history-filters,.admin-account-fields,.admin-source-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-source-fields .admin-check { grid-column:1/-1; }
+}
+@media(max-width:640px) {
+  .admin-heading { margin-bottom:18px; }
+  .admin-heading p { font-size:14px; }
+  .admin-page .admin-loading { padding:16px; }
+  .admin-fields,.admin-source:first-child .admin-source-fields,
+  .admin-cost-panel form>fieldset,.admin-cost-panel section>form,.admin-cost-panel fieldset fieldset { grid-template-columns:minmax(0,1fr); }
+  .admin-account-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-page .admin-actions>.primary-button { width:100%; }
+}

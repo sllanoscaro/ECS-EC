@@ -3,6 +3,7 @@
 from io import BytesIO
 from copy import deepcopy
 from uuid import UUID
+import re
 import pytest
 from pypdf import PdfReader, PdfWriter
 from backend.tests.support.report_snapshot import snapshot
@@ -22,12 +23,17 @@ def test_reference_extremes_fit(scale, value):
     )
     content, manifest = render(source, UUID(int=5), source.cutoff_at)
     assert preflight(content, manifest)["minimum_font_pt"] >= 10
-    text = PdfReader(BytesIO(content)).pages[0].extract_text()
+    reader = PdfReader(BytesIO(content))
+    text = reader.pages[0].extract_text()
     assert (
         value in text
-        and "CAT-07" in text
+        and "Ascensores" in text
         and source.building_name.strip() in text.replace("\n", " ")
     )
+    assert "CAT-" not in text and source.energy_rows[0].name not in text
+    assert not re.search(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", text)
+    assert not re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", text)
+    assert reader.metadata.subject == "Informe 0000000000000000"
 
 
 @pytest.mark.parametrize(

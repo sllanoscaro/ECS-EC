@@ -6,8 +6,17 @@ export type Report = {id:string;scale:Selection['scale'];window:{start:string;en
 export function createReport(selection:Selection,key:string) {return apiRequest<Report>('/reports',{method:'POST',headers:{'Idempotency-Key':key,...sessionActivityHeaders('interactive')},body:JSON.stringify(selection)});}
 /** Polling defaults to background and cannot extend a session's idle deadline. */
 export function reportStatus(id:string,signal?:AbortSignal) {return apiRequest<Report>(`/reports/${encodeURIComponent(id)}`,{signal});}
-/** Download through006's shared current-session/error handling; object URLs never become public server resources. */
-export function downloadReport(id:string) {return apiRequest<Blob>(`/reports/${encodeURIComponent(id)}/download`,{headers:sessionActivityHeaders('interactive')},async response=>{
- if(!response.headers.get('Content-Type')?.startsWith('application/pdf'))throw new Error('invalid_document');
- return response.blob();
-});}
+/** Read the stored PDF through the same current-session check for both uses. */
+function fetchReportPdf(id:string, options:RequestInit):Promise<Blob> {
+ return apiRequest<Blob>(`/reports/${encodeURIComponent(id)}/download`,options,async response=>{
+  if(!response.headers.get('Content-Type')?.startsWith('application/pdf'))throw new TypeError('Report response must contain a PDF.');
+  return response.blob();
+ });
+}
+export function downloadReport(id:string):Promise<Blob> {
+ return fetchReportPdf(id,{headers:sessionActivityHeaders('interactive')});
+}
+/** Automatic preview reads the same bytes without extending the idle deadline. */
+export function previewReport(id:string,signal:AbortSignal):Promise<Blob> {
+ return fetchReportPdf(id,{signal});
+}

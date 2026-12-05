@@ -28,7 +28,7 @@ function AdministrationContent() {
       .catch(() => { if (active) setError(true); });
     return () => { active = false; controller.abort(); };
   }, [attempt]);
-  if (error) return <div role="alert">No se pudo cargar la configuración.<button onClick={() => { setAttempt(value => value + 1); }}>Reintentar</button></div>;
-  if (!state) return <p role="status">Cargando configuración…</p>;
+  if (error) return <div className="notice notice--error" role="alert">No se pudo cargar la configuración.<button onClick={() => { setAttempt(value => value + 1); }}>Reintentar</button></div>;
+  if (!state) return <p className="panel loading-state admin-loading" role="status">Cargando configuración…</p>;
   return <ConfigurationForm availableSources={state.sources} configuration={state.configuration} timezone={state.catalog.timezone} categories={state.catalog.categories} />;
 }

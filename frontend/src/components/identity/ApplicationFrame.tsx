@@ -18,7 +18,7 @@ function FooterClock({ timezone }: { timezone: string | null }) {
   if (!timezone || !now) return null;
   const time = new Intl.DateTimeFormat('es-CL', { timeZone: timezone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(now);
   const offset = new Intl.DateTimeFormat('en', { timeZone: timezone, timeZoneName: 'longOffset' }).formatToParts(now).find(p => p.type === 'timeZoneName')?.value.replace('GMT', 'UTC');
-  return <span>Hora actual <time dateTime={now.toISOString()}>{time}</time><span className="clock-zone"> · {timezone} · {offset}</span></span>;
+  return <span data-private-content>Hora actual <time dateTime={now.toISOString()}>{time}</time><span className="clock-zone"> · {timezone} · {offset}</span></span>;
 }
 /** Keep desktop collapse and keyboard-dismissable mobile navigation distinct, with one shared footer. */
 export function ApplicationFrame({ children, links }: { children: ReactNode; links: NavigationLink[] }) {

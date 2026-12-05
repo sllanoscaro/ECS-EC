@@ -109,3 +109,14 @@ def test_source_switch_skips_crossing_intervals_without_backdating_history():
     config['effective_from']='2026-11-04T02:30:00+00:00'
     assert publication_start(data,None,config)==datetime(2026,11,4,2,30,tzinfo=UTC)
     assert publication_start(data,datetime(2026,11,4,2,45,tzinfo=UTC),config)==data.end
+
+
+def test_publication_closes_the_last_quarter_at_midnight():
+    """The last sample ends at midnight and extends the preceding day's deterministic prefix."""
+    from runner import closed_day
+    now = datetime(2026, 12, 5, 2, 45, tzinfo=UTC)
+    prefix = scenario(now, 'America/Santiago', {})
+    complete = closed_day(prefix.end, 'America/Santiago', {})
+    rows = [row for row in generate_samples(complete) if row.start >= prefix.end]
+    assert len(rows) == 7
+    assert all(row.start == now and row.end == datetime(2026, 12, 5, 3, tzinfo=UTC) for row in rows)

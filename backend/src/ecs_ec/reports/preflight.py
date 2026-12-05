@@ -124,8 +124,8 @@ def preflight(content, manifest):
                     raise ValueError()
         for text in (
             "ECS-EC",
-            "CAT-01",
-            "CAT-07",
+            "Consumo total",
+            "Ascensores",
             "kWh",
             "Calidad",
             "Contraste",

@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { costsApi, type CalculationDetail, type SupplyDetail, type CyclePage } from "../../lib/api/costs";
 import { Problem } from "../../lib/api/session";
 import { SessionGuard } from "../identity/SessionProvider";
+import { Icon } from "../identity/Icon";
 import { CostBreakdown } from "./CostBreakdown";
 import { CalculationForm } from "./CalculationForm";
 import { FinancialPanel } from "./FinancialPanel";
 import { SupplyEditor } from "./SupplyEditor";
+import { DemandPeriodEditor } from "./DemandPeriodEditor";
 import { ProfileEditor } from "./ProfileEditor";
 import { CostHistory } from "./CostHistory";
 import { CostsConsultation } from './CostsConsultation';
@@ -51,23 +53,46 @@ function CostsContent({ administrative }: { administrative: boolean }) {
     choose(value); setAttempt(current => current + 1);
   }
   if (!administrative) return <CostsConsultation page={page} selected={selected} busy={busy} error={error} refresh={() => setAttempt(value => value + 1)} choose={choose} />;
-  if (busy) return <p role="status">Consultando costos…</p>;
+  if (busy) return <p className="panel loading-state admin-loading" role="status">Consultando costos…</p>;
+  if (error) return <div className="notice notice--error" role="alert">{error}<button onClick={() => { setAttempt(value => value + 1); }}>Reintentar</button></div>;
   return <>
-    <button onClick={() => { setAttempt(value => value + 1); }}>Actualizar costos</button>
-    {error && <p role="alert">{error}<button onClick={() => { setAttempt(value => value + 1); }}>Reintentar</button></p>}
-    {page && <><p>Corte: {page.cutoff_at}</p>{!page.items.length && <p>Sin ciclos registrados.</p>}
-      <ul>{page.items.map(cycle => <li key={cycle.id}>{cycle.start_at} → {cycle.end_at} · {cycle.timezone}
-        {cycle.calculation && <button onClick={() => { choose(cycle.calculation!); }}>Abrir revisión {cycle.calculation.revision}</button>}</li>)}</ul>
-      {page.next_cursor && <p>Hay más ciclos; consulte el historial.</p>}
+    <div className="admin-toolbar admin-cost-toolbar">
+      <nav aria-label="Secciones de configuración de costos">
+        <a href="#suministro">Suministro</a>
+        {supply && <><a href="#perfil-tarifario">Perfil BT4.3</a><a href="#periodos-demanda">Períodos de demanda</a></>}
+        <a href="#ciclos">Ciclos</a>
+        <a href="#historial-costos">Historial</a>
+      </nav>
+      <button id="refresh-admin-costs" onClick={() => { setAttempt(value => value + 1); }}><Icon name="refresh" size={17} />Actualizar costos</button>
+    </div>
+    <section id="suministro" className="panel admin-cost-panel" aria-labelledby="supply-title">
+      <SupplyEditor key={supply ? `${supply.id}:${supply.revision}` : "initial-supply"} current={supply} onSaved={setSupply} />
+    </section>
+    {supply && <section id="perfil-tarifario" className="panel admin-cost-panel" aria-labelledby="profile-title"><ProfileEditor supply={supply} /></section>}
+    {supply && <section id="periodos-demanda" className="panel admin-cost-panel" aria-labelledby="demand-periods-title"><DemandPeriodEditor key={supply.general_source_id} supply={supply} /></section>}
+    <section id="ciclos" className="panel admin-cost-panel" aria-labelledby="cycles-title">
+      <div className="admin-toolbar"><h2 id="cycles-title">Ciclos de cálculo</h2>
+        {page && <p className="admin-meta">Corte <time dateTime={page.cutoff_at}>{page.cutoff_at}</time></p>}
+      </div>
+      {page && <>
+        {!page.items.length && <p className="empty-state">Sin ciclos registrados.</p>}
+        {page.items.length > 0 && <ul className="admin-records">{page.items.map(cycle => <li key={cycle.id}>
+          <div><time dateTime={cycle.start_at}>{cycle.start_at}</time> → <time dateTime={cycle.end_at}>{cycle.end_at}</time>
+            <span className="admin-cell-detail">{cycle.timezone}</span></div>
+          {cycle.calculation && <button aria-pressed={selected?.id === cycle.calculation.id} onClick={() => { choose(cycle.calculation!); }}>Abrir revisión {cycle.calculation.revision}</button>}
+        </li>)}</ul>}
+        {page.next_cursor && <p className="section-description">Hay más ciclos; consulte el historial.</p>}
+      </>}
+      {supply && <div className="admin-actions"><button onClick={() => {
+        /** Start an explicitly new cycle without accidentally treating the selected historical cycle as its predecessor. */
+        setSelected(null); const url = new URL(window.location.href); url.searchParams.delete("calculation"); window.history.replaceState(null, "", url);
+      }}>Calcular otro ciclo</button></div>}
+      {supply ? <CalculationForm key={selected?.id ?? "new"} supply={supply} previous={selected} onSaved={saved} /> : <p className="notice notice--warning">Configure el suministro general antes de calcular.</p>}
+    </section>
+    {selected && <>
+      <div className="panel admin-cost-panel"><CostBreakdown calculation={selected} /></div>
+      <div className="panel admin-cost-panel"><FinancialPanel key={selected.id} calculation={selected} administrative={administrative} /></div>
     </>}
-    {administrative && <button onClick={() => {
-      /** Start an explicitly new cycle without accidentally treating the selected historical cycle as its predecessor. */
-      setSelected(null); const url = new URL(window.location.href); url.searchParams.delete("calculation"); window.history.replaceState(null, "", url);
-    }}>Calcular otro ciclo</button>}
-    {administrative && <SupplyEditor key={supply ? `${supply.id}:${supply.revision}` : "initial-supply"} current={supply} onSaved={value => { setSupply(value); }} />}
-    {administrative && supply && <ProfileEditor supply={supply} />}
-    {administrative && (supply ? <CalculationForm key={selected?.id ?? "new"} supply={supply} previous={selected} onSaved={saved} /> : <p>Configure el suministro general antes de calcular.</p>)}
-    <CostHistory onSelect={choose} />
-    {selected && <><CostBreakdown calculation={selected} /><FinancialPanel key={selected.id} calculation={selected} administrative={administrative} /></>}
+    <div id="historial-costos" className="panel admin-cost-panel"><CostHistory onSelect={choose} /></div>
   </>;
 }

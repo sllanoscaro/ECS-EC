@@ -9,14 +9,14 @@ const kinds: Charge['kind'][] = ["energia", "transmision", "servicio_publico", "
 /** Start an explicitly incomplete draft, with no fictional source, price, initial date or normative calendar. */
 function emptyProfile(supply: SupplyDetail): ProfileInput {
   return { supply_id: supply.id, expected_previous_version_id: null, tariff: "BT4.3", currency: "CLP", publication_state: "draft",
-    timezone: "America/Santiago", source_refs: [], territory_conditions: "", required_kinds: ["energia"], segments: [] };
+    timezone: "America/Santiago", source_refs: [], territory_conditions: "", required_kinds: ["energia", "transmision", "servicio_publico", "fijo", "demanda_punta", "potencia_suministrada"], segments: [] };
 }
 
 /** Return a blank structured segment; a user must confirm actual validity, sources, prices and policies. */
 function emptySegment(): ProfileSegment {
   return { valid_from: "", valid_to: null, source_refs: [], historical_rule: "two_monthly_maxima_12_months_v1",
     peak_calendar: { version: "", months: [], weekdays: [], start_time: "18:00", end_time: "22:00", excluded_dates: [] },
-    billing_month_policy: { version: "", mode: "explicit_evidence", source_refs: [], rule_id: null },
+    billing_month_policy: { version: "", mode: "documented_rule", source_refs: [], rule_id: "cycle_majority_days_v2" },
     rounding_policy: { precision: 50, quantum: "1", mode: "ROUND_HALF_UP", stage: "component" }, charges: [] };
 }
 
@@ -71,14 +71,22 @@ export function ProfileEditor({ supply }: { supply: SupplyDetail }) {
   function references(value: string) { /** Parse documentary reference lines, preserving values rather than interpreting source text. */ return value.split("\n").filter(Boolean); }
   function submit(event: FormEvent) {
     /** Saving a draft or publication always appends a new complete revision with the reviewed predecessor. */
-    event.preventDefault(); const input = { ...body, expected_previous_version_id: page?.latest_version_id ?? null };
+    event.preventDefault();
+    const input: ProfileInput = { ...body, expected_previous_version_id: page?.latest_version_id ?? null,
+      segments: body.segments.map(item => ({ ...item, charges: item.charges.map(fee => ({ ...fee,
+        tax_codes: fee.tax_codes.map(code => code.trim()).filter(Boolean),
+      })) })),
+    };
     void operation.run(input, key => financialApi.saveProfile(input, key), () => { void reload(); });
   }
-  if (!page) return <p role={error ? "alert" : "status"}>{error ? "No se pudo cargar el perfil." : "Cargando perfiles…"}<button onClick={() => { void reload(); }}>Reintentar perfiles</button></p>;
-  return <form onSubmit={submit}><h2>Perfil BT4.3 · Nueva revisión completa</h2>
-    <p>Última guardada: {page.latest_version_id ?? "Ninguna"} · Publicada seleccionada: {page.selected_published_version_id ?? "Ninguna"}</p>
-    <p>Cerrar vigencias abiertas o corregir el pasado exige copiar y guardar el calendario completo. Los cálculos previos no cambian.</p>
-    <ul aria-label="Calendarios guardados">{page.items.map(value => <li key={value.id}>Revisión {value.revision} · {value.publication_state === "published" ? "Publicada" : "Borrador"} <button type="button" onClick={() => { copy(value); }}>Copiar calendario revisión {value.revision}</button></li>)}</ul>
+  if (!page) return <><h2 id="profile-title">Perfil BT4.3</h2>{error ? <p className="notice notice--error" role="alert">No se pudo cargar el perfil.<button onClick={() => { void reload(); }}>Reintentar perfiles</button></p> : <p className="loading-state" role="status">Cargando perfiles…</p>}</>;
+  return <form onSubmit={submit}><h2 id="profile-title">Perfil BT4.3 · Nueva revisión completa</h2>
+    <p className="admin-meta">Última guardada: {page.latest_version_id ?? "Ninguna"} · Publicada seleccionada: {page.selected_published_version_id ?? "Ninguna"}</p>
+    <p className="section-description">Cerrar vigencias abiertas o corregir el pasado exige copiar y guardar el calendario completo. Los cálculos previos no cambian.</p>
+    {page.items.length > 0 && <ul className="admin-records" aria-label="Calendarios guardados">{page.items.map(value => <li key={value.id}>
+      <span>Revisión {value.revision} · {value.publication_state === "published" ? "Publicada" : "Borrador"}</span>
+      <button type="button" onClick={() => { copy(value); }}>Copiar calendario revisión {value.revision}</button>
+    </li>)}</ul>}
     {page.next_cursor && <button type="button" onClick={() => { void moreProfiles(); }}>Más calendarios</button>}
     <fieldset disabled={operation.busy}>
       <label>Estado de la nueva revisión<select value={body.publication_state} onChange={e => { patch({ publication_state: e.target.value as ProfileInput['publication_state'] }); }}><option value="draft">Borrador</option><option value="published">Publicada</option></select></label>
@@ -98,7 +106,7 @@ export function ProfileEditor({ supply }: { supply: SupplyDetail }) {
         <label>Fechas excluidas {si + 1} (YYYY-MM-DD, una por línea)<textarea value={item.peak_calendar.excluded_dates.join("\n")} onChange={e => { segment(si, { peak_calendar: { ...item.peak_calendar, excluded_dates: references(e.target.value) } }); }} /></label>
         <label>Versión de política mensual {si + 1}<input required value={item.billing_month_policy.version} onChange={e => { segment(si, { billing_month_policy: { ...item.billing_month_policy, version: e.target.value } }); }} /></label>
         <label>Modo mensual {si + 1}<select value={item.billing_month_policy.mode} onChange={e => { segment(si, { billing_month_policy: { ...item.billing_month_policy, mode: e.target.value as "explicit_evidence" | "documented_rule", rule_id: null } }); }}><option value="explicit_evidence">Evidencia explícita</option><option value="documented_rule">Regla documentada</option></select></label>
-        {item.billing_month_policy.mode === "documented_rule" && <label>Regla documentada {si + 1}<select value={item.billing_month_policy.rule_id ?? ""} onChange={e => { segment(si, { billing_month_policy: { ...item.billing_month_policy, rule_id: e.target.value || null } }); }}><option value="">Sin resolver</option><option value="cycle_start_month_v1">Mes local del inicio documentado</option><option value="cycle_end_month_v1">Mes local del último instante del ciclo documentado</option></select></label>}
+        {item.billing_month_policy.mode === "documented_rule" && <label>Regla documentada {si + 1}<select value={item.billing_month_policy.rule_id ?? ""} onChange={e => { segment(si, { billing_month_policy: { ...item.billing_month_policy, rule_id: e.target.value || null } }); }}><option value="">Sin resolver</option><option value="cycle_majority_days_v2">Mes con más días del ciclo</option><option value="cycle_start_month_v1">Política anterior basada en el inicio</option><option value="cycle_end_month_v1">Política anterior basada en el cierre</option></select></label>}
         <label>Fuentes de política mensual {si + 1}<textarea value={item.billing_month_policy.source_refs.join("\n")} onChange={e => { segment(si, { billing_month_policy: { ...item.billing_month_policy, source_refs: references(e.target.value) } }); }} /></label>
         <p>Histórico soportado: promedio de dos máximos mensuales distintos en doce meses.</p>
         <label>Quantum CLP {si + 1}<input required value={item.rounding_policy.quantum} onChange={e => { segment(si, { rounding_policy: { ...item.rounding_policy, quantum: e.target.value } }); }} /></label>
@@ -113,7 +121,8 @@ export function ProfileEditor({ supply }: { supply: SupplyDetail }) {
           <label>Tributación cargo {si + 1}.{ci + 1}<select value={fee.tax_basis} onChange={e => { charge(si, ci, { tax_basis: e.target.value as Charge['tax_basis'] }); }}>{["neto", "impuesto_incluido", "impuesto_separado"].map(basis => <option key={basis}>{basis}</option>)}</select></label>
           <label>Vigencia cargo {si + 1}.{ci + 1}<select value={fee.vigency_strategy} onChange={e => { charge(si, ci, { vigency_strategy: e.target.value }); }}><option value="exact_intervals">Intervalos exactos</option><option value="cycle_once">Una vez por ciclo documentado</option></select></label>
           <label>Fuentes cargo {si + 1}.{ci + 1}<textarea value={fee.source_refs.join("\n")} onChange={e => { charge(si, ci, { source_refs: references(e.target.value) }); }} /></label>
-          {fee.kind === "impuesto" && <label>Códigos netos gravados {si + 1}.{ci + 1}<input value={fee.tax_codes.join(",")} onChange={e => { charge(si, ci, { tax_codes: e.target.value.split(",").filter(Boolean) }); }} /></label>}
+          {fee.kind === "impuesto" && <label>Códigos netos gravados {si + 1}.{ci + 1}<input id={`tax-codes-${si}-${ci}`} value={fee.tax_codes.join(",")}
+            onChange={e => { charge(si, ci, { tax_codes: e.target.value.split(",") }); }} /></label>}
           <button type="button" onClick={() => { segment(si, { charges: item.charges.filter((_, i) => i !== ci) }); }}>Quitar cargo {si + 1}.{ci + 1}</button>
         </fieldset>)}
         <button type="button" onClick={() => { segment(si, { charges: [...item.charges, { code: "", kind: "energia", quantity_unit: "kWh", unit_price: null, tax_basis: "neto", applicability: "always", vigency_strategy: "exact_intervals", source_refs: [], tax_codes: [] }] }); }}>Añadir cargo al segmento {si + 1}</button>
@@ -121,10 +130,10 @@ export function ProfileEditor({ supply }: { supply: SupplyDetail }) {
         <button type="button" onClick={() => { patch({ segments: body.segments.filter((_, i) => i !== si) }); }}>Quitar segmento {si + 1}</button>
       </fieldset>)}
       <button type="button" onClick={() => { patch({ segments: [...body.segments, emptySegment()] }); }}>Añadir segmento</button>
-      <button type="submit">Confirmar nueva revisión de perfil</button>
+      <button className="primary-button" type="submit">Confirmar nueva revisión de perfil</button>
     </fieldset>
-    {operation.error && <p role="alert">{operation.error}</p>}
+    {operation.error && <p className="notice notice--error" role="alert">{operation.error}</p>}
     {operation.conflict && <button type="button" onClick={() => { void reload(); }}>Revisar último calendario</button>}
-    {error && <p role="alert">No se pudo revisar el perfil; se conserva el borrador.</p>}
+    {error && <p className="notice notice--error" role="alert">No se pudo revisar el perfil; se conserva el borrador.</p>}
   </form>;
 }

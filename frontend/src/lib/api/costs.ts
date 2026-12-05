@@ -44,7 +44,7 @@ export const costsApi = {
   },
 };
 
-import type { BillInput, BillDetail, ComparisonRequest, ComparisonDetail, SupplyInput, ProfileInput, ProfileDetail } from "./costs-types";
+import type { BillInput, BillDetail, ComparisonRequest, ComparisonDetail, SupplyInput, ProfileInput, ProfileDetail, DemandPeriodInput, DemandPeriodDetail } from "./costs-types";
 /** Send an explicit financial mutation using the common memory-only session/CSRF context. */
 function mutate<T>(path: string, body: unknown, key: string, method = "POST", headers: Record<string, string> = {}) {
   return apiRequest<T>(path, { method, headers: { ...sessionActivityHeaders("interactive"), "Idempotency-Key": key, ...headers }, body: JSON.stringify(body) });
@@ -66,6 +66,14 @@ export const financialApi = {
   /** Create/update the single supply using the server's strong tag, never an inferred empty state. */
   saveSupply(body: SupplyInput, key: string, previous: SupplyDetail | null) {
     return mutate<SupplyDetail>("/costs/supply", body, key, "PUT", previous ? { "If-Match": supplyTag(previous) } : { "If-None-Match": "*" });
+  },
+  /** Read current documentary demand revisions without creating evidence. */
+  demandPeriods(signal: AbortSignal) {
+    return apiRequest<readonly DemandPeriodDetail[]>("/costs/demand-periods", { signal, headers: sessionActivityHeaders("interactive") });
+  },
+  /** Register documentary evidence or append an explicit correction. */
+  saveDemandPeriod(body: DemandPeriodInput, key: string) {
+    return mutate<DemandPeriodDetail>("/costs/demand-periods", body, key);
   },
   /** Read complete profile revisions and both saved/published identities for concurrency and selection. */
   profiles(signal?: AbortSignal, cursor?: string) { return apiRequest<ProfilePage>("/costs/profiles" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""), { signal, headers: sessionActivityHeaders("interactive") }); },

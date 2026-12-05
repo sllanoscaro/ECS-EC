@@ -1,7 +1,7 @@
 /** Isolated client contract checks; HTTP/server integration waits for the002 provider. */
 import { afterEach, expect, it, vi } from "vitest";
 import { consumptionApi } from "../../../src/lib/api/consumption";
-import { clearPrivateData, sessionApi } from "../../../src/lib/api/session";
+import { bindSessionCsrf, clearPrivateData, sessionApi } from "../../../src/lib/api/session";
 import type { ConfigurationInput } from "../../../src/lib/api/consumption-types";
 
 afterEach(() => { clearPrivateData(); vi.unstubAllGlobals(); });
@@ -28,7 +28,7 @@ it("sends current CSRF and only writable source fields even when passed a wider 
   const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ csrf_token: "synthetic-csrf" })))
     .mockResolvedValueOnce(new Response(JSON.stringify({ revision: 2 })));
   vi.stubGlobal("fetch", fetcher);
-  await sessionApi.read();
+  bindSessionCsrf((await sessionApi.read()).csrf_token);
   const extra = { expected_revision: 1, effective_from: null, timezone: "America/Santiago", revision: 2,
     categories: [{ category_id: "CAT-03", has_meter: true, source_id: "synthetic-id", source_label: "Synthetic", category_revision: 4 }] };
   await consumptionApi.configure(extra as ConfigurationInput);

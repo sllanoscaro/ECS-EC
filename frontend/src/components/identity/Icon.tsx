@@ -14,6 +14,7 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     collapse: 'm14 5-7 7 7 7', menu: 'M3 6h18M3 12h18M3 18h18',
     refresh: 'M20 7a9 9 0 0 0-15-2L2 8m0-6v6h6M4 17a9 9 0 0 0 15 2l3-3m0 6v-6h-6',
     warning: 'M12 3 1 21h22L12 3Zm0 6v5m0 3v1',
+    info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8v.25',
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name] ?? paths.settings} /></svg>;
 }

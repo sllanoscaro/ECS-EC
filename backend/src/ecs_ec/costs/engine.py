@@ -4,11 +4,13 @@ from datetime import timedelta
 from decimal import Decimal, DecimalException, localcontext
 
 from ecs_ec.costs.demand import bases
+from ecs_ec.costs.demand_v2 import charge_basis
 from ecs_ec.costs.money import decimal_text, number, rounded
 from ecs_ec.costs.profiles import applicable_segments, ENERGY_KINDS
-from ecs_ec.costs.schemas import InputEvidence
+from ecs_ec.costs.schemas import InputEvidence, InputEvidenceV2
 
-ENGINE_VERSION = 'bt43-v1'
+LEGACY_ENGINE_VERSION = 'bt43-v1'
+ENGINE_VERSION = 'bt43-v2'
 
 
 def complete_coverage(rows, start, end):
@@ -23,7 +25,7 @@ def complete_coverage(rows, start, end):
 
 def evaluate(evidence):
     """Calculate only from typed captured inputs, producing a JSON-compatible immutable component/result value."""
-    evidence = InputEvidence.model_validate(evidence)
+    evidence = evidence if isinstance(evidence, InputEvidenceV2) else InputEvidence.model_validate(evidence)
     with localcontext() as context:
         context.prec = 256
         return _evaluate(evidence)
@@ -33,6 +35,7 @@ def _evaluate(evidence):
     """Evaluate independent charge groups, then explicit tax dependencies, within the private exact context."""
     request, profile = evidence.request, evidence.profile
     components, reasons, monthly = [], [], []
+    revised = isinstance(evidence, InputEvidenceV2)
     if profile is None:
         return result([], ['profile_unavailable'], request.end <= evidence.cutoff_at and not request.boundary_limited)
     if evidence.general_reason in {'calculated_general', 'no_source'}:
@@ -59,6 +62,9 @@ def _evaluate(evidence):
     for kind in profile.required_kinds:
         if not any(c.kind == kind for s in segments for c in s.charges):
             reasons.append('required_charge_missing')
+    complete_charge_codes = {code for code, entries in grouped.items() if len(entries) == len(segments)}
+    if revised and calendar_complete:
+        grouped = {code: monthly_entries(entries, segments, request) for code, entries in grouped.items()}
     for code, entries in grouped.items():
         if entries[0][2].kind == 'impuesto':
             continue
@@ -68,7 +74,7 @@ def _evaluate(evidence):
             limits.append('incompatible_charge_segments')
         if not calendar_complete:
             limits.append('profile_validity_gap')
-        if len(entries) != len(segments):
+        if code not in complete_charge_codes:
             limits.append('charge_validity_gap')
         for _, segment, charge in entries:
             policies.append(segment.rounding_policy)
@@ -94,6 +100,16 @@ def _evaluate(evidence):
             elif charge.kind in {'potencia_suministrada', 'demanda_punta'} and charge.vigency_strategy == 'cycle_once' and charge.quantity_unit == 'kW':
                 if len(entries) != 1 or segment.valid_from > request.start or (segment.valid_to and segment.valid_to < request.end):
                     limits.append('monthly_strategy_unresolved')
+                elif revised:
+                    if segment.historical_rule != 'two_monthly_maxima_12_months_v1':
+                        limits.append('unsupported_historical_rule')
+                    elif evidence.general_reason in {'calculated_general', 'no_source'}:
+                        limits.append('physical_general_required')
+                    else:
+                        kind = 'supplied' if charge.kind == 'potencia_suministrada' else 'peak'
+                        quantity, maxima, demand_limits = charge_basis(evidence, kind)
+                        monthly.extend(row.model_dump(mode='json') for row in maxima)
+                        limits.extend(demand_limits)
                 elif evidence.general_reason in {'calculated_general', 'no_source'} or any(r.source_id != evidence.supply.general_source_id for r in evidence.history):
                     limits.append('physical_general_required')
                 else:
@@ -136,6 +152,19 @@ def _evaluate(evidence):
     output = result(components, reasons, request.end <= evidence.cutoff_at and not request.boundary_limited)
     output['monthly_maxima'] = list({(m['kind'], m['month']): m for m in monthly}.values())
     return output
+
+
+def monthly_entries(entries, segments, request):
+    """Use one monthly rate across calendar-only changes when every charge definition is identical."""
+    index, segment, charge = entries[0]
+    if (len(entries) < 2 or len(entries) != len(segments) or charge.vigency_strategy != 'cycle_once'
+            or any(other != charge or part.rounding_policy != segment.rounding_policy
+                or part.historical_rule != segment.historical_rule for _, part, other in entries)):
+        return entries
+    # The merged range describes the applied monthly charge, not which calendar governs measurements.
+    combined = segment.model_copy(update={'valid_from': request.start, 'valid_to': request.end,
+        'source_refs': tuple(dict.fromkeys(source for _, part, _ in entries for source in part.source_refs))})
+    return [(index, combined, charge)]
 
 
 def component(code, charge, amount, quantity, policy, limits, evidence, entries):

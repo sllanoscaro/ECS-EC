@@ -88,3 +88,63 @@ def resolve_month(evidence):
     source = MonthEvidence(document_reference=policy.source_refs[0], supply_id=request.supply_id,
         start=request.start, end=request.end, billing_month_ref=reference)
     return reference, source, policy.version
+
+
+def cycle_months(start: datetime, end: datetime, timezone: str) -> tuple[tuple[str, int], ...]:
+    """Count touched local reading days with an exclusive end, independently of UTC offset changes."""
+    zone = ZoneInfo(timezone)
+    first = start.astimezone(zone).date()
+    last = (end - timedelta(microseconds=1)).astimezone(zone).date()
+    first_ref, last_ref = first.strftime('%Y-%m'), last.strftime('%Y-%m')
+    if first_ref == last_ref:
+        return ((first_ref, (last - first).days + 1),)
+    _, boundary = month_bounds(first_ref, timezone)
+    next_month = boundary.astimezone(zone).date()
+    if next_month.strftime('%Y-%m') != last_ref:
+        return ()
+    return ((first_ref, (next_month - first).days), (last_ref, last.day))
+
+
+def majority_month(months: tuple[tuple[str, int], ...]) -> str | None:
+    """Return the single month with more reading days, leaving ties for documentary evidence."""
+    if len(months) == 1:
+        return months[0][0]
+    if len(months) != 2 or months[0][1] == months[1][1]:
+        return None
+    return max(months, key=lambda month: month[1])[0]
+
+
+def resolve_cycle_month(evidence):
+    """Apply DS 5T §5.1 to the reading cycle and validate explicitly documented month assignments."""
+    from ecs_ec.costs.schemas import MonthEvidence
+    request, profile = evidence.request, evidence.profile
+    if profile is None or request.boundary_limited:
+        return None, None, None
+    segments = applicable_segments(profile, request.start, request.end)
+    cursor = request.start
+    for segment in segments:
+        if max(segment.valid_from, request.start) != cursor:
+            return None, None, None
+        cursor = min(segment.valid_to or request.end, request.end)
+    if cursor != request.end or len({part.billing_month_policy.model_dump_json() for part in segments}) != 1:
+        return None, None, None
+    policy = segments[0].billing_month_policy
+    if not policy.source_refs:
+        return None, None, policy.version
+    if policy.mode == 'explicit_evidence' and request.billing_month_source_ref is None:
+        return None, None, policy.version
+    if policy.mode == 'documented_rule' and policy.rule_id not in {'cycle_majority_days_v2', 'cycle_end_month_v1', 'cycle_start_month_v1'}:
+        return None, None, policy.version
+    months = cycle_months(request.start, request.end, profile.timezone)
+    reference = majority_month(months)
+    source = request.billing_month_source_ref
+    if source is not None:
+        valid_source = (source.supply_id == request.supply_id and source.start == request.start
+            and source.end == request.end and source.billing_month_ref == request.billing_month_ref)
+        valid_month = source.billing_month_ref == reference if reference else source.billing_month_ref in {month for month, _ in months}
+        return (source.billing_month_ref, source, policy.version) if valid_source and valid_month else (None, None, policy.version)
+    if reference is None:
+        return None, None, policy.version
+    source = MonthEvidence(document_reference=policy.source_refs[0], supply_id=request.supply_id,
+        start=request.start, end=request.end, billing_month_ref=reference)
+    return reference, source, policy.version

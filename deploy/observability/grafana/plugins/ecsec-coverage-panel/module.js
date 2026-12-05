@@ -94,7 +94,7 @@ System.register(['react', '@grafana/data'], function(exports) {
           h('p',null,'Los valores son observados. Una señal ausente no prueba que nunca hubo operación. Una confirmación OTLP no prueba persistencia consultable.'),
           h('ul',{style:{paddingLeft:'18px'}},...terminal.map(function(event){
             const available=event.trace_id && data.traceEvidence.ids.has(event.trace_id);
-            const url=new URL(window.location.href);url.searchParams.set('var-operation_ref',event.operation_ref??'.*');
+            const url=new URL(window.location.href);url.searchParams.set('var-operation_ref',event.operation_ref??'');
             return h('li',{key:event.event_id,style:{marginBottom:'8px',overflowWrap:'anywhere'}},event.operation+' · '+event.outcome+' · '+event.stage+' · '+(codeLabels[event.code]??codeLabels.unclassified)+' · '+event.timestamp+' ',
               available?h('a',{href:'/jaeger/trace/'+event.trace_id,target:'_blank',rel:'noopener noreferrer'},'Ver traza'):h('span',null,'Traza no disponible: muestreo, retención o entrega incompleta.'),' · ',
               h('a',{href:url.pathname+url.search},'Otras ejecuciones '+(event.operation_ref??'sin contexto')));

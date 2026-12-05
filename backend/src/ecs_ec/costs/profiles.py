@@ -4,7 +4,7 @@ from ecs_ec.costs.schemas import ProfileInput
 
 ENERGY_KINDS = frozenset({'energia', 'transmision', 'servicio_publico'})
 SUPPORTED_STRATEGIES = frozenset({'exact_intervals', 'cycle_once'})
-SUPPORTED_MONTH_RULES = frozenset({'cycle_end_month_v1', 'cycle_start_month_v1'})
+SUPPORTED_MONTH_RULES = frozenset({'cycle_end_month_v1', 'cycle_start_month_v1', 'cycle_majority_days_v2'})
 
 
 def validate_profile(value):

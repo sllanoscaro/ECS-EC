@@ -1,6 +1,23 @@
 """005 decimal presentation preserves zero, signs and arbitrarily small positive source values."""
 
 from decimal import Decimal, ROUND_HALF_UP, localcontext
+from datetime import date, datetime
+
+MONTHS = (
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+)
+SHORT_MONTHS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+
+
+def calendar_date(value: date) -> str:
+    """Display a date in Spanish without relying on the host locale."""
+    return f"{value.day} {SHORT_MONTHS[value.month - 1]} {value.year}"
+
+
+def short_datetime(value: datetime) -> str:
+    """Display a date and the local time to the minute."""
+    return f"{calendar_date(value.date())}, {value:%H:%M}"
 
 
 def number(value):

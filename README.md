@@ -45,6 +45,8 @@ docker compose up -d --wait
 curl --fail http://localhost:8000/api/v1/health/ready
 ```
 
+Para presentar todas las vistas, usar la [demo reproducible de 6 minutos y medio](deploy/demo/README.md#presentación-completa-en-6-minutos-y-medio).
+
 El arranque local incluye un simulador continuo y provisión sintética mediante
 `compose.override.yaml`; ver [demostración automática](deploy/demo/README.md).
 Para un despliegue real usar explícitamente `docker compose -f compose.yaml`.

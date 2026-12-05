@@ -3,6 +3,8 @@ import Decimal from 'decimal.js';
 import type { EnergyDistribution as Distribution, CategoryEstimate } from '../../lib/api/costs';
 import { categoryColors, readableDecimal, shortInstant } from '../../lib/visual';
 import { money } from './presentation';
+import { FormulaInfo } from '../FormulaInfo';
+import { costFormulas } from './formulas';
 
 const reasons: Record<NonNullable<Distribution['reason_code']>, string> = {
   energy_charge_unavailable: 'El cargo neto de energía no está disponible para estimar el reparto.',
@@ -45,7 +47,7 @@ export function EnergyDistribution({ data, busy, error, retry, timezone }: { dat
           <text x="160" y="178" textAnchor="middle" className="cost-donut-unit">{available ? 'CLP · Energía neta' : 'Datos no disponibles'}</text>
         </svg>
       </figure>
-      <div className="table-scroll"><table className="cost-category-table"><thead><tr><th>Categoría</th><th className="numeric">Participación</th><th className="numeric">Costo estimado</th></tr></thead>
+      <div className="table-scroll"><table className="cost-category-table"><thead><tr><th>Categoría</th><th className="numeric" aria-label="Participación">Participación<FormulaInfo label="Participación por categoría" formula={costFormulas.share} /></th><th className="numeric" aria-label="Costo estimado">Costo estimado<FormulaInfo label="Costo estimado por categoría" formula={costFormulas.estimate} /></th></tr></thead>
         <tbody>{categories.map(row => <tr key={row.id}><th scope="row"><span className="cost-category-name"><i style={{ background: categoryColors[row.id] }} aria-hidden="true" />{row.name}</span></th>
           <td className="numeric">{row.percent === null ? '—' : `${readableDecimal(row.percent)} %`}</td><td className="numeric">{row.estimated_amount === null ? stateLabel[row.state] : money(row.estimated_amount)}</td></tr>)}
           {residual && <tr><th scope="row"><span className="cost-category-name"><i style={{ background: '#8B9690' }} aria-hidden="true" />Sin asignar a categorías</span></th><td className="numeric">{readableDecimal(data.unassigned_percent!)} %</td><td className="numeric">{money(data.unassigned_amount)}</td></tr>}

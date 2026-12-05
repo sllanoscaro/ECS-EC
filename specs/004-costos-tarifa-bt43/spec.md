@@ -270,14 +270,19 @@ según el perfil aplicable al suministro:
   efectivamente leído en punta; en meses sin punta usa el promedio de los dos mayores
   máximos mensuales de punta del período de punta inmediatamente anterior, conforme a la
   referencia normativa registrada.
-  El mes de referencia de demanda DEBE resolverse mediante una regla documentada del perfil
-  o evidencia explícita validada y conservarse con su fuente y versión de política. NO DEBE
-  inferirse del mes de emisión, inicio o fin sin regla documental; si no se resuelve,
-  los cargos dependientes DEBEN identificarse como no calculables.
+  El máximo se calcula dentro del período de lectura. Según el numeral 5.1 del Decreto
+  5T de 2024, el período que cruza dos meses se atribuye al mes local con más días. La
+  evidencia explícita debe respaldar los límites y la atribución, y es necesaria para
+  resolver un empate. Si no se resuelve el mes, los cargos dependientes quedan limitados.
+  Los períodos anteriores se registran con sus límites efectivos, el medidor general y
+  la referencia documental. Se admite un máximo leído documentado para el período y la
+  magnitud indicados.
 - **FR-009**: El calendario de punta, los bloques de medición y las ventanas históricas
   DEBEN respetar la zona horaria, vigencia y reglas aplicables al suministro. DEBEN
-  conservarse los meses y valores usados; la ausencia de históricos NO DEBE rellenarse
-  con ceros ni con promedios de energía.
+  conservarse los períodos, la procedencia y los valores usados. Cada bloque se clasifica
+  con el calendario de su propia vigencia. Un máximo medido conservado es reutilizable
+  con el mismo medidor, período y perfil. Un antecedente ausente NO DEBE rellenarse con
+  ceros ni con promedios de energía.
 - **FR-010**: El cálculo DEBE incluir todos los cargos e impuestos aplicables identificados
   en el perfil, con su condición de aplicación. Un recargo que requiera una magnitud no
   disponible DEBE figurar como no calculable, no como inexistente. El consumo cero NO DEBE

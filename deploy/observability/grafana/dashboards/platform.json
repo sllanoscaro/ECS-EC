@@ -61,7 +61,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service_name=\"ecs-ec\",environment=\"$environment\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |~ \"${operation_ref:regex}\"",
+          "expr": "{service_name=\"ecs-ec\",environment=\"$environment\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |= \"${operation_ref:percentencode}\"",
           "queryType": "range",
           "maxLines": 1000
         }
@@ -181,10 +181,10 @@
         "name": "operation_ref",
         "label": "Operación/publicación opaca",
         "type": "textbox",
-        "query": ".*",
+        "query": "",
         "current": {
-          "text": ".*",
-          "value": ".*"
+          "text": "",
+          "value": ""
         }
       }
     ]

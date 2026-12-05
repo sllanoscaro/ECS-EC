@@ -1,10 +1,12 @@
 """004 nondecreasing calendar retention and protection of immutable financial parents/children; no automatic purge."""
 
+from uuid import UUID
+
 from sqlalchemy import select
 
 from ecs_ec.core.retention import anniversary
 from ecs_ec.costs.models import (Supply, ProfileVersion, ProfileSegment, ProfileCharge, BillingCycle,
-    InputSnapshot, Calculation, CalculationComponent, Bill, BillRevision, BillLine, Comparison, ComparisonLine)
+    InputSnapshot, Calculation, CalculationComponent, Bill, BillRevision, BillLine, Comparison, ComparisonLine, DemandPeriod)
 
 
 def deadline(created_at, timezone, previous=None):
@@ -37,6 +39,12 @@ async def protect(uow, row, until):
             children = [(CalculationComponent, CalculationComponent.calculation_id)]
         elif isinstance(current, InputSnapshot):
             references = [(ProfileVersion,current.profile_version_id),(BillingCycle,current.cycle_id)]
+            if current.schema_version == 2:
+                for maximum in current.data['demand_maxima']:
+                    if maximum['period_id'] is not None:
+                        references.append((DemandPeriod, UUID(maximum['period_id'])))
+                    if maximum.get('archived_snapshot_id') is not None:
+                        references.append((InputSnapshot, UUID(maximum['archived_snapshot_id'])))
         elif isinstance(current, ProfileVersion):
             references = [(Supply,current.supply_id),(ProfileVersion,current.previous_version_id)]
             children = [(ProfileSegment, ProfileSegment.profile_version_id)]

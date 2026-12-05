@@ -64,7 +64,7 @@ export function BillEditor({ calculation, previous = null, onSaved }: { calculat
       <button type="button" onClick={() => { patch({ lines: body.lines.filter((_, i) => i !== index) }); }}>Quitar concepto {index + 1}</button>
     </fieldset>)}
     <button type="button" onClick={() => { patch({ lines: [...body.lines, { code: "", description: "", quantity: null, unit: "kWh", amount: "", tax_basis: "neto", tax_amount: null, cycle_relation: "current_cycle", document_reference: body.document_reference }] }); }}>Añadir concepto</button>
-    <button type="submit">Confirmar boleta</button></fieldset>
+    <button className="primary-button" type="submit">Confirmar boleta</button></fieldset>
     {operation.error && <p role="alert">{operation.error}</p>}{reloadError && <p role="alert">No se pudo revisar la boleta actual; se conserva el borrador.</p>}
     {operation.conflict && current && <button type="button" onClick={() => { void reload().catch(() => undefined); }}>Revisar boleta actual</button>}
   </form>;

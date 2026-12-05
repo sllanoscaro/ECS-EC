@@ -43,8 +43,8 @@ export function CalculationForm({ supply, previous, onSaved, save = costsApi.cal
     <label><input type="checkbox" checked={limited} onChange={event => { setLimited(event.target.checked); }} />El documento solo indica fechas; límites efectivos no confirmados</label>
     <label>Mes de demanda documentado (opcional)<input type="month" value={month} onChange={event => { setMonth(event.target.value); }} /></label>
     <label>Referencia documental del mes<input required={Boolean(month)} value={document} onChange={event => { setDocument(event.target.value); }} /></label>
-    <p>Declare el mes solo si la política del perfil exige evidencia explícita y el documento respalda este suministro y ciclo. Sin evidencia, los cargos dependientes quedan limitados.</p>
+    <p>Indique el mes respaldado por el documento si la política exige evidencia explícita o si el ciclo tiene el mismo número de días en ambos meses.</p>
     <label>Motivo del recálculo<input required={Boolean(previous)} value={reason} onChange={event => { setReason(event.target.value); }} /></label>
-    <button type="submit">Confirmar cálculo</button></fieldset>{error && <p role="alert">{error}</p>}
+    <button className="primary-button" type="submit">Confirmar cálculo</button></fieldset>{error && <p className="notice notice--error" role="alert">{error}</p>}
   </form>;
 }

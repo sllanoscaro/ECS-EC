@@ -11,6 +11,8 @@ import { QueryState } from "./QueryState";
 import { useConsumptionQuery } from "./useConsumptionQuery";
 import { PeriodMetrics } from './PeriodMetrics';
 import { Icon } from '../identity/Icon';
+import { FormulaInfo } from '../FormulaInfo';
+import { consumptionFormulas } from './formulas';
 
 /** Load catalog only at runtime; the guard unmounts all private state when the session changes. */
 export function ConsumptionView() {
@@ -51,7 +53,7 @@ function ConsumptionContent() {
     <QueryState loading={query.loading} error={query.error} data={query.data} retry={query.retry} />
     {query.data && <>
       <PeriodMetrics data={query.data} />
-      <section className="panel chart-panel"><h2>Consumo energético en el intervalo solicitado</h2><p className="section-description">{selected.name} · {new Intl.DateTimeFormat('es-CL', {timeZone: period.timezone, dateStyle: 'short', timeStyle: 'short'}).format(new Date(period.start))} → {new Intl.DateTimeFormat('es-CL', {timeZone: period.timezone, dateStyle: 'short', timeStyle: 'short'}).format(new Date(period.end))} · kWh</p>
+      <section className="panel chart-panel"><h2 aria-label="Consumo energético en el intervalo solicitado">Consumo energético en el intervalo solicitado<FormulaInfo label="Consumo en el gráfico" formula={"blocks" in query.data ? consumptionFormulas.block : consumptionFormulas.interval} /></h2><p className="section-description">{selected.name} · {new Intl.DateTimeFormat('es-CL', {timeZone: period.timezone, dateStyle: 'short', timeStyle: 'short'}).format(new Date(period.start))} → {new Intl.DateTimeFormat('es-CL', {timeZone: period.timezone, dateStyle: 'short', timeStyle: 'short'}).format(new Date(period.end))} · kWh</p>
       <EnergyChart presentation="consumption" rows={"rows" in query.data ? query.data.rows : []} blocks={"blocks" in query.data ? query.data.blocks : undefined} timezone={period.timezone} categoryId={category} period={period} /></section>
       <section className="panel values-panel"><h2>Valores del período</h2><p className="section-description">{"rows" in query.data ? `${query.data.rows.length} lecturas disponibles` : 'Valores agrupados'}</p>
       <EnergyTable compact rows={"rows" in query.data ? query.data.rows : []} blocks={"blocks" in query.data ? query.data.blocks : undefined} timezone={period.timezone} categoryId={category} /></section>

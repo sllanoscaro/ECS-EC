@@ -1,0 +1,30 @@
+# Dedicated presentation project; all functional and technical data is persisted.
+services:
+  migrate:
+    image: ecs-ec-presentation:local
+  app:
+    image: ecs-ec-presentation:local
+  demo-setup:
+    image: ecs-ec-presentation:local
+    command: [/app/.venv/bin/python, /runner/presentation.py]
+    environment:
+      DEMO_UID: ${OBS_UID:?}
+      DEMO_CALENDAR: 'true'
+      PYTHONPATH: /simulator-src
+      IDENTITY_CSRF_KEY: ${IDENTITY_CSRF_KEY:?}
+      IDENTITY_LOGIN_BUCKET_KEY: ${IDENTITY_LOGIN_BUCKET_KEY:?}
+      IDENTITY_DEVELOPMENT_HTTP: 'true'
+    volumes:
+      - ./tools/pas600_simulator/src:/simulator-src:ro
+      - ${DEMO_SECRETS:?}:/run/presentation:ro
+  simulator:
+    environment:
+      LOGNAME: demo
+    user: ${OBS_UID:?}
+  mailpit:
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mail_data:/data
+volumes:
+  mail_data:

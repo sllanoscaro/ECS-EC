@@ -14,7 +14,7 @@ from ecs_ec.identity.schemas import ProblemView
 router = APIRouter(prefix='/api/v1/costs', responses={status: {'model': ProblemView} for status in (401,403,404,409,412,422,428,503)})
 
 
-from ecs_ec.costs.schemas import EnergyDistribution, CostsReadiness
+from ecs_ec.costs.schemas import EnergyDistribution, CostsReadiness, DemandPeriodInput, DemandPeriodDetail
 
 
 @router.get('/readiness', response_model=CostsReadiness,
@@ -151,6 +151,23 @@ async def configure_supply(request: Request, body: SupplyInput, idempotency_key:
     data, status = await request.app.state.costs.put_supply(request.state.principal, body, idempotency_key,
         if_match=if_match, if_none_match=if_none_match)
     return resource_response(data, status, kind='supply')
+
+
+@router.get('/demand-periods', response_model=list[DemandPeriodDetail],
+    dependencies=[Depends(require_action('costs.configuration.read'))])
+@observe('cost.query')
+async def demand_periods(request: Request):
+    """List the latest revisions of the 24 most recent documented periods."""
+    return await request.app.state.costs.demand_periods(request.state.principal)
+
+
+@router.post('/demand-periods', response_model=DemandPeriodDetail, status_code=201,
+    dependencies=[Depends(require_action('costs.configuration.manage'))])
+@observe('administration.change')
+async def register_demand_period(request: Request, body: DemandPeriodInput, idempotency_key: str | None = Header(default=None)):
+    """Record a verified cycle and optional maxima read from the same meter."""
+    data, status = await request.app.state.costs.save_demand_period(request.state.principal, body, idempotency_key)
+    return resource_response(data, status, kind='demand-period')
 
 
 @router.get('/profiles', response_model=ProfilePage, dependencies=[Depends(require_action('costs.configuration.read'))])

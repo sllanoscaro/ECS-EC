@@ -1,6 +1,7 @@
 /** Table evidence must match exactly what each SVG datum describes. */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import "@testing-library/jest-dom/vitest";
 import { EnergyTable } from "../../../src/components/consumption/EnergyTable";
 import { row } from "./fixtures";
 
@@ -11,7 +12,11 @@ it("preserves complete values, original units and temporal microseconds", () => 
   const value = "999999999999999999999999999999.999999999999999";
   render(<EnergyTable rows={[row(value)]} timezone="America/Santiago" categoryId="CAT-05" />);
   const table = screen.getByRole("table");
-  expect(within(table).getAllByRole("columnheader").map(n => n.textContent)).toEqual(["Inicio (incluido)", "Fin (excluido)", "Energía (kWh)", "Procedencia"]);
+  const headers = within(table).getAllByRole("columnheader");
+  expect(headers).toHaveLength(4);
+  ["Inicio (incluido)", "Fin (excluido)", "Energía (kWh)", "Procedencia"].forEach((name, i) => {
+    expect(headers[i]).toHaveAccessibleName(name);
+  });
   expect(within(table).getByText(`${value} kWh`)).toBeTruthy();
   expect(within(table).getByText(/Original:/).textContent).toContain(value);
   expect(within(table).getAllByText(/00:00:00.000001-03:00/)).not.toHaveLength(0);

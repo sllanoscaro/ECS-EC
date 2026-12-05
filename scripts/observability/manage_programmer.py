@@ -18,6 +18,10 @@ import tempfile
 import bcrypt
 
 
+class PasswordInputError(ValueError):
+    """A password validation error whose message is safe to show on the CLI."""
+
+
 def atomic_write(path, contents):
     """Replace one private file atomically in its mounted directory; fsync before publication."""
     descriptor, temporary = tempfile.mkstemp(prefix=".provision-", dir=path.parent)
@@ -76,7 +80,7 @@ def update(root, environment, subject, action, password=None):
         subjects = registry["subjects"]
         if action == "grant":
             if type(password) is not bytes or not 16 <= len(password) <= 72:
-                raise ValueError("Password must contain16–72UTF8 bytes")
+                raise PasswordInputError("Technical password must be 16 to 72 bytes in UTF-8.")
             verifier = bcrypt.hashpw(password, bcrypt.gensalt(rounds=12)).decode("ascii")
             if not bcrypt.checkpw(password, verifier.encode("ascii")):
                 raise ValueError("Verifier self-check failed")
@@ -134,10 +138,12 @@ def main():
                 first = getpass.getpass("Technical password: ", stream=tty)
                 second = getpass.getpass("Repeat technical password: ", stream=tty)
             if first != second:
-                raise ValueError()
+                raise PasswordInputError("Technical passwords did not match.")
             password = first.encode("utf-8")
         revision = update(args.root, args.environment, args.subject, args.action, password)
         print(f"revision={revision} result={args.action}")
+    except PasswordInputError as error:
+        parser.exit(1, f"{error}\n")
     except (ValueError, OSError, KeyError, TypeError):
         parser.exit(1, "Technical provisioning failed; check private resource state and TTY.\n")
 

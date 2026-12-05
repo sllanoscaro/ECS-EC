@@ -2,52 +2,93 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { clearPrivateData, Problem, safeReturn, sessionApi, subscribeSessionFailure, type SessionView } from "../../lib/api/session";
+import { bindSessionCsrf, clearPrivateData, Problem, safeReturn, sessionApi, subscribeSessionFailure, type SessionView } from "../../lib/api/session";
 
 type Status = "loading" | "anonymous" | "authenticated" | "error";
-type SessionContext = {
-  status: Status; session: SessionView | null; error: string | null;
+type SessionState = { status: Status; session: SessionView | null; error: string | null; viewVersion: number };
+type SessionContext = SessionState & {
   revalidate: () => Promise<void>; accept: (session: SessionView) => void;
   invalidate: () => void; logout: () => Promise<void>;
 };
 const Context = createContext<SessionContext | null>(null);
 
-/** Resolve current server state and erase old views before pageshow/focus or cross-tab invalidation. */
+/** A stable cookie-bound token and unchanged authorization allow the same private view to resume. */
+function sameSession(previous: SessionView, next: SessionView): boolean {
+  return previous.csrf_token === next.csrf_token
+    && previous.account.id === next.account.id
+    && previous.account.email === next.account.email
+    && previous.account.role === next.account.role
+    && previous.session_state === next.session_state
+    && previous.must_change_password === next.must_change_password
+    && previous.permissions.length === next.permissions.length
+    && previous.permissions.every((permission, index) => permission === next.permissions[index]);
+}
+
+/** Revalidate hidden private views in place and discard them when their session or authorization changes. */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ status: Status; session: SessionView | null; error: string | null }>({ status: "loading", session: null, error: null });
+  const [state, setState] = useState<SessionState>({ status: "loading", session: null, error: null, viewVersion: 0 });
+  const verified = useRef<SessionView | null>(null);
   const sequence = useRef(0);
+  const pending = useRef<number | null>(null);
+  const pageHidden = useRef(false);
   const channel = useRef<BroadcastChannel | null>(null);
 
-  const clear = useCallback(() => {
-    /** Cancel stale responses and clear all registered private contexts. */
+  const reset = useCallback(() => {
+    /** Cancel outstanding verification and erase module data before any new view can be displayed. */
     sequence.current += 1;
+    pending.current = null;
+    verified.current = null;
     document.documentElement.setAttribute("data-identity-pending", "");
     clearPrivateData();
-    setState({ status: "anonymous", session: null, error: null });
+  }, []);
+  const clear = useCallback(() => {
+    /** Remove access and discard all guarded views on revocation or explicit logout. */
+    reset();
+    setState(old => ({ status: "anonymous", session: null, error: null, viewVersion: old.viewVersion + 1 }));
+  }, [reset]);
+  const install = useCallback((session: SessionView) => {
+    /** Keep mounted drafts only under the same verified session and permissions. */
+    const previous = verified.current;
+    const changed = previous !== null && !sameSession(previous, session);
+    if (changed) clearPrivateData();
+    bindSessionCsrf(session.csrf_token);
+    verified.current = session;
+    setState(old => ({ status: "authenticated", session, error: null, viewVersion: old.viewVersion + Number(changed) }));
   }, []);
   const revalidate = useCallback(async () => {
-    /** Hide previous identity before network validation; a network error grants no access. */
+    /** Hold private content out of view while checking; a successful unchanged session keeps its component tree. */
+    if (pageHidden.current || pending.current !== null) return;
     const request = ++sequence.current;
+    pending.current = request;
     document.documentElement.setAttribute("data-identity-pending", "");
-    clearPrivateData();
-    setState({ status: "loading", session: null, error: null });
+    if (!verified.current) setState(old => ({ ...old, status: "loading", error: null }));
     try {
       const session = await sessionApi.read();
-      if (request === sequence.current) setState({ status: "authenticated", session, error: null });
+      if (request === sequence.current) install(session);
     } catch (error) {
-      if (request === sequence.current) setState({ status: error instanceof Problem && error.status === 401 ? "anonymous" : "error", session: null, error: error instanceof Problem ? error.message : "No se pudo comprobar la sesión." });
+      if (request === sequence.current) {
+        if (error instanceof Problem && error.status === 401) clear();
+        else {
+          reset();
+          setState(old => ({ status: "error", session: null, viewVersion: old.viewVersion + 1,
+            error: error instanceof Problem ? error.message : "No se pudo comprobar la sesión." }));
+        }
+      }
+    } finally {
+      if (pending.current === request) pending.current = null;
     }
-  }, []);
+  }, [clear, install, reset]);
   const invalidate = useCallback(() => {
     /** Notify other tabs using a fixed signal with no account, bearer or CSRF value. */
     clear();
     channel.current?.postMessage("changed");
   }, [clear]);
   const accept = useCallback((session: SessionView) => {
-    /** Apply a fresh successful login response after discarding all previous view data. */
+    /** Accept a completed login and invalidate any older session lookup. */
     sequence.current += 1;
-    setState({ status: "authenticated", session, error: null });
-  }, []);
+    pending.current = null;
+    install(session);
+  }, [install]);
   const logout = useCallback(async () => {
     /** Always clear local private data; a failed durable logout remains an explicit error. */
     try { await sessionApi.logout(); } finally { invalidate(); }
@@ -57,8 +98,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     /** Subscribe to browser activation and fixed cross-tab signals; remove all listeners on unmount. */
     void revalidate();
     const activate = () => { void revalidate(); };
-    const hide = () => { document.documentElement.setAttribute("data-identity-pending", ""); };
-    window.addEventListener("pageshow", activate);
+    const show = () => { pageHidden.current = false; activate(); };
+    const hide = () => {
+      /** Discard a lookup that may have started before the page entered the back/forward cache. */
+      pageHidden.current = true;
+      sequence.current += 1;
+      pending.current = null;
+      document.documentElement.setAttribute("data-identity-pending", "");
+    };
+    window.addEventListener("pageshow", show);
     window.addEventListener("focus", activate);
     window.addEventListener("pagehide", hide);
     const failure = subscribeSessionFailure((problem) => { if (problem.status === 401) clear(); else void revalidate(); });
@@ -66,12 +114,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       channel.current = new BroadcastChannel("ecs-ec-session");
       channel.current.onmessage = (message) => { if (message.data === "changed") { clear(); void revalidate(); } };
     }
-    return () => { sequence.current += 1; window.removeEventListener("pageshow", activate); window.removeEventListener("focus", activate); window.removeEventListener("pagehide", hide); failure(); channel.current?.close(); channel.current = null; };
+    return () => {
+      sequence.current += 1;
+      pending.current = null;
+      window.removeEventListener("pageshow", show);
+      window.removeEventListener("focus", activate);
+      window.removeEventListener("pagehide", hide);
+      failure();
+      channel.current?.close();
+      channel.current = null;
+    };
   }, [clear, revalidate]);
 
   useLayoutEffect(() => {
-    /** Reveal private DOM only after the verified identity and cleaned children have committed. */
-    if (state.status === "authenticated") document.documentElement.removeAttribute("data-identity-pending");
+    /** Reveal private DOM only after the verified identity and guarded children have committed. */
+    if (state.status === "authenticated" && !pageHidden.current) document.documentElement.removeAttribute("data-identity-pending");
   }, [state]);
 
   useEffect(() => {
@@ -94,11 +151,11 @@ export function useSession() {
 
 /** Render private content only after a current session and optional current permission are known. */
 export function SessionGuard({ permission, children, returnTo }: { permission?: string; children: ReactNode; returnTo?: string }) {
-  const { status, session, error } = useSession();
+  const { status, session, error, viewVersion } = useSession();
   if (status === "loading") return <p role="status">Comprobando sesión…</p>;
   if (status === "error") return <p role="alert">{error}</p>;
   if (!session) return <p>Debe <a href={returnTo ? `/ingreso/?retorno=${encodeURIComponent(safeReturn(typeof window==='undefined'?returnTo:window.location.pathname+window.location.search))}` : "/ingreso/"}>iniciar sesión</a>.</p>;
   if (session.must_change_password && permission) return <p>Debe <a href="/cuenta/">renovar su contraseña</a>.</p>;
   if (permission && !session.permissions.includes(permission)) return <p role="alert">Acceso denegado.</p>;
-  return <section data-private-content>{children}</section>;
+  return <section key={viewVersion} data-private-content>{children}</section>;
 }

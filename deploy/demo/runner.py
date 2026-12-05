@@ -15,7 +15,8 @@ from pas600_simulator.scenario import SimulationScenario
 def scenario(now, timezone, configuration=None):
     """Build a stable daily prefix ending at the latest completed local quarter hour."""
     local = now.astimezone(ZoneInfo(timezone))
-    start = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    # Normalize a skipped local midnight to the first real instant of that day.
+    start = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC).astimezone(ZoneInfo(timezone))
     end = local.replace(minute=local.minute//15*15, second=0, microsecond=0)
     if end <= start:
         return None
@@ -40,6 +41,15 @@ def scenario(now, timezone, configuration=None):
             upper = sum((Decimal(c['expected_range']['max']) for c in data['categories'][1:] if c['has_meter']), Decimal(0))
             general['expected_range'].update(min=str(upper + 1), max=str(upper + 5))
     return SimulationScenario.model_validate(data)
+
+
+def closed_day(last_end: datetime, timezone: str, configuration: dict) -> SimulationScenario:
+    """Finish the day of the last transfer when midnight closes the final interval."""
+    zone = ZoneInfo(timezone)
+    boundary = (last_end.astimezone(zone) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    boundary = boundary.astimezone(UTC).astimezone(zone)
+    data = scenario(boundary.astimezone(UTC) - timedelta(minutes=1), timezone, configuration)
+    return data.model_copy(update={'end': boundary, 'publication_time': boundary})
 
 
 def next_boundary(now):
@@ -78,9 +88,14 @@ async def serve():
             continue
         config = json.loads(config_path.read_text())
         config['costs_demo'] = Path('/demo/costs-demo-v1.json').exists()
-        data = scenario(now, config['timezone'], config)
+        zone = ZoneInfo(config['timezone'])
+        previous_day = last_end is not None and last_end.astimezone(zone).date() < now.astimezone(zone).date()
+        data = closed_day(last_end, config['timezone'], config) if previous_day else scenario(now, config['timezone'], config)
         if data and (last_end is None or data.end > last_end):
             emit_from = publication_start(data, last_end, config)
+            if previous_day and emit_from >= data.end:
+                last_end = data.end
+                continue
             if emit_from < data.end:
                 root = Path('/demo/runs')/str(uuid4())
                 generate_run(data, root, emit_from=emit_from)
@@ -89,6 +104,8 @@ async def serve():
                     print(json.dumps(dict(result, generated_from=emit_from.isoformat(), generated_until=data.end.isoformat())), flush=True)
                     if result['status'] == 'transferred':
                         last_end = data.end
+                        if previous_day:
+                            continue
                 except TransferError as error:
                     print(f'Publicación demo: {error.code}', flush=True)
         delay = max(0.05, (next_boundary(datetime.now(UTC)) - datetime.now(UTC)).total_seconds())

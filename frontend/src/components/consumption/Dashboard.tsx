@@ -8,8 +8,10 @@ import { projectRatio } from './format';
 import { SessionGuard } from '../identity/SessionProvider';
 import { useBuildingTimezone } from '../identity/ApplicationFrame';
 import { Icon } from '../identity/Icon';
+import { FormulaInfo } from '../FormulaInfo';
 import { EnergyChart } from './EnergyChart';
 import { compareDashboardEnergy, dashboardDecimal } from './dashboardFormat';
+import { consumptionFormulas } from './formulas';
 
 type DailyPoint = { start: string; end: string; energy_kwh: string | null; coverage_percent: string };
 type DailyCategory = { id: CategoryId; name: string; source_mode: string; base_categories: CategoryId[]; energy_kwh: string | null; coverage_percent: string; covered_duration_us: string; elapsed_duration_us: string; last_reading_at: string | null; state: string; series: DailyPoint[]; chart_excluded_count: number };
@@ -65,17 +67,20 @@ function DailyDashboard() {
     {data && total && <>
       {total.state !== 'available' && <p className="notice notice--warning" role="status"><Icon name="warning" />{total.state === 'no_data' ? 'Sin datos del consumo de hoy.' : total.state === 'no_meter' ? 'Sin fuente disponible para el total.' : 'Datos incompletos: la cobertura del período es parcial.'}</p>}
       {(excludedCount ?? 0) > 0 && <p className="notice notice--warning" role="status"><Icon name="warning" />Hay lecturas que no caben en un bloque de 15 minutos. Se conservan en el total diario, sin prorratearlas en el gráfico.</p>}
-      <section className="summary-strip panel" aria-label="Resumen diario"><div><h2>Consumo energético total acumulado</h2><p className="summary-value">{total.energy_kwh === null ? 'Sin datos' : `${dashboardDecimal(total.energy_kwh)} kWh`}</p><p>Sumatoria del consumo eléctrico de cada intervalo del día de hoy</p></div><div><h2>Porcentaje de cobertura</h2><p className="summary-value">{total.elapsed_duration_us === '0' ? '—' : `${dashboardDecimal(total.coverage_percent)} %`}</p><p>Porcentaje de intervalos registrados correctamente</p></div></section>
+      <section className="summary-strip panel" aria-label="Resumen diario">
+        <div><h2 aria-label="Consumo energético total acumulado">Consumo energético total acumulado<FormulaInfo label="Consumo energético total acumulado" formula="Total del día = suma de los kWh de los intervalos disponibles. Cada intervalo usa el medidor general o suma las categorías requeridas si se configuró un total calculado." /></h2><p className="summary-value">{total.energy_kwh === null ? 'Sin datos' : `${dashboardDecimal(total.energy_kwh)} kWh`}</p><p>Sumatoria del consumo eléctrico de cada intervalo del día de hoy</p></div>
+        <div><h2 aria-label="Porcentaje de cobertura">Porcentaje de cobertura<FormulaInfo label="Porcentaje de cobertura" formula={consumptionFormulas.dailyCoverage} /></h2><p className="summary-value">{total.elapsed_duration_us === '0' ? '—' : `${dashboardDecimal(total.coverage_percent)} %`}</p><p>Proporción del tiempo transcurrido con datos válidos hasta el último cuarto de hora cerrado</p></div>
+      </section>
       <div className="dashboard-grid">
         <section id="dashboard-evolution" className="panel chart-panel" aria-labelledby="dashboard-chart-title">
-          <div className="dashboard-chart-heading"><h2 id="dashboard-chart-title">Consumo del día de hoy</h2>{selected && <button className="dashboard-reset" onClick={() => setSelectedCategory(null)}>Ver consumo total</button>}</div>
+          <div className="dashboard-chart-heading"><h2 id="dashboard-chart-title" aria-label="Consumo del día de hoy">Consumo del día de hoy<FormulaInfo label="Consumo por cuarto de hora" formula="Consumo por cuarto de hora = suma de la energía de los intervalos de lectura contenidos en ese cuarto de hora." /></h2>{selected && <button className="dashboard-reset" onClick={() => setSelectedCategory(null)}>Ver consumo total</button>}</div>
           <p className="section-description" aria-live="polite">{selected && `${selected.name} · `}Consumo energético presentado en intervalos de 15 minutos · Consumo en kWh</p>
           <EnergyChart presentation="dashboard" smooth rows={[]} points={chartSeries ?? []} categoryId={chartCategory} period={data.period} timezone={data.timezone} footerNote={<span className="dashboard-next-update">Hora de la próxima actualización: {next ? shortInstant(next.toISOString(), data.timezone, true) : 'Consultando…'}</span>} />
           {selected?.state === 'no_meter' && <p className="section-description" role="status">Sin medidor para esta categoría.</p>}
           {selected?.state === 'no_data' && <p className="section-description" role="status">Sin datos de esta categoría hoy.</p>}
           {selected?.state === 'incomplete' && <p className="section-description" role="status">Datos incompletos de esta categoría: los intervalos sin datos se mantienen vacíos.</p>}
         </section>
-        <section className="panel category-panel"><h2>Consumo por categoría</h2><p className="section-description">Barras respecto a la energía total acumulada</p>
+        <section className="panel category-panel"><h2 aria-label="Consumo por categoría">Consumo por categoría<FormulaInfo label="Consumo por categoría" formula={consumptionFormulas.dailyShare} /></h2><p className="section-description">Barras respecto a la energía total acumulada</p>
           <ul>{partials.map(category => <li key={category.id}>
             <button className="category-choice" aria-pressed={selected?.id === category.id} aria-controls="dashboard-evolution" onClick={() => setSelectedCategory(category.id)} style={{ '--category-color': categoryColors[category.id] } as CSSProperties}>
               <span className="category-label"><span>{category.name}</span><strong className={category.energy_kwh === null ? undefined : "category-energy"}>{category.energy_kwh === null ? (category.state === 'no_meter' ? 'Sin medidor' : 'Sin datos') : `${dashboardDecimal(category.energy_kwh)} kWh`}</strong></span>

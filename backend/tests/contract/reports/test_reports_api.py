@@ -49,7 +49,7 @@ async def test_request_replay_download_and_revocation(
         download.status_code == 200 and download.headers["cache-control"] == "no-store"
     )
     read_a4_document(
-        download.content, required_text=("ECS-EC", "CAT-07", "Calidad", "2024")
+        download.content, required_text=("ECS-EC", "Ascensores", "Calidad", "2024")
     )
     assert hashlib.sha256(download.content).hexdigest() == status["sha256"]
     assert len(download.content) == status["byte_length"]

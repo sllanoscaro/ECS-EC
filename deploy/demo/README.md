@@ -1,4 +1,46 @@
-# Demostración local con publicaciones por cuarto de hora
+# Demostraciones locales
+
+## Presentación completa en 6 minutos y medio
+
+Desde la raíz del repositorio, preparar la presentación con Docker Compose, uv y OpenSSL.
+
+```sh
+./deploy/demo/present.sh up
+```
+
+Esperar el mensaje **Demo lista** antes de empezar a cronometrar. El comando prepara un proyecto local independiente, comprueba la cobertura de los siete medidores en los cuartos de hora cerrados, genera y abre el PDF de un mes completo para validarlo, y consulta Mailpit, Grafana, Loki y Jaeger. Imprime el enlace del PDF preparado. Durante los primeros quince minutos del día espera la primera lectura real del simulador.
+
+| Acceso | Usuario | Archivo privado de contraseña |
+| --- | --- | --- |
+| [Plataforma](http://localhost:8770/ingreso/) | `admin@presentacion.example.test` | `accounts/admin` |
+| Operador y destinatario SMTP | `sllanoscaro@gmail.com` | `accounts/operator` |
+| [Grafana con registros de Loki](https://localhost:3470/grafana/d/ecs-platform/platform?from=now-3m&to=now-1m) y [Jaeger con trazas de ECS-EC](https://localhost:3470/jaeger/search?service=ecs-ec) | `prog-presentacion` | `technical-password` |
+
+Los archivos están en `${XDG_STATE_HOME:-$HOME/.local/state}/ecs-ec/presentation/`. Las contraseñas se generan una vez. Las dos cuentas funcionales ya completaron la renovación inicial. El acceso técnico tiene permiso de lectura. Antes de presentar, importar como autoridad local el certificado **público** `observability/test/ca.crt` de ese mismo directorio en el navegador que se usará para Grafana y Jaeger. Abrir esas pestañas e ingresar con el usuario técnico para dejarlas preparadas.
+
+| Tiempo | Vista y acción |
+| --- | --- |
+| 0:00–0:45 | En el dashboard, mostrar la cobertura y seleccionar una categoría para cambiar la curva del día. |
+| 0:45–1:35 | En **Consumo**, abrir el detalle de un intervalo y cambiar la agrupación a días para recorrer el histórico. |
+| 1:35–2:35 | En **Costos**, alternar los dos ciclos cerrados. Mostrar la distribución por categoría y la diferencia respecto de la boleta simulada. |
+| 2:35–3:15 | En **Reportes**, abrir el enlace mensual que imprimió el arranque. Mostrar la vista previa y descargar el PDF. |
+| 3:15–3:55 | En **Reglas de notificación**, seleccionar **Prueba SMTP de un minuto**, pulsar **Previsualizar fechas** y **Activar regla**. |
+| 3:55–5:20 | Mientras llega el mensaje, recorrer **Administración**. Mostrar fuentes de consumo, suministro y perfil tarifario, períodos de demanda, las dos cuentas y el historial de cambios. |
+| 5:20–5:55 | En **Notificaciones**, actualizar el historial y abrir la entrega aceptada. Mostrar el mensaje dirigido al operador en [Mailpit](http://localhost:8070/) y pulsar **Pausar regla** en la regla de prueba. |
+| 5:55–6:30 | En Grafana, mostrar los registros de Loki y abrir una traza en Jaeger. |
+
+La primera carga crea lecturas diarias desde el inicio del mismo mes del año anterior y cuartos de hora para el último día cerrado. El simulador PAS600 publica el día en curso por SFTP. Los dos ciclos previos al primer arranque incluyen tarifa BT4.3 ilustrativa, máximos documentales simulados, cálculo, boleta y contraste. El resumen diario queda activo y el buzón contiene un ejemplo. Mailpit captura el SMTP local dirigido al operador. La entrega a la bandeja de Gmail requiere configurar un relay externo.
+
+Para bajar la demo y volver a iniciarla desde la raíz:
+
+```sh
+./deploy/demo/present.sh down
+./deploy/demo/present.sh up
+```
+
+El proyecto conserva PostgreSQL, los archivos SFTP y el buzón en volúmenes con nombre. Los cambios que se hagan durante la presentación también persisten. Las fuentes, dashboards, posiciones de lectura y almacenes técnicos se preparan en el directorio privado. El perfil técnico de prueba usa retención de 24 horas. Después de una pausa larga, el control de arranque produce actividad nueva y espera que aparezca en ambos visores. La vigencia del material TLS y su renovación se describen en la [guía de observabilidad](../observability/README.md).
+
+## Demostración con publicaciones por cuarto de hora
 
 Desde la raíz, con `.env` e identidad preparados:
 
@@ -82,6 +124,37 @@ El nombre del contenedor debe comprobarse con `docker compose ps` si el proyecto
 El canal general genera una señal sintética independiente, superior a las cotas de las categorías activas; no recalcula ni reetiqueta el historial aceptado. El remanente se muestra honestamente como «Sin asignar». Las energías de las seis categorías no cambian al activar el canal general.
 
 Para una revisión visual se puede añadir `--export-preview /acquisition/costs-demo-preview.json`; guarda respuestas del backend real con permiso 0600, sin identidad ni sesiones. Es un artefacto de comprobación, no una ruta pública ni datos incrustados en el frontend. El informe de ejecución está en [costs-demo.md](../../docs/costs-demo.md).
+
+## Demostración histórica BT4.3 en una base aislada
+
+Con PostgreSQL 18 y una base nueva cuyo nombre termine en `_bt43_demo`, configurar
+`DATABASE_URL` para esa base, `ENVIRONMENT=local` y
+`BUILDING_TIMEZONE=America/Santiago`. Usar la misma identidad de edificio al
+arrancar el monolito para consultar la demo.
+
+```sh
+uv run --locked alembic -c backend/alembic.ini upgrade head
+uv run --project tools/pas600_simulator --isolated --locked --with-editable . \
+  python deploy/demo/historical_costs.py
+```
+
+El comando incorpora los cuartos de hora reproducibles de CAT-01 y las
+lecturas diarias de los seis medidores de categoría para los dos ciclos visibles.
+Las lecturas de categoría son simulaciones independientes y dejan una parte del
+consumo general sin asignar. Puede reanudarse con los mismos parámetros.
+Para una demo histórica anterior que se creó solo con CAT-01, usar una nueva
+base aislada al preparar este conjunto de datos.
+El reloj interno de la demo respeta los 900 segundos entre lotes de incorporación.
+La validación de la cadencia SFTP en tiempo real se ejecuta por el recorrido del
+simulador con su transporte habitual.
+
+La vista `/costos/` identifica ambos ciclos como simulados. El ciclo atribuido a
+agosto de 2026 debe mostrar 110 kW de potencia suministrada y 52 kW en punta.
+El atribuido a septiembre debe mostrar 110 kW y 70 kW, respectivamente.
+El panel **Costo de energía por categoría** muestra el cargo neto de energía
+repartido según los kWh de cada medidor. En agosto, HVAC y agua caliente
+sanitaria recibe 71.328 CLP y el remanente sin asignar es 92.088 CLP.
+Las tarifas y el suministro de esta base son ilustrativos.
 
 ## Operación y diagnóstico
 

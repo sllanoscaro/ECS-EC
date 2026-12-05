@@ -24,7 +24,7 @@ class Evidence:
     def __init__(self, clock, timezone):
         """Register owned actions and cost.failed in the common trusted composition registry."""
         registry = PayloadRegistry()
-        for action in ('costs.supply.changed', 'costs.profile.created', 'costs.calculation.created', 'costs.bill.created', 'costs.comparison.created'):
+        for action in ('costs.supply.changed', 'costs.demand_period.created', 'costs.profile.created', 'costs.calculation.created', 'costs.bill.created', 'costs.comparison.created'):
             registry.register(action, CostsEvidence, results={'recorded', 'failed'})
         registry.register('cost.failed', CostsEvidence)
         self.audit, self.events, self.clock = FunctionalAudit(registry, clock, timezone), EventWriter(registry, clock, timezone), clock

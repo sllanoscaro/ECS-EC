@@ -5,8 +5,13 @@ import { useState, type FormEvent } from "react";
 import { sessionApi } from "../../lib/api/session";
 import { SessionGuard, useSession } from "./SessionProvider";
 
-/** Render exact-character password fields and clean every secret after success or failure. */
+/** Mount password state inside the authorized view so it is discarded if the session ends. */
 export function PasswordForm() {
+  return <SessionGuard><PasswordFields /></SessionGuard>;
+}
+
+/** Render exact-character password fields and clean every secret after success or failure. */
+function PasswordFields() {
   const { session, invalidate } = useSession();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -25,7 +30,7 @@ export function PasswordForm() {
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo cambiar la contraseña."); }
     finally { setCurrent(""); setNext(""); setConfirm(""); setBusy(false); }
   }
-  return <SessionGuard>
+  return <>
     {session && <section className="panel account-summary"><h2>Datos de acceso</h2><div className="account-summary-grid"><div><strong>Correo electrónico</strong><p>{session.account.email}</p></div><div><strong>Perfil</strong><p>{session.account.role === "operador" ? "Operador" : "Administrador técnico"}</p></div></div></section>}
     {session?.must_change_password && <p className="notice notice--warning" role="status">Debe renovar su contraseña inicial antes de continuar.</p>}
     <section className="panel account-security"><h2>Cambiar contraseña</h2>
@@ -38,5 +43,5 @@ export function PasswordForm() {
         {message && <p role="alert" className="notice notice--error account-error">{message}</p>}
       </form>
     </section>
-  </SessionGuard>;
+  </>;
 }

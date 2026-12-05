@@ -43,6 +43,11 @@ export function clearPrivateData() {
   for (const listener of cleanup) listener();
 }
 
+/** Bind writes to the CSRF token of the session accepted by the provider. */
+export function bindSessionCsrf(token: string) {
+  csrfToken = token;
+}
+
 /** Mark user-initiated actions explicitly; polling/revalidation uses background by default. */
 export function sessionActivityHeaders(activity: Activity = "background") {
   return { "X-Session-Activity": activity };
@@ -72,7 +77,8 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}, rea
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const problem = new Problem(response.status, body.code ?? "unavailable", body.detail ?? "No se pudo completar la solicitud.", Number(response.headers.get("Retry-After") ?? 0));
-    if (response.status === 401 || response.status === 403) {
+    // The session lookup's caller handles its failure without triggering another lookup.
+    if (path !== "/auth/session" && (response.status === 401 || response.status === 403)) {
       clearPrivateData();
       for (const listener of failures) listener(problem);
     }
@@ -88,16 +94,12 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}, rea
 export const sessionApi = {
   /** Read current metadata without renewing activity; CSRF is held only in this module's memory. */
   async read(): Promise<SessionView> {
-    const value = await apiRequest<SessionView>("/auth/session");
-    csrfToken = value.csrf_token;
-    return value;
+    return apiRequest<SessionView>("/auth/session");
   },
   /** Obtain independent preauth then submit exact credentials; never persist a password. */
   async login(email: string, password: string): Promise<SessionView> {
     const context = await apiRequest<{ csrf_token: string }>("/auth/csrf");
-    const value = await apiRequest<SessionView>("/auth/login", { method: "POST", headers: { "X-CSRF-Token": context.csrf_token }, body: JSON.stringify({ email, password }) });
-    csrfToken = value.csrf_token;
-    return value;
+    return apiRequest<SessionView>("/auth/login", { method: "POST", headers: { "X-CSRF-Token": context.csrf_token }, body: JSON.stringify({ email, password }) });
   },
   /** Revoke the current cookie session through its CSRF-protected endpoint. */
   async logout() { await apiRequest<void>("/auth/logout", { method: "POST" }); },

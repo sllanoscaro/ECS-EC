@@ -98,19 +98,19 @@ class MeasurementStore:
         """Copy contained retained payloads; report boundary crossings and withdrawn IDs without recreating originals."""
         from ecs_ec.consumption.models import Period
         period = Period(start=start, end=end)
-        rows = (await unit_of_work.session.scalars(select(IncorporatedRecord).where(
-            IncorporatedRecord.building_id == building_id, IncorporatedRecord.category_id == category_id,
-            IncorporatedRecord.start < period.end, IncorporatedRecord.end > period.start,
-            IncorporatedRecord.first_incorporated_at <= cutoff_at).order_by(IncorporatedRecord.start))).all()
+        rows = (await unit_of_work.session.execute(select(IncorporatedRecord, AcceptedMeasurement)
+            .outerjoin(AcceptedMeasurement, AcceptedMeasurement.record_id == IncorporatedRecord.id).where(
+                IncorporatedRecord.building_id == building_id, IncorporatedRecord.category_id == category_id,
+                IncorporatedRecord.start < period.end, IncorporatedRecord.end > period.start,
+                IncorporatedRecord.first_incorporated_at <= cutoff_at).order_by(IncorporatedRecord.start))).all()
         details, crossings, withdrawn = [], [], []
-        for row in rows:
+        for row, original in rows:
             if row.start < period.start or row.end > period.end:
                 crossings.append(row.id)
                 continue
             if row.detail_state == 'withdrawn':
                 withdrawn.append(row.id)
                 continue
-            original = await unit_of_work.session.get(AcceptedMeasurement, row.id) if row.kind == 'measured' else None
             if row.kind == 'measured' and original is None: raise ValueError('retained_payload_unavailable')
             if row.kind == 'calculated' and await unit_of_work.session.get(IncorporatedTotal, row.id) is None:
                 raise ValueError('retained_payload_unavailable')

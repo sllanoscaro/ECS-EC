@@ -88,8 +88,7 @@ async def test_thirty_kwh_preserves_measured_and_calculated_segments(
     assert (
         "30" in text
         and "Origen mixto" in text
-        and "CAT-03/" in text
-        and "CAT-05/" in text
+        and "Calculado con Iluminación exterior, Enchufes" in text
     )
 
 
@@ -166,12 +165,13 @@ async def test_same_mode_source_or_basis_changes_remain_visible(
         .pages[0]
         .extract_text()
     )
-    assert "30" in text and "revisión 2" in text and "revisión 1" in text
+    assert "30" in text
     assert (
-        ("CAT-05/" in text)
+        ("Calculado con Iluminación exterior, Enchufes" in text and "Calculado con Iluminación exterior." in text)
         if calculated
-        else (str(UUID(int=1)) in text and str(UUID(int=11)) in text)
+        else ("Medidor general 1" in text and "Medidor general 2" in text)
     )
+    assert str(UUID(int=1)) not in text and str(UUID(int=11)) not in text
 
 
 async def test_configuration_crossing_is_nonnumeric_not_zero(

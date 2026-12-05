@@ -64,3 +64,23 @@ Porcentaje de contraste: redondeo half-up a seis decimales, regla capturada
 `signed_delta_absolute_denominator_6dp_v1`; denominador cero mantiene porcentaje null.
 Comparación con límites efectivos declarados inciertos devuelve422 en lugar de cifras
 aparentemente alineadas. Estos motivos no producen `cost.failed` técnico.
+
+
+## Períodos de lectura y demanda
+
+- `GET /api/v1/costs/demand-periods` requiere `costs.configuration.read` y devuelve las
+  últimas revisiones de los 24 períodos más recientes del suministro.
+- `POST /api/v1/costs/demand-periods` requiere `costs.configuration.manage`, CSRF e
+  `Idempotency-Key`. Registrar `supply_id`, `source_id` de CAT-01 física, mes atribuido
+  `month`, `start` y `end` efectivos con offset y `document_reference`. Usar
+  `expected_revision=0` para alta y la revisión leída para corregir. Un período
+  abierto, superpuesto, de otra fuente o atribuido a un mes incompatible se rechaza.
+- `supplied_kw` y `peak_kw` son máximos leídos en kW, como cadenas decimales o
+  `null`. Un máximo documentado en punta incluye `peak_calendar_versions`.
+  Cuando se conocen solo los límites se dejan ambos máximos en `null` para que
+  el motor utilice las mediciones aceptadas. Las potencias facturadas se registran
+  en la boleta para contraste.
+- `bt43-v2` persiste en la captura las bases por período, la cobertura y la
+  procedencia. `monthly_maxima` indica las fechas, las vigencias, los períodos
+  utilizados y las limitaciones por cargo. Las revisiones de `bt43-v1` conservan
+  la captura, la huella y su método de reproducción.

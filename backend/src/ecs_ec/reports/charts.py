@@ -1,81 +1,101 @@
-"""005 vector evolution from everyCAT-01 producer block, with gaps and repeated-hour offsets preserved."""
+"""Vector consumption chart drawn directly from the hourly, daily or monthly aggregate blocks."""
 
-from decimal import Decimal, localcontext
-from ecs_ec.reports.formatting import number
+from collections import Counter
+from decimal import Decimal
+
+from reportlab.lib.colors import HexColor
+from reportlab.pdfbase.pdfmetrics import stringWidth
+
 from ecs_ec.core.timezones import iana_zone
+from ecs_ec.reports.formatting import SHORT_MONTHS, number
+from ecs_ec.reports.layout import BRAND, MUTED, RULE, TINT, TextLayout
+from ecs_ec.reports.schemas import Snapshot
+
+PARTIAL = HexColor("#A0BEAE")
+GAP = HexColor("#6E7E75")
 
 
-def draw_chart(canvas, layout, snapshot, y):
-    """Draw one vector bar per observed block; empty blocks remain outlined gaps with no interpolation."""
+def draw_chart(layout: TextLayout, snapshot: Snapshot, y: float) -> float:
+    """Show every block, keeping recorded zero, partial coverage and absent values distinct."""
+    canvas = layout.canvas
+    canvas.setFillColor(BRAND)
+    y = layout.lines("Evolución del consumo", y, size=14, section="chart") - 3
     blocks = snapshot.chart_blocks
-    if not blocks:
-        return layout.lines(
-            "Sin detalle disponible para la evolución.", y, section="chart"
-        )
-    x = 30
-    width = 535
-    height = 54
-    values = [Decimal(b.energy_kwh) for b in blocks if b.energy_kwh is not None]
-    maximum = max(values, default=Decimal(0))
-    y = layout.lines(
-        f"Evolución CAT-01 · kWh · máximo {number(maximum) if values else 'No disponible'}",
-        y,
-        section="chart",
-    )
+    values = [Decimal(block.energy_kwh) if block.energy_kwh is not None else None for block in blocks]
+    if all(value is None for value in values):
+        canvas.setFillColor(TINT)
+        canvas.rect(30, y - 31, 535, 38, stroke=0, fill=1)
+        canvas.setFillColor(MUTED)
+        return layout.lines("Sin datos para graficar la evolución del período.", y - 15, x=42, section="chart") - 22
+
+    maximum = max(value for value in values if value is not None)
+    interval = {"diario": "hora", "mensual": "día", "anual": "mes"}[snapshot.scale]
+    canvas.setFillColor(MUTED)
+    y = layout.lines(f"Máximo por {interval} · {number(maximum)} kWh", y, section="chart") - 9
+    ticks = (number(maximum), number(maximum / 2), "0") if maximum else ("0",)
+    tick_width = max(stringWidth(tick, "ECS", 10) for tick in ticks)
+    if tick_width > 100:
+        ticks = ("100 %", "50 %", "0")
+        tick_width = stringWidth(ticks[0], "ECS", 10)
+    x = 42 + tick_width
+    width = 565 - x
+    # Reserve vertical space for the financial comparison rows on the same A4 page.
+    height = 82 if snapshot.financial_snapshot.comparison_totals else 106
     bottom = y - height
     step = width / len(blocks)
-    if bottom < 50:
-        raise ValueError("chart_overflow")
-    for index, block in enumerate(blocks):
-        canvas.setStrokeColorRGB(0.65, 0.67, 0.66)
-        if block.energy_kwh is None:
-            canvas.rect(
-                x + index * step, bottom, max(0.5, step - 1), 2, fill=0, stroke=1
-            )
+    bar_width = min(32, step - 4)
+    canvas.setStrokeColor(RULE)
+    for gridline in (bottom, bottom + height / 2, y):
+        canvas.line(x, gridline, x + width, gridline)
+    tick_positions = (y, bottom + height / 2, bottom) if maximum else (bottom,)
+    for tick, position in zip(ticks, tick_positions, strict=True):
+        left = x - 9 - stringWidth(tick, "ECS", 10)
+        layout.lines(tick, position - 3, x=left, section="chart")
+    for index, (block, value) in enumerate(zip(blocks, values, strict=True)):
+        bar_x = x + (index + 0.5) * step - bar_width / 2
+        if value is None:
+            canvas.setStrokeColor(GAP)
+            canvas.rect(bar_x, bottom, bar_width, 4, fill=0, stroke=1)
         else:
-            with localcontext() as context:
-                context.prec = 200
-                h = (
-                    float(Decimal(block.energy_kwh) / maximum) * height
-                    if maximum
-                    else 0
-                )
-            canvas.setFillColorRGB(0.12, 0.40, 0.28)
-            canvas.rect(
-                x + index * step, bottom, max(0.5, step - 1), h, fill=1, stroke=0
-            )
-    # Label density changes only labels, never drops blocks. Actual offset stays visible for daily repeated hours.
-    stride = max(1, (len(blocks) + 5) // 6)
-    labels = [
-        b.start.astimezone(iana_zone(snapshot.timezone)).strftime("%Y-%m-%d %H:%M")
-        for b in blocks
-    ]
-    repeated = {label for label in labels if labels.count(label) > 1}
+            partial = block.coverage_state == "incomplete" and value > 0
+            canvas.setFillColor(PARTIAL if partial else BRAND)
+            canvas.setStrokeColor(BRAND)
+            bar_height = float(value / maximum) * height if value > 0 else 1.5
+            canvas.rect(bar_x, bottom, bar_width, bar_height, fill=1, stroke=int(partial))
+
+    zone = iana_zone(snapshot.timezone)
+    times = [block.start.astimezone(zone) for block in blocks]
+    stride = 1 if snapshot.scale == "anual" else max(1, (len(blocks) + 6) // 7)
+    canvas.setFillColor(MUTED)
     for index in range(0, len(blocks), stride):
-        block = blocks[index]
-        label = str(block.start.astimezone(iana_zone(snapshot.timezone)))
+        moment = times[index]
         label = (
-            label[11:16] + label[-6:]
-            if snapshot.scale == "diario"
-            else label[5:10]
-            if snapshot.scale == "mensual"
-            else label[:7]
+            f"{moment:%H:%M}" if snapshot.scale == "diario"
+            else str(moment.day) if snapshot.scale == "mensual"
+            else SHORT_MONTHS[moment.month - 1]
         )
-        layout.lines(
-            label,
-            bottom - 13,
-            x=x + index * step,
-            width=min(110, width - index * step),
-            section="chart",
-        )
-    if repeated:
-        times = [
-            b.start.astimezone(iana_zone(snapshot.timezone)).strftime("%H:%M %z")
-            for b, label in zip(blocks, labels)
-            if label in repeated
-        ]
-        layout.lines(
-            "Horas repetidas: " + " / ".join(times), bottom - 29, section="chart"
-        )
-        return bottom - 52
-    return bottom - 39
+        label_x = max(x, x + (index + 0.5) * step - stringWidth(label, "ECS", 10) / 2)
+        layout.lines(label, bottom - 15, x=label_x, section="chart")
+
+    y = bottom - 34
+    legend = []
+    if any(block.coverage_state == "incomplete" for block, value in zip(blocks, values, strict=True) if value):
+        legend.append("Barra clara: cobertura parcial")
+    if any(value is None for value in values):
+        legend.append("Contorno: sin datos")
+    if any(value == 0 for value in values):
+        legend.append("Trazo verde: consumo cero")
+    if legend:
+        y = layout.lines(" · ".join(legend), y, section="chart")
+
+    if snapshot.scale == "diario":
+        local_hours = [f"{moment:%H:%M}" for moment in times]
+        counts = Counter(local_hours)
+        repeated = []
+        for hour, moment in zip(local_hours, times, strict=True):
+            if counts[hour] > 1:
+                offset = f"{moment:%z}"
+                repeated.append(f"{hour} UTC{offset[:3]}:{offset[3:]}")
+        if repeated:
+            y = layout.lines("Horas repetidas, en orden: " + " / ".join(repeated), y, section="chart")
+    return y
