@@ -6,8 +6,21 @@ const GeometryDecimal = Decimal.clone({ precision: 50 });
 /** Append the energy unit without modifying the server's exact canonical decimal string. */
 export function energyLabel(value: string): string { return `${value} kWh`; }
 
-/** Retain textual microseconds and explicit building offset/zone, independent from the browser zone. */
-export function instantLabel(value: string, timezone: string): string { return `${value} (${timezone})`; }
+const instantFormats = new Map<string, Intl.DateTimeFormat>();
+/** Read an instant in building time, with any fraction of a second; a repeated hour says which pass it is. */
+export function instantLabel(value: string, timezone: string): string {
+  const at = Date.parse(value);
+  if (Number.isNaN(at)) return value;
+  let format = instantFormats.get(timezone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('es-CL', { timeZone: timezone, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    instantFormats.set(timezone, format);
+  }
+  const text = format.format(at);
+  const fraction = /\.(\d*[1-9])/.exec(value)?.[1];
+  const pass = format.format(at + 3600000) === text ? ' (antes del cambio de hora)' : format.format(at - 3600000) === text ? ' (después del cambio de hora)' : '';
+  return `${fraction ? `${text},${fraction}` : text.replace(/:00$/, '')}${pass}`;
+}
 
 /** Convert only a clamped dimensionless geometric ratio to Number; zero scale never yields NaN. */
 export function projectRatio(numerator: string, denominator: string): number {
@@ -31,7 +44,7 @@ export function instantMicros(value: string): bigint {
   return BigInt(milliseconds) * 1000n + BigInt((match[2] ?? "").padEnd(6, "0"));
 }
 
-/** Describe one exact half-open interval and value for SVG focus/tooltip using the table's formatters. */
+/** Describe one exact interval and value for SVG focus/tooltip using the table's formatters. */
 export function intervalLabel(start: string, end: string, energy: string, timezone: string): string {
-  return `[${instantLabel(start, timezone)}, ${instantLabel(end, timezone)}): ${energyLabel(energy)}`;
+  return `${instantLabel(start, timezone)} a ${instantLabel(end, timezone)}: ${energyLabel(energy)}`;
 }

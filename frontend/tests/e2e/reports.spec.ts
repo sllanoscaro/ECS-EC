@@ -22,7 +22,7 @@ test('three scales produce stored PDFs and survive transport and session failure
  await page.getByLabel('Contraseña',{exact:true}).fill(password()+' renewed');
  await page.getByRole('button',{name:'Ingresar',exact:true}).click();
  await expect(page).toHaveURL(/\/reportes\/$/);
- await expect(page.getByText('Zona horaria del edificio: America/Santiago')).toBeVisible();
+ await expect(page.getByText('Zona horaria del edificio: Chile continental')).toBeVisible();
  const preview=page.getByRole('region',{name:'Vista previa'});
  const previewPage=preview.getByRole('img',{name:'Página del reporte PDF'});
  const year=page.getByRole('combobox',{name:'Año',exact:true});

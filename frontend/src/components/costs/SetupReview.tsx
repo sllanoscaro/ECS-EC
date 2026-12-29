@@ -47,8 +47,8 @@ export function SetupReview({ supply, meter, profile, draftPending, timezone, cy
     {uncovered && <p className="notice notice--warning">La tarifa rige desde el {dateText(localDate(from, timezone))}, pero el cálculo la necesita desde el {dateText(uncovered)}. Sin eso faltarán cargos.<button type="button" onClick={() => go(1)}>Cambiar vigencia</button></p>}
     {draftPending && <p className="notice notice--quiet">Hay cambios de tarifa sin publicar. Este cálculo usa la revisión {profile.revision}.<button type="button" onClick={() => go(2)}>Revisar y publicar</button></p>}
     <form className="admin-form" onSubmit={submit}><fieldset disabled={operation.busy}>
-      {evidence && <label className="field-wide">Documento que indica el mes de la boleta<input name="month-document" required pattern=".*\S.*" maxLength={300} value={document} onChange={event => setDocument(event.target.value)} /></label>}
-      {existing && <div className="cost-guide-field field-wide"><label>Motivo del nuevo cálculo<input name="reason" required pattern=".*\S.*" maxLength={500} value={reason} aria-describedby="setup-reason" onChange={event => setReason(event.target.value)} /></label>
+      {evidence && <label className="field-wide">Documento que indica el mes de la boleta<input name="month-document" placeholder="Ej. Boleta 12345678 de noviembre de 2026" required pattern=".*\S.*" maxLength={300} value={document} onChange={event => setDocument(event.target.value)} /></label>}
+      {existing && <div className="cost-guide-field field-wide"><label>Motivo del nuevo cálculo<input name="reason" placeholder="Ej. Se corrigió el precio de la energía" required pattern=".*\S.*" maxLength={500} value={reason} aria-describedby="setup-reason" onChange={event => setReason(event.target.value)} /></label>
         <small id="setup-reason">Este período ya tiene un cálculo (revisión {existing.revision}). Se conservará en el historial.</small></div>}
     </fieldset>
     {operation.error && <p className="notice notice--error" role="alert">{operation.error}</p>}

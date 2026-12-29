@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { costsApi, type CalculationDetail, type CyclePage, type EnergyDistribution as Distribution } from '../../lib/api/costs';
 import { readableDecimal } from '../../lib/visual';
-import { useBuildingTimezone } from '../identity/ApplicationFrame';
+import { useBuildingTimezone } from '../buildingTime';
 import { Icon } from '../identity/Icon';
 import { FormulaInfo } from '../FormulaInfo';
 import { EnergyDistribution } from './EnergyDistribution';

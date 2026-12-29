@@ -1,6 +1,7 @@
 /** Real PostgreSQL/monolith flows with synthetic protected fixtures; no public clock or user fixture endpoint. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { wall } from "./fields";
 
 test.use({ ignoreHTTPSErrors: true });
 
@@ -62,11 +63,11 @@ test("both profiles renew, administer accounts, read history and close across ta
       await page.getByRole("button", { name: "Restablecer contraseña", exact: true }).last().click();
       await expect(page.getByRole("heading", { name: "Editar cuenta", exact: true })).toBeVisible();
       await page.locator('a[href="/administracion/historial/"]').click();
-      await expect(page.getByRole("table", { name: "Historial administrativo · UTC" })).toBeVisible();
-      await expect(page.getByRole("cell", { name: /identity\.account\.created/ }).first()).toBeVisible();
+      await expect(page.getByRole("table", { name: "Historial administrativo" })).toBeVisible();
+      await expect(page.getByRole("cell", { name: "Cuenta creada", exact: true }).first()).toBeVisible();
       await page.getByRole("combobox", { name: "Resultado", exact: true }).selectOption("rejected");
       await page.getByRole("button", { name: "Consultar historial", exact: true }).click();
-      await expect(page.getByRole("cell", { name: /email_conflict/ }).first()).toBeVisible();
+      await expect(page.getByRole("cell", { name: /El correo ya estaba registrado/ }).first()).toBeVisible();
       await page.goto("/cuenta/");
       await expect(page.getByRole("button", { name: "Salir", exact: true })).toBeVisible();
     }
@@ -125,10 +126,10 @@ test('real providers enforce both profiles, activity deadlines and private clean
     if(role==='admin') {
       await page.goto('/administracion/costos/');
       await page.locator("#nav-ciclos").click();
-      await page.getByLabel('Inicio del ciclo con offset',{exact:true}).fill('2026-01-01T00:00:00Z');
-      await page.getByLabel('Fin del ciclo con offset',{exact:true}).fill('2026-01-01T01:00:00Z');
+      await page.getByLabel('Inicio del ciclo',{exact:true}).fill(wall('2026-01-01T00:00:00Z'));
+      await page.getByLabel('Fin del ciclo',{exact:true}).fill(wall('2026-01-01T01:00:00Z'));
       await page.getByLabel('Mes de demanda documentado (opcional)',{exact:true}).fill('2026-01');
-      await page.getByLabel('Referencia documental del mes',{exact:true}).fill('synthetic:identity:month');
+      await page.getByLabel('Documento que indica el mes',{exact:true}).fill('synthetic:identity:month');
       await page.getByRole('button',{name:'Confirmar cálculo',exact:true}).click();
       await expect(page.getByText('Costo completo: 100000 CLP',{exact:true})).toBeVisible();
       await page.locator("#edit-calculation").click();
@@ -226,12 +227,12 @@ test('administrative invalid inputs preserve revisions and history retains trust
   const admin=(await(await page.request.get('/api/v1/auth/session')).json()).account.id;
   await page.goto('/administracion/consumo/');
   const before=await(await page.request.get('/api/v1/consumption/configuration')).json();
-  await page.getByLabel('Zona IANA del edificio',{exact:true}).fill('Invalid/Zone');
+  await page.getByLabel(/^Nombre del medidor de/).first().fill(' ');
   const rejected=page.waitForResponse(r=>r.url().endsWith('/consumption/configuration')&&r.request().method()==='PUT');
   await page.getByRole('button',{name:'Guardar configuración',exact:true}).click();
   expect((await rejected).status()).toBe(422);
   expect(await(await page.request.get('/api/v1/consumption/configuration')).json()).toEqual(before);
-  await expect(page.getByLabel('Zona IANA del edificio',{exact:true})).toHaveValue('Invalid/Zone');
+  await expect(page.getByLabel(/^Nombre del medidor de/).first()).toHaveValue(' ');
   await page.goto('/administracion/costos/');
   // Confirm an actual new profile revision and bill through004's forms before checking invalid drafts.
   await page.locator("#nav-avanzada").click();
@@ -242,12 +243,12 @@ test('administrative invalid inputs preserve revisions and history retains trust
   expect((await published).status()).toBe(201);
   await page.locator("#nav-ciclos").click();
   await page.getByRole('button',{name:'Nueva boleta',exact:true}).click();
-  await page.getByLabel('Identificador de boleta',{exact:true}).fill(`identity-${Date.now()}`);
-  await page.getByLabel('Emisión con offset',{exact:true}).fill('2026-01-02T00:00:00Z');
-  await page.getByLabel('Referencia del documento',{exact:true}).fill('synthetic:identity:bill');
+  await page.getByLabel('Número de boleta',{exact:true}).fill(`identity-${Date.now()}`);
+  await page.getByLabel('Fecha de emisión',{exact:true}).fill(wall('2026-01-02T00:00:00Z'));
+  await page.getByLabel('Documento de respaldo',{exact:true}).fill('synthetic:identity:bill');
   await page.getByLabel('Total a pagar de boleta (CLP)',{exact:true}).fill('100000');
   await page.getByRole('button',{name:'Añadir concepto',exact:true}).click();
-  await page.getByLabel('Código de concepto 1',{exact:true}).fill('energy');
+  await page.getByLabel('Cargo de la boleta 1', { exact: true }).selectOption('energy');
   await page.getByLabel('Descripción 1',{exact:true}).fill('Energía sintética');
   await page.getByLabel('Importe CLP 1',{exact:true}).fill('100000');
   const billed=page.waitForResponse(r=>r.url().endsWith('/costs/bills')&&r.request().method()==='POST');
@@ -261,7 +262,7 @@ test('administrative invalid inputs preserve revisions and history retains trust
   await page.getByRole('button',{name:'Confirmar nueva revisión de perfil',exact:true}).click();
   expect((await(await page.request.get('/api/v1/costs/profiles')).json()).latest_version_id).toBe(profiles.latest_version_id);
   await page.goto('/administracion/historial/');
-  await expect(page.getByRole('table',{name:'Historial administrativo · UTC',exact:true})).toBeVisible();
+  await expect(page.getByRole('table',{name:'Historial administrativo',exact:true})).toBeVisible();
   for(const action of ['consumption.configuration.changed','costs.profile.created','costs.bill.created','costs.calculation.created']) {
     const response=await page.request.get('/api/v1/identity/administration-history',{params:{action,result:'allowed',limit:100}});
     expect(response.status()).toBe(200);

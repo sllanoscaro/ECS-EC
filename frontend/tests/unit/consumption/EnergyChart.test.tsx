@@ -26,7 +26,7 @@ it("shows one focusable datum including its exact energy and microseconds", () =
   const datum = screen.getByRole("graphics-symbol");
   expect(datum.getAttribute("tabindex")).toBe("0");
   expect(datum.getAttribute("aria-label")).toContain("0.000000000000001 kWh");
-  expect(datum.getAttribute("aria-label")).toContain("00:00:00.000001-03:00");
+  expect(datum.getAttribute("aria-label")).toContain("00:00:00,000001");
 });
 
 it("distinguishes zero/subpixel positive, keeps gaps and never connects intervals", () => {

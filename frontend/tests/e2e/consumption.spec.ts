@@ -125,11 +125,11 @@ for (const role of ["admin", "operator"]) {
       expect((await context.request.get("/api/v1/consumption/configuration")).status()).toBe(403);
     } else {
       await expect(page.getByRole("button", { name: "Guardar configuración" })).toBeVisible();
-      await page.getByLabel("Etiqueta CAT-05", { exact: true }).fill("Synthetic browser label");
+      await page.getByLabel("Nombre del medidor de CAT-05", { exact: true }).fill("Synthetic browser label");
       await page.getByRole("button", { name: "Guardar configuración" }).click();
       await expect(page.getByText(/Configuración guardada/)).toBeVisible();
       await page.reload();
-      await expect(page.getByLabel("Etiqueta CAT-05", { exact: true })).toHaveValue("Synthetic browser label");
+      await expect(page.getByLabel("Nombre del medidor de CAT-05", { exact: true })).toHaveValue("Synthetic browser label");
     }
   });
 }

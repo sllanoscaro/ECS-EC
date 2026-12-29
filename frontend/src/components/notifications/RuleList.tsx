@@ -2,7 +2,7 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import {SessionGuard} from '../identity/SessionProvider';
-import {useBuildingTimezone} from '../identity/ApplicationFrame';
+import {useBuildingTimezone} from '../buildingTime';
 import {notificationsApi,type Rule,type RulePage,type Catalog,type RecipientPage} from '../../lib/api/notifications';
 import {consumptionApi} from '../../lib/api/consumption';
 import type {Catalog as ConsumptionCatalog} from '../../lib/api/consumption-types';

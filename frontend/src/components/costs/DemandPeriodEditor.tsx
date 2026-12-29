@@ -4,8 +4,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { financialApi, type DemandPeriodDetail, type DemandPeriodInput, type SupplyDetail } from "../../lib/api/costs";
 import { Problem } from "../../lib/api/session";
+import { Choices } from "../fields/Choices";
+import { InstantField } from "../fields/InstantField";
+import { decimalInput } from "./fieldOptions";
+import { monthText } from "./presentation";
 
-const empty = { month: "", start: "", end: "", reference: "", supplied: "", peak: "", calendars: "" };
+const empty = { month: "", start: "", end: "", reference: "", supplied: "", peak: "", calendars: [] as string[] };
 
 export const demandPeriodProblems: Readonly<Record<string, string>> = {
   demand_period_source_mismatch: "El medidor general cambió. Actualice la configuración de costos.",
@@ -16,10 +20,11 @@ export const demandPeriodProblems: Readonly<Record<string, string>> = {
 };
 
 /** Register real bounds independently of calculations, and edit the latest visible revision. */
-export function DemandPeriodEditor({ supply }: { supply: SupplyDetail }) {
+export function DemandPeriodEditor({ supply, timezone = "America/Santiago" }: { supply: SupplyDetail; timezone?: string }) {
   const [draft, setDraft] = useState(empty);
   const [previous, setPrevious] = useState<DemandPeriodDetail | null>(null);
   const [periods, setPeriods] = useState<readonly DemandPeriodDetail[]>([]);
+  const [calendars, setCalendars] = useState<readonly string[]>([]);
   const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -36,6 +41,10 @@ export function DemandPeriodEditor({ supply }: { supply: SupplyDetail }) {
     }).catch(() => {
       if (!controller.signal.aborted) setLoad("error");
     });
+    /** Offer the peak calendars of the saved tariffs; without them only the registered ones remain. */
+    void financialApi.profiles(controller.signal).then(page => {
+      if (!controller.signal.aborted) setCalendars([...new Set([page.selected_published_version, page.latest_version, ...page.items].flatMap(value => value?.segments.map(item => item.peak_calendar.version) ?? []).filter(Boolean))]);
+    }).catch(() => undefined);
     return () => controller.abort();
   }, [attempt]);
 
@@ -45,17 +54,18 @@ export function DemandPeriodEditor({ supply }: { supply: SupplyDetail }) {
     setError("");
     setMessage("");
     setDraft(value ? { month: value.month, start: value.start, end: value.end, reference: value.document_reference,
-      supplied: value.supplied_kw ?? "", peak: value.peak_kw ?? "", calendars: (value.peak_calendar_versions ?? []).join(", ") } : empty);
+      supplied: value.supplied_kw ?? "", peak: value.peak_kw ?? "", calendars: [...value.peak_calendar_versions ?? []] } : empty);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     /** Keep the draft and idempotency key when a request fails. */
     event.preventDefault();
     if (active.current) return;
+    if (draft.peak && !draft.calendars.length) { setError("Marque el horario de punta que usa el máximo leído."); return; }
     active.current = true;
     const body: DemandPeriodInput = { supply_id: supply.id, source_id: supply.general_source_id, month: draft.month,
       start: draft.start, end: draft.end, document_reference: draft.reference, supplied_kw: draft.supplied || null,
-      peak_kw: draft.peak || null, peak_calendar_versions: draft.peak ? draft.calendars.split(",").map(value => value.trim()).filter(Boolean) : [],
+      peak_kw: draft.peak || null, peak_calendar_versions: draft.peak ? draft.calendars : [],
       expected_revision: previous?.revision ?? 0 };
     const encoded = JSON.stringify(body);
     if (pending.current?.body !== encoded) pending.current = { body: encoded, key: crypto.randomUUID() };
@@ -66,7 +76,7 @@ export function DemandPeriodEditor({ supply }: { supply: SupplyDetail }) {
       const saved = await financialApi.saveDemandPeriod(body, pending.current.key);
       pending.current = null;
       edit(saved);
-      setMessage(`Período ${saved.month} guardado, revisión ${saved.revision}.`);
+      setMessage(`Período de ${monthText(saved.month).toLowerCase()} guardado, revisión ${saved.revision}.`);
       setAttempt(value => value + 1);
     } catch (failure) {
       setError(failure instanceof Problem ? demandPeriodProblems[failure.code] ?? failure.message : "No se pudo guardar el período.");
@@ -80,19 +90,19 @@ export function DemandPeriodEditor({ supply }: { supply: SupplyDetail }) {
     {load === "error" && <p role="alert">No se pudieron consultar los períodos. <button type="button" onClick={() => setAttempt(value => value + 1)}>Reintentar</button></p>}
     {load === "ready" && periods.length > 0 && <details className="admin-version-history">
       <summary id="registered-demand-periods">Períodos registrados ({periods.length})</summary>
-      <ul className="record-list">{periods.map(value => <li key={value.id}><div>{value.month} · Revisión {value.revision}<span className="reference">{value.document_reference}</span></div>
+      <ul className="record-list">{periods.map(value => <li key={value.id}><div>{monthText(value.month)} · Revisión {value.revision}<span className="reference">{value.document_reference}</span></div>
         <button type="button" id={`edit-demand-${value.month}`} disabled={busy} onClick={() => edit(value)}>Corregir período</button>
       </li>)}</ul>
     </details>}
-    <form className="admin-form" onSubmit={submit}><h3>{previous ? `Corregir período · ${previous.month}` : "Nuevo período de lectura"}</h3>
+    <form className="admin-form" onSubmit={submit}><h3>{previous ? `Corregir período · ${monthText(previous.month)}` : "Nuevo período de lectura"}</h3>
       <fieldset disabled={busy}>
-        <label>Mes atribuido<input id="demand-month" type="month" required readOnly={previous !== null} value={draft.month} onChange={e => setDraft({ ...draft, month: e.target.value })} /></label>
-        <label>Inicio de lectura con offset<input id="demand-start" required value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} /></label>
-        <label>Fin de lectura con offset<input id="demand-end" required value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value })} /></label>
-        <label>Referencia documental<input id="demand-reference" required value={draft.reference} onChange={e => setDraft({ ...draft, reference: e.target.value })} /></label>
-        <label>Máximo leído de todas las horas (kW)<input id="demand-supplied" inputMode="decimal" value={draft.supplied} onChange={e => setDraft({ ...draft, supplied: e.target.value })} /></label>
-        <label>Máximo leído en punta (kW)<input id="demand-peak" inputMode="decimal" value={draft.peak} onChange={e => setDraft({ ...draft, peak: e.target.value })} /></label>
-        {draft.peak && <label>Versiones del calendario de punta, separadas por comas<input id="demand-calendars" required value={draft.calendars} onChange={e => setDraft({ ...draft, calendars: e.target.value })} /></label>}
+        <label>Mes al que corresponde<input id="demand-month" type="month" placeholder="Ej. 2026-11" required readOnly={previous !== null} value={draft.month} onChange={e => setDraft({ ...draft, month: e.target.value })} /></label>
+        <InstantField label="Lectura anterior" id="demand-start" required timezone={timezone} value={draft.start} onChange={start => setDraft(old => ({ ...old, start }))} />
+        <InstantField label="Lectura actual" id="demand-end" required timezone={timezone} value={draft.end} onChange={end => setDraft(old => ({ ...old, end }))} />
+        <label>Documento de respaldo<input id="demand-reference" required maxLength={300} placeholder="Ej. Boleta 12345678 de noviembre de 2026" value={draft.reference} onChange={e => setDraft({ ...draft, reference: e.target.value })} /></label>
+        <label>Máximo leído de todas las horas (kW)<input id="demand-supplied" {...decimalInput} placeholder="Ej. 45.2" value={draft.supplied} onChange={e => setDraft({ ...draft, supplied: e.target.value })} /></label>
+        <label>Máximo leído en punta (kW)<input id="demand-peak" {...decimalInput} placeholder="Ej. 38.7" value={draft.peak} onChange={e => setDraft({ ...draft, peak: e.target.value })} /></label>
+        {draft.peak && <Choices legend="Horario de punta que usa ese máximo" options={[...new Set([...calendars, ...draft.calendars])].map(value => ({ value, label: value }))} selected={draft.calendars} onChange={value => setDraft({ ...draft, calendars: value })} />}
         <button type="submit" className="primary-button" id="save-demand-period">{previous ? "Guardar corrección" : "Registrar período"}</button>
         {previous && <button type="button" onClick={() => edit(null)}>Registrar otro período</button>}
       </fieldset>

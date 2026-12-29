@@ -1,21 +1,23 @@
 /** Real manual bills, signed exclusions and explicit comparison revisions through the004 browser forms. */
 import { expect, test } from "@playwright/test";
 import { loginCosts } from "./costs.helpers";
+import { wall } from "./fields";
 
 test.skip(!process.env.COSTS_E2E, "Requires the separate renewed synthetic costs fixture.");
 test("manual bill, explicit contrast, correction, historical replay and zero denominator", async ({ page }) => {
   await loginCosts(page);
   await page.getByRole("button", { name: "Nueva boleta", exact: true }).click();
-  await page.getByLabel("Identificador de boleta", { exact: true }).fill(`synthetic-${Date.now()}`);
-  await page.getByLabel("Emisión con offset", { exact: true }).fill("2026-01-02T00:00:00Z");
-  await page.getByLabel("Referencia del documento", { exact: true }).fill("synthetic:bill");
+  await page.getByLabel("Número de boleta", { exact: true }).fill(`synthetic-${Date.now()}`);
+  await page.getByLabel("Fecha de emisión", { exact: true }).fill(wall("2026-01-02T00:00:00Z"));
+  await page.getByLabel("Documento de respaldo", { exact: true }).fill("synthetic:bill");
   await page.getByLabel("Total a pagar de boleta (CLP)", { exact: true }).fill("99950");
   await page.getByRole("button", { name: "Añadir concepto", exact: true }).click();
-  await page.getByLabel("Código de concepto 1", { exact: true }).fill("energy");
+  await page.getByLabel("Cargo de la boleta 1", { exact: true }).selectOption("energy");
   await page.getByLabel("Descripción 1", { exact: true }).fill("Energía sintética");
   await page.getByLabel("Importe CLP 1", { exact: true }).fill("100000");
   await page.getByRole("button", { name: "Añadir concepto", exact: true }).click();
-  await page.getByLabel("Código de concepto 2", { exact: true }).fill("credit");
+  await page.getByLabel("Cargo de la boleta 2", { exact: true }).selectOption("__other");
+  await page.getByLabel("Nombre corto del cargo 2", { exact: true }).fill("credit");
   await page.getByLabel("Descripción 2", { exact: true }).fill("Abono ajeno al ciclo");
   await page.getByLabel("Importe CLP 2", { exact: true }).fill("-50");
   await page.getByRole("combobox", { name: /^Relación con ciclo 2/ }).selectOption("outside_cycle");
@@ -67,9 +69,9 @@ test("a lost bill response preserves fields and replays one durable revision", a
   await loginCosts(page);
   await page.getByRole("button", { name: "Nueva boleta", exact: true }).click();
   const identifier = `synthetic-retry-${Date.now()}`;
-  await page.getByLabel("Identificador de boleta", { exact: true }).fill(identifier);
-  await page.getByLabel("Emisión con offset", { exact: true }).fill("2026-01-02T00:00:00Z");
-  await page.getByLabel("Referencia del documento", { exact: true }).fill("synthetic:retry");
+  await page.getByLabel("Número de boleta", { exact: true }).fill(identifier);
+  await page.getByLabel("Fecha de emisión", { exact: true }).fill(wall("2026-01-02T00:00:00Z"));
+  await page.getByLabel("Documento de respaldo", { exact: true }).fill("synthetic:retry");
   await page.getByLabel("Total a pagar de boleta (CLP)", { exact: true }).fill("100000");
   const keys: string[] = [];
   await page.route("**/api/v1/costs/bills", async route => {
@@ -81,7 +83,7 @@ test("a lost bill response preserves fields and replays one durable revision", a
   });
   await page.getByRole("button", { name: "Confirmar boleta", exact: true }).click();
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByLabel("Identificador de boleta", { exact: true })).toHaveValue(identifier);
+  await expect(page.getByLabel("Número de boleta", { exact: true })).toHaveValue(identifier);
   const replay = page.waitForResponse(r => r.url().endsWith("/costs/bills") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Confirmar boleta", exact: true }).click();
   const document = await (await replay).json();

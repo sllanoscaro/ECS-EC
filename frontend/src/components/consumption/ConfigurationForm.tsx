@@ -5,6 +5,11 @@ import { useState, type FormEvent } from "react";
 import { categoryColors } from "../../lib/visual";
 import { consumptionApi, type Category, type CategoryId, type Configuration, type ConfigurationInput, type SourceEntry, type AvailableSource } from "../../lib/api/consumption";
 import { Problem } from "../../lib/api/session";
+import { InstantField } from "../fields/InstantField";
+import { SelectOrOther } from "../fields/SelectOrOther";
+import { TimezoneSelect } from "../fields/TimezoneSelect";
+
+const meterCode = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
 /** Predict source changes for explanation only; the server derives and validates all actual revisions. */
 function signature(entries: readonly SourceEntry[], category: CategoryId): string {
@@ -41,6 +46,13 @@ export function ConfigurationForm({ configuration, timezone, categories, availab
   function edit(category: CategoryId, update: Partial<SourceEntry>) {
     setEntries(previous => previous.map(entry => entry.category_id === category ? { ...entry, ...update } : entry));
   }
+  /** Offer the meters that already sent readings; one that another category uses cannot be chosen twice. */
+  function meterOptions(category: CategoryId) {
+    return availableSources.map(source => {
+      const user = entries.find(entry => entry.category_id !== category && entry.has_meter && entry.source_id === source.source_id)?.category_id;
+      return { value: source.source_id, label: user ? `${source.source_label} (en uso en ${user})` : source.source_label, disabled: Boolean(user) };
+    });
+  }
   /** Apply a confirmed response, clearing only stale status while preserving the server's current revision. */
   function accept(value: Configuration) {
     setCurrent(value); setZone(value.timezone); setEffective("");
@@ -75,8 +87,8 @@ export function ConfigurationForm({ configuration, timezone, categories, availab
     <fieldset className="admin-source-settings" disabled={busy}>
       <legend className="sr-only">Contexto y fuentes</legend>
       <div className="admin-fields">
-        <label>Zona IANA del edificio<input required value={zone} onChange={event => { setZone(event.target.value); }} /></label>
-        {!current && <label>Vigencia inicial (ISO 8601 con offset)<input required value={effective} onChange={event => { setEffective(event.target.value); }} placeholder="2026-01-01T00:00:00-03:00" /></label>}
+        <TimezoneSelect label="Zona horaria del edificio" value={zone} onChange={setZone} />
+        {!current && <InstantField label="Usar estos medidores desde" required timezone={zone} value={effective} onChange={setEffective} />}
       </div>
       <div className="admin-source-list">
         {categories.map(category => {
@@ -92,15 +104,12 @@ export function ConfigurationForm({ configuration, timezone, categories, availab
                   edit(category.id, event.target.value === "measured" ? { has_meter: true } : { has_meter: false, source_id: null, source_label: null });
                 }}><option value="calculated">Total calculado de las categorías</option><option value="measured">Medidor propio del total</option></select>
               </label> : <label><input id={`source-meter-${category.id}`} type="checkbox" checked={entry.has_meter} onChange={event => { edit(category.id, event.target.checked ? { has_meter: true } : { has_meter: false, source_id: null, source_label: null }); }} />Con medidor <span className="sr-only">{category.id}</span></label>}
-              {category.id === "CAT-01" && entry.has_meter && availableSources.length > 0 && <label>Medidor del total
-                <select value={entry.source_id ?? ""} onChange={event => {
-                  const source = availableSources.find(item => item.source_id === event.target.value);
-                  if (source) edit(category.id, source);
-                }}><option value="">Seleccionar fuente existente</option>{availableSources.map(source => <option key={source.source_id} value={source.source_id}>{source.source_label}</option>)}</select>
-              </label>}
               {entry.has_meter && <>
-                <label>Fuente UUID {category.id}<input required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" value={entry.source_id ?? ""} onChange={event => { edit(category.id, { source_id: event.target.value }); }} /></label>
-                <label>Etiqueta {category.id}<input required maxLength={200} value={entry.source_label ?? ""} onChange={event => { edit(category.id, { source_label: event.target.value }); }} /></label>
+                <SelectOrOther label={category.id === "CAT-01" ? "Medidor del total" : `Medidor de ${category.id}`} required value={entry.source_id ?? ""} options={meterOptions(category.id)}
+                  empty="Elegir medidor" otherOption="Otro medidor, por código" otherLabel={`Código del medidor de ${category.id}`} pattern={meterCode} maxLength={36}
+                  placeholder="Ej. 3f2b8c1e-7a4d-4c9b-9e21-5d6f7a8b9c0d" title="Copie el código completo que muestra el sistema de medición: 36 caracteres entre letras, números y guiones."
+                  onChange={id => { edit(category.id, availableSources.find(source => source.source_id === id) ?? { source_id: id }); }} />
+                <label className="admin-source-name">Nombre del medidor de {category.id}<input required maxLength={200} placeholder={`Ej. Medidor de ${category.name.toLowerCase()}`} value={entry.source_label ?? ""} onChange={event => { edit(category.id, { source_label: event.target.value }); }} /></label>
               </>}
             </div>
           </fieldset>;
@@ -110,7 +119,7 @@ export function ConfigurationForm({ configuration, timezone, categories, availab
         <h3>Vista previa de fuentes</h3>
         <p>{entries.find(entry => entry.category_id === "CAT-01")?.has_meter ? "Total medido: se usa exclusivamente su fuente." : basis.length ? `Total calculado de las categorías presentes. Base: ${basis.join(", ")}` : "Sin datos: no hay categorías presentes para calcular el total."}</p>
         <p>{changed.length ? `Cambios de fuente previstos: ${changed.join(", ")}` : "Sin cambios de fuente previstos."}</p>
-        <p className="section-description">Las revisiones de categoría y la base efectiva las confirma el servidor. Una etiqueta no cambia la fuente.</p>
+        <p className="section-description">El sistema confirma los cambios al guardar. Cambiar el nombre de un medidor no cambia de dónde vienen los datos.</p>
       </div>
       <div className="actions"><button className="primary-button" type="submit">{busy ? "Guardando…" : "Guardar configuración"}</button></div>
     </fieldset>

@@ -8,18 +8,18 @@ import { row } from "./fixtures";
 afterEach(cleanup);
 
 it("preserves complete values, original units and temporal microseconds", () => {
-  /** Independent boundary strings are displayed intact, without a display-specific precision policy. */
+  /** Boundaries are displayed in building time with their full precision, without a display-specific precision policy. */
   const value = "999999999999999999999999999999.999999999999999";
   render(<EnergyTable rows={[row(value)]} timezone="America/Santiago" categoryId="CAT-05" />);
   const table = screen.getByRole("table");
   const headers = within(table).getAllByRole("columnheader");
   expect(headers).toHaveLength(4);
-  ["Inicio (incluido)", "Fin (excluido)", "Energía (kWh)", "Procedencia"].forEach((name, i) => {
+  ["Desde", "Hasta", "Energía (kWh)", "Procedencia"].forEach((name, i) => {
     expect(headers[i]).toHaveAccessibleName(name);
   });
   expect(within(table).getByText(`${value} kWh`)).toBeTruthy();
   expect(within(table).getByText(/Original:/).textContent).toContain(value);
-  expect(within(table).getAllByText(/00:00:00.000001-03:00/)).not.toHaveLength(0);
+  expect(within(table).getAllByText(/00:00:00,000001/)).not.toHaveLength(0);
 });
 
 it("shows calculated basis and individual contribution provenance without inventing rows", () => {

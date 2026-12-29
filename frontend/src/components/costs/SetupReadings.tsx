@@ -77,8 +77,8 @@ export function SetupReadings({ supply, timezone, cycle, setCycle, months, month
       {!known && !failed && <p role="status">Comprobando los meses ya calculados…</p>}
       {failed && <p className="notice notice--error" role="alert">No se pudieron comprobar los meses anteriores.<button type="button" onClick={retry}>Reintentar</button></p>}
       {pending.length > 0 && <>
-        <div className="cost-guide-field field-wide"><label>Documento de respaldo de estas lecturas<input name="readings-document" required pattern=".*\S.*" maxLength={300} value={document} aria-describedby="setup-readings-document" onChange={event => setDocument(event.target.value)} /></label>
-          <small id="setup-readings-document">Por ejemplo, «Boletas de dic. 2025 a oct. 2026».</small></div>
+        <div className="cost-guide-field field-wide"><label>Documento de respaldo de estas lecturas<input name="readings-document" placeholder="Ej. Boletas de dic. 2025 a oct. 2026" required pattern=".*\S.*" maxLength={300} value={document} aria-describedby="setup-readings-document" onChange={event => setDocument(event.target.value)} /></label>
+          <small id="setup-readings-document">Se guarda junto a cada una de las lecturas.</small></div>
         <label><input type="checkbox" checked={adjust} onChange={event => setAdjust(event.target.checked)} />Ajustar las fechas de algún mes</label>
         <label><input type="checkbox" checked={maxima} onChange={event => setMaxima(event.target.checked)} />Agregar las demandas máximas que indican las boletas (solo si faltan mediciones de esos meses)</label>
       </>}
@@ -87,7 +87,7 @@ export function SetupReadings({ supply, timezone, cycle, setCycle, months, month
           const saved = registered.get(row.month), prior = calculated.get(row.month), open = !saved && !prior, entry = value(row), name = monthText(row.month);
           const shown = saved ? [saved.start, saved.end] : prior ? [prior.start_at, prior.end_at] : null;
           const field = (key: keyof Edit, label: string, type: string) => <input type={type} aria-label={`${label}, ${name}`} aria-invalid={errors[row.month] ? true : undefined} aria-describedby={errors[row.month] ? `reading-error-${row.month}` : undefined}
-            inputMode={type === 'text' ? 'decimal' : undefined} required={type === 'date'} value={entry[key]} onChange={event => edit(row, { [key]: event.target.value })} />;
+            inputMode={type === 'text' ? 'decimal' : undefined} placeholder={type === 'text' ? 'Ej. 45,2' : undefined} required={type === 'date'} value={entry[key]} onChange={event => edit(row, { [key]: event.target.value })} />;
           return <tr key={row.month}><th scope="row">{name}</th>
             <td>{open && adjust ? field('start', 'Lectura anterior', 'date') : shown ? cycleDate(shown[0], timezone) : entry.start && dateText(entry.start)}</td>
             <td>{open && adjust ? field('end', 'Lectura actual', 'date') : shown ? cycleDate(shown[1], timezone) : entry.end && dateText(entry.end)}</td>

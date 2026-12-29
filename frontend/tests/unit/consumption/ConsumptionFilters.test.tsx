@@ -25,13 +25,13 @@ it('edits a minute boundary with zero seconds while preserving the untouched end
   fireEvent.click(screen.getByRole('button',{name:'Consultar'}));
   expect(apply).toHaveBeenCalledWith('CAT-01',{...period,start:'2026-01-01T01:15:00-03:00'},'range');
 });
-it('requires an explicit offset after editing a repeated minute and rejects a missing local hour', () => {
+it('asks which hour applies after editing a repeated minute and rejects a missing local hour', () => {
   const apply = vi.fn();
   render(<ConsumptionFilters catalog={catalog} category="CAT-01" period={{...period,start:'2026-04-04T22:00:00-03:00',end:'2026-09-07T01:00:00-03:00'}} apply={apply} />);
   fireEvent.change(screen.getByLabelText('Desde'), {target:{value:'2026-04-04T23:30'}});
   fireEvent.click(screen.getByRole('button',{name:'Consultar'}));
   expect(apply).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Desfase de Desde'), {target:{value:'2026-04-04T23:30:00-04:00'}});
+  fireEvent.change(screen.getByLabelText('Desde: esta hora ocurre dos veces'), {target:{value:'2026-04-04T23:30:00-04:00'}});
   fireEvent.click(screen.getByRole('button',{name:'Consultar'}));
   expect(apply.mock.calls[0][1].start).toBe('2026-04-04T23:30:00-04:00');
   apply.mockClear();

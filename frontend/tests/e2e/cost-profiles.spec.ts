@@ -1,6 +1,7 @@
 /** Real full-calendar publications and optimistic supply edits retain earlier calculations unchanged. */
 import { expect, test } from "@playwright/test";
 import { loginCosts, mutate } from "./costs.helpers";
+import { wall } from "./fields";
 
 test.skip(!process.env.COSTS_E2E, "Requires the separate renewed synthetic costs fixture.");
 test("supply conflict preserves draft; full calendar, retroactive revision and draft preserve history", async ({ page }) => {
@@ -38,8 +39,8 @@ test("supply conflict preserves draft; full calendar, retroactive revision and d
   await page.locator("#nav-perfil-tarifario").click();
   await page.locator("#edit-profile").click();
   await page.getByRole("button", { name: "Copiar segmento 1", exact: true }).click();
-  await page.getByLabel("Fin de vigencia 1 (vacío significa abierto)", { exact: true }).fill("2026-07-01T00:00:00Z");
-  await page.getByLabel("Inicio de vigencia 2", { exact: true }).fill("2026-07-01T00:00:00Z");
+  await page.getByLabel("Vigente hasta 1 (vacío si sigue vigente)", { exact: true }).fill(wall("2026-07-01T00:00:00Z"));
+  await page.getByLabel("Vigente desde 2", { exact: true }).fill(wall("2026-07-01T00:00:00Z"));
   await page.locator("#profile-charge-1-0").click();
   await page.getByLabel("Precio cargo 2.1", { exact: true }).fill("110");
   await page.getByRole("combobox", { name: /^Estado de la nueva revisión/ }).selectOption("published");

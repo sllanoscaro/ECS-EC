@@ -29,8 +29,8 @@ it("explains a changed calculation without fabricated missing inputs or a wait d
     configuration_segments: [{ start: "start", end: "end", category_revision: 2, source_mode: "calculated", base_categories: ["CAT-03"], basis_sources: [{ category_id: "CAT-03", source_id: "synthetic" }] }] }] } as unknown as DetailResult;
   render(<QueryState loading={false} error={null} data={data} retry={vi.fn()} />);
   expect(screen.getByText("Cambió la configuración de cálculo dentro del intervalo")).toBeTruthy();
-  expect(screen.queryByText(/Faltan contribuciones/)).toBeNull();
-  expect(screen.queryByText(/Próxima admisible/)).toBeNull();
+  expect(screen.queryByText(/Faltan datos de/)).toBeNull();
+  expect(screen.queryByText(/Próxima fecha posible/)).toBeNull();
 });
 
 it.each(["missing_contributions", "pending_incorporation"])("explains %s independently of numeric rows", reason => {
@@ -40,6 +40,6 @@ it.each(["missing_contributions", "pending_incorporation"])("explains %s indepen
       next_admissible_at: "2026-01-01T01:00:00-03:00", configuration_segments: [] }] } as unknown as DetailResult;
   render(<QueryState loading={false} error={null} data={data} retry={vi.fn()} />);
   expect(screen.getByText("Sin base de cálculo (1)")).toBeTruthy();
-  expect(screen.getByText(reason === "missing_contributions" ? /Faltan contribuciones: CAT-05/ : /Incorporación pendiente/)).toBeTruthy();
+  expect(screen.getByText(reason === "missing_contributions" ? /Faltan datos de: CAT-05/ : /Incorporación pendiente/)).toBeTruthy();
   expect(screen.queryByRole("row")).toBeNull();
 });

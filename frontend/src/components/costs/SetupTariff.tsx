@@ -1,9 +1,10 @@
 /** Steps 2 and 3: prices as printed in the tariff sheet, then the peak hours that publish it. */
 'use client';
-import { useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from 'react';
+import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { financialApi, type ProfileDetail, type SupplyDetail } from '../../lib/api/costs';
 import { buildProfile, lastClosedMonth, netCharges, parseAmount, peakCalendar, sameProfile, shiftMonth, type Entry, type PeakDraft, type TariffDraft } from './setup';
-import { chargeNames, cycleDate, dateText, monthName } from './presentation';
+import { Choices, DateList } from '../fields/Choices';
+import { chargeNames, cycleDate, dateText, monthName, weekdayNames } from './presentation';
 import { useFinancialOperation } from './useFinancialOperation';
 
 type Shared = { supply: SupplyDetail; timezone: string; latest: ProfileDetail | null; published: ProfileDetail | null;
@@ -19,11 +20,11 @@ function DetailedProfile({ latest, published, back, next }: { latest: ProfileDet
 }
 
 /** One charge: whether the bill includes it and its price; unselected prices stay typed but are not sent. */
-function ChargeRow({ id, name, hint, unit, entry, onChange }: { id: string; name: string; hint: string; unit: string; entry: Entry; onChange: (value: Entry) => void }) {
+function ChargeRow({ id, name, hint, unit, entry, onChange, example = 'Ej. 105,32' }: { example?: string; id: string; name: string; hint: string; unit: string; entry: Entry; onChange: (value: Entry) => void }) {
   return <li>
     <label><input type="checkbox" id={`setup-applies-${id}`} checked={entry.applies} onChange={event => onChange({ ...entry, applies: event.target.checked })} />
       <span id={`setup-name-${id}`}>{name}<small>{hint}</small></span></label>
-    <span className="cost-guide-price"><input id={`setup-price-${id}`} aria-labelledby={`setup-name-${id} setup-unit-${id}`} inputMode="decimal" autoComplete="off" required disabled={!entry.applies} value={entry.amount}
+    <span className="cost-guide-price"><input id={`setup-price-${id}`} aria-labelledby={`setup-name-${id} setup-unit-${id}`} inputMode="decimal" autoComplete="off" placeholder={example} required disabled={!entry.applies} value={entry.amount}
       ref={input => { input?.setCustomValidity(entry.applies && entry.amount && parseAmount(entry.amount) === null ? 'Escriba un número con coma decimal y sin separar los miles. Por ejemplo, 1234,56.' : ''); }}
       onChange={event => onChange({ ...entry, amount: event.target.value })} /><span id={`setup-unit-${id}`}>{unit}</span></span>
   </li>;
@@ -50,14 +51,14 @@ export function SetupTariff({ supply, timezone, latest, published, guided, draft
     <fieldset disabled={operation.busy}>
       <div className="cost-guide-field"><label>Tarifa vigente desde<input name="valid-from" type="date" required value={draft.validFrom} aria-describedby="setup-valid-from" onChange={event => setDraft(old => ({ ...old, validFrom: event.target.value }))} /></label>
         <small id="setup-valid-from">Debe incluir el período de la boleta y las horas punta de los doce meses anteriores. {draft.validFrom !== suggested && <button type="button" className="link-button" onClick={() => setDraft(old => ({ ...old, validFrom: suggested }))}>Usar {dateText(suggested)}</button>}</small></div>
-      <div className="cost-guide-field"><label>Pliego o documento<input name="tariff-document" required pattern=".*\S.*" maxLength={300} value={draft.document} aria-describedby="setup-tariff-document" onChange={event => setDraft(old => ({ ...old, document: event.target.value }))} /></label>
+      <div className="cost-guide-field"><label>Pliego o documento<input name="tariff-document" placeholder="Ej. Pliego BT4.3 de noviembre de 2026" required pattern=".*\S.*" maxLength={300} value={draft.document} aria-describedby="setup-tariff-document" onChange={event => setDraft(old => ({ ...old, document: event.target.value }))} /></label>
         <small id="setup-tariff-document">Nombre y fecha del documento de donde salen los precios.</small></div>
-      <label className="field-wide">Comuna o sector tarifario<input name="conditions" required pattern=".*\S.*" maxLength={300} value={draft.conditions} onChange={event => setDraft(old => ({ ...old, conditions: event.target.value }))} /></label>
+      <label className="field-wide">Comuna o sector tarifario<input name="conditions" placeholder="Ej. Santiago, sector 1" required pattern=".*\S.*" maxLength={300} value={draft.conditions} onChange={event => setDraft(old => ({ ...old, conditions: event.target.value }))} /></label>
       <fieldset className="cost-guide-charges" aria-describedby="setup-charges-help"><legend>Cargos</legend>
         <p id="setup-charges-help">Desmarque los que su boleta no incluye.</p>
         <ul>{netCharges.map(item => <ChargeRow key={item.kind} id={item.kind} name={chargeNames[item.kind]} hint={item.hint} unit={item.unit} entry={draft.charges[item.kind]}
           onChange={value => setDraft(old => ({ ...old, charges: { ...old.charges, [item.kind]: value } }))} />)}
-          <ChargeRow id="impuesto" name="IVA" hint="Sobre la suma de los cargos marcados" unit="%" entry={draft.tax} onChange={value => setDraft(old => ({ ...old, tax: value }))} /></ul>
+          <ChargeRow id="impuesto" name="IVA" hint="Sobre la suma de los cargos marcados" unit="%" example="Ej. 19" entry={draft.tax} onChange={value => setDraft(old => ({ ...old, tax: value }))} /></ul>
       </fieldset>
       <p>{latest?.segments[0] ? 'Se conservan las reglas de redondeo y de mes de facturación guardadas.' : 'Cada cargo se redondea al peso y el mes de facturación es el que tiene más días del período.'} Para otros cargos, reglas o precios que cambian desde una fecha, use la <a href="#perfil-tarifario">edición avanzada</a>.</p>
     </fieldset>
@@ -67,18 +68,9 @@ export function SetupTariff({ supply, timezone, latest, published, guided, draft
   </form>;
 }
 
-const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-
-/** Independent toggles for a short closed list. */
-function Choices({ legend, options, selected, onChange }: { legend: string; options: ReadonlyArray<{ value: number; label: string }>; selected: readonly number[]; onChange: (value: number[]) => void }): ReactNode {
-  return <fieldset className="cost-guide-choices"><legend>{legend}</legend><div>{options.map(option => <label key={option.value}><input type="checkbox" checked={selected.includes(option.value)}
-    onChange={event => onChange(event.target.checked ? [...selected, option.value] : selected.filter(value => value !== option.value))} />{option.label}</label>)}</div></fieldset>;
-}
-
 export function SetupPeak({ supply, timezone, latest, published, guided, draft, setDraft, back, next, reload, onSaved }: Shared & { guided: TariffDraft | null; draft: PeakDraft; setDraft: Dispatch<SetStateAction<PeakDraft>> }) {
   const operation = useFinancialOperation();
   const [checked, setChecked] = useState(false);
-  const [holiday, setHoliday] = useState('');
   if (!latest) return null;
   if (!guided) return <DetailedProfile latest={latest} published={published} back={back} next={next} />;
   const applies = guided.charges.demanda_punta.applies;
@@ -96,13 +88,11 @@ export function SetupPeak({ supply, timezone, latest, published, guided, draft, 
     <p className="section-description">{applies ? 'Indique cuándo rige el horario de punta según el pliego. Solo esas horas cuentan para el cargo de demanda en punta.' : 'Su tarifa no incluye el cargo de demanda en punta, así que no necesita horario. Publíquela para continuar.'}</p>
     {applies && <fieldset disabled={operation.busy}>
       <Choices legend="Meses" options={Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: monthName(index + 1) }))} selected={draft.months} onChange={months => setDraft(old => ({ ...old, months }))} />
-      <Choices legend="Días" options={weekdays.map((label, value) => ({ value, label }))} selected={draft.weekdays} onChange={days => setDraft(old => ({ ...old, weekdays: days }))} />
+      <Choices legend="Días" options={weekdayNames.map((label, value) => ({ value, label }))} selected={draft.weekdays} onChange={days => setDraft(old => ({ ...old, weekdays: days }))} />
       <label>Desde las<input name="peak-start" type="time" step={900} required value={draft.start} onChange={event => setDraft(old => ({ ...old, start: event.target.value }))} /></label>
       <label>Hasta las<input name="peak-end" type="time" step={900} required value={draft.end} onChange={event => setDraft(old => ({ ...old, end: event.target.value }))} /></label>
       <details className="admin-profile-group" open={draft.excluded.length > 0 || undefined}><summary>Feriados u otros días sin horario de punta (opcional)</summary>
-        <div className="cost-guide-dates"><label>Fecha<input type="date" value={holiday} onChange={event => setHoliday(event.target.value)} /></label>
-          <button type="button" disabled={!holiday || draft.excluded.includes(holiday)} onClick={() => { setDraft(old => ({ ...old, excluded: [...old.excluded, holiday].sort() })); setHoliday(''); }}>Añadir fecha</button></div>
-        {draft.excluded.length > 0 && <ul className="record-list">{draft.excluded.map(date => <li key={date}>{dateText(date)}<button type="button" onClick={() => setDraft(old => ({ ...old, excluded: old.excluded.filter(value => value !== date) }))}>Quitar<span className="sr-only"> {dateText(date)}</span></button></li>)}</ul>}
+        <DateList dates={draft.excluded} onChange={excluded => setDraft(old => ({ ...old, excluded }))} />
       </details>
     </fieldset>}
     {published && latest.publication_state === 'draft' && <p className="notice notice--quiet">Los cálculos usan la revisión {published.revision}, publicada el {cycleDate(published.created_at, timezone)}, hasta que publique estos cambios.</p>}

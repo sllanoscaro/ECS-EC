@@ -46,7 +46,7 @@ it('aborts the old request and never combines a new calculation with stale distr
   request.mockReset().mockImplementationOnce(() => new Promise(resolve => {resolveOld=resolve;}))
     .mockImplementationOnce(() => new Promise(resolve => {resolveNew=resolve;}));
   const calculation = {id:'one',cycle_id:'cycle',revision:1,complete_total:'0',available_subtotal:'0',net_total:null,
-    temporal_state:'cerrado',execution_state:'completado',sufficiency:'completo',cutoff_at:data.cutoff_at,
+    temporal_state:'cerrado',execution_state:'completado',sufficiency:'completo',cutoff_at:data.cutoff_at,retain_until:data.cutoff_at,
     components:[],monthly_maxima:[],reason_codes:[],snapshot:{cutoff_at:data.cutoff_at,request:{start:'2026-10-01T00:00:00Z',end:'2026-11-01T00:00:00Z',timezone:'America/Santiago'},
       supply:{general_board_ref:'Test',document_refs:[],measurement_point_differences:[]}}} as unknown as CalculationDetail;
   const props = {page:null,busy:false,error:'',refresh:vi.fn(),choose:vi.fn()};

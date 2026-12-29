@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Decimal from 'decimal.js';
 import type { DetailRow, AggregateBlock, CategoryId, Period } from '../../lib/api/consumption';
 import { blockLabel } from './historyFormat';
-import { chartMaximum, energyLabel, instantMicros, intervalLabel, projectRatio } from './format';
+import { chartMaximum, energyLabel, instantLabel, instantMicros, intervalLabel, projectRatio } from './format';
 import { categoryColors, shortInstant } from '../../lib/visual';
 import { smoothLine, type ChartPoint } from './smoothLine';
 import { dashboardDecimal, dashboardPointLabel } from './dashboardFormat';
@@ -71,7 +71,7 @@ export function EnergyChart({ rows: detailRows, blocks, points, timezone, catego
         const height = (baseline - top) * projectRatio(row.energy_kwh ?? '0', maximum);
         const zero = /^0(?:\.0+)?$/.test(row.energy_kwh ?? '');
         const kind = row.energy_kwh === null ? 'gap' : zero ? 'zero' : height < 1 ? 'subpixel-positive' : 'bar';
-        const label = blocks ? blockLabel(blocks[index], timezone) : row.energy_kwh === null ? `${row.start} → ${row.end}: Sin datos` : intervalLabel(row.start, row.end, row.energy_kwh, timezone);
+        const label = blocks ? blockLabel(blocks[index], timezone) : row.energy_kwh === null ? `${instantLabel(row.start, timezone)} a ${instantLabel(row.end, timezone)}: Sin datos` : intervalLabel(row.start, row.end, row.energy_kwh, timezone);
         const hint = { categoryId, label, text: compact ? dashboardPointLabel(row.energy_kwh, row.end, timezone) : label, x: (x + end) / 2, y: baseline - height };
         return <g key={row.record_id} role="graphics-symbol" tabIndex={0} aria-label={label} aria-describedby={active?.label === label ? tooltip : undefined} data-kind={kind} data-x={x} data-x-end={end} onFocus={() => setActive(hint)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(hint)} onMouseLeave={() => setActive(null)}>
           {!compact && <title>{label}</title>}{smooth && kind !== 'gap' ? <circle cx={(x + end) / 2} cy={baseline - height} r="3" fill={zero ? 'var(--surface)' : color} stroke={color} strokeWidth="2" /> : kind === 'bar' ? <rect x={x + .5} y={baseline - height} width={Math.max(.5, end - x - 1)} height={height} fill={color} /> : kind === 'zero' ? <circle cx={(x + end) / 2} cy={baseline} r="4" fill="var(--surface)" stroke={color} strokeWidth="2" /> : kind === 'subpixel-positive' ? <polygon points={`${(x+end)/2},${baseline-7} ${(x+end)/2+4},${baseline-3} ${(x+end)/2},${baseline+1} ${(x+end)/2-4},${baseline-3}`} fill={color} /> : <line x1={x} x2={end} y1={baseline+7} y2={baseline+7} stroke="var(--muted)" strokeDasharray="2 3" />}

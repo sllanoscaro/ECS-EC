@@ -135,6 +135,10 @@ td.numeric,th.numeric { text-align:right; white-space:nowrap; }
 .admin-toolbar+.toolbar { margin-top:16px; }
 .accounts-label,.history-scroll-hint { display:none; }
 .record-table.history-table { min-width:890px; margin-top:16px; }
+.history-table .cost-inline-details { margin:0; }
+.history-codes { margin:0; font-size:12px; }
+.history-codes dt { color:var(--muted); }
+.history-codes dd { margin:0 0 8px; overflow-wrap:anywhere; }
 @container (max-width:760px) {
  .accounts-table,.accounts-table tbody { display:block; min-width:0; }
  .accounts-table tr[data-selected=true] { margin-inline:-12px; padding-inline:12px; background:var(--hover); border-radius:8px; }
@@ -156,6 +160,7 @@ td.numeric,th.numeric { text-align:right; white-space:nowrap; }
 .admin-fields { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
 .admin-source-fields { display:grid; grid-template-columns:140px minmax(0,1.35fr) minmax(0,1fr); gap:12px 24px; align-items:end; margin-top:8px; }
 .admin-source:first-child .admin-source-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.admin-source:not(:first-child) .admin-source-name:nth-child(4) { grid-column:2; }
 .admin-form .admin-source-fields>label:has(>input[type=checkbox]) { grid-column:auto; }
 .admin-source-summary { grid-column:1/-1; padding:16px; border-radius:8px; background:var(--ground); }
 .admin-source-summary p { margin:4px 0 0; }
@@ -616,6 +621,7 @@ p.notification-editor { color:var(--muted); }
  .cost-history-table :is(th[scope=row],td:last-child) { grid-column:1/-1; }
  .cost-mobile-label { display:block; color:var(--muted); font-size:12px; }
  .admin-cost-toolbar nav { width:100%; }
+ .admin-source:not(:first-child) .admin-source-name:nth-child(4) { grid-column:auto; }
  .admin-form .admin-source-fields,.admin-source:first-child .admin-source-fields,.admin-fields { grid-template-columns:minmax(0,1fr); }
  .accounts-table tbody tr { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .report-preview__stage { min-height:14rem; padding:8px; }

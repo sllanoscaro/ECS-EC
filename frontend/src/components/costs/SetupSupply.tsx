@@ -2,13 +2,14 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { financialApi, type SupplyDetail, type SupplyInput } from '../../lib/api/costs';
+import { SelectOrOther } from '../fields/SelectOrOther';
+import { distributorOptions } from './fieldOptions';
 import { useFinancialOperation } from './useFinancialOperation';
 
 const fields = [
-  { key: 'general_board_ref', label: 'Nombre del tablero general', hint: 'Como lo identifican en el edificio.' },
-  { key: 'distributor', label: 'Empresa distribuidora', hint: 'La que emite la boleta.' },
-  { key: 'location', label: 'Dirección del suministro', hint: 'La que aparece en la boleta.' },
-  { key: 'connection_conditions', label: 'Condiciones de conexión', hint: 'Por ejemplo, potencia conectada y tipo de empalme.' },
+  { key: 'general_board_ref', label: 'Nombre del tablero general', hint: 'Como lo identifican en el edificio.', example: 'Ej. Tablero general, subterráneo' },
+  { key: 'location', label: 'Dirección del suministro', hint: 'La que aparece en la boleta.', example: 'Ej. Av. Principal 123, Santiago' },
+  { key: 'connection_conditions', label: 'Condiciones de conexión', hint: 'Potencia conectada y tipo de empalme.', example: 'Ej. 100 kW, empalme trifásico' },
 ] as const;
 
 export function SetupSupply({ supply, meter, onSaved, next, reload }: { supply: SupplyDetail | null; meter: { id: string; label: string } | null;
@@ -35,10 +36,11 @@ export function SetupSupply({ supply, meter, onSaved, next, reload }: { supply: 
     {supply && supply.general_source_id !== meter.id && <p className="notice notice--warning">El medidor general cambió en Fuentes de consumo. Guarde este paso para usar el actual.</p>}
     <fieldset disabled={operation.busy}>
       <p className="cost-guide-fact">Medidor general <strong>{meter.label}</strong></p>
-      {fields.map(field => <div key={field.key} className="cost-guide-field"><label>{field.label}<input name={field.key} required pattern=".*\S.*" maxLength={300} aria-describedby={`setup-${field.key}`} value={draft[field.key]}
+      <SelectOrOther label="Empresa distribuidora" required options={distributorOptions} value={draft.distributor} onChange={distributor => setDraft(old => ({ ...old, distributor }))} empty="Elegir empresa" otherOption="Otra empresa" otherLabel="Nombre de la distribuidora" placeholder="Ej. Cooperativa eléctrica de la zona" />
+      {fields.map(field => <div key={field.key} className="cost-guide-field"><label>{field.label}<input name={field.key} placeholder={field.example} required pattern=".*\S.*" maxLength={300} aria-describedby={`setup-${field.key}`} value={draft[field.key]}
         onChange={event => setDraft({ ...draft, [field.key]: event.target.value })} /></label><small id={`setup-${field.key}`}>{field.hint}</small></div>)}
-      <div className="cost-guide-field"><label>Documento de respaldo<input name="document" required pattern=".*\S.*" maxLength={300} aria-describedby="setup-document" value={draft.document} onChange={event => setDraft({ ...draft, document: event.target.value })} /></label>
-        <small id="setup-document">Por ejemplo, el número de una boleta o del contrato.</small></div>
+      <div className="cost-guide-field"><label>Documento de respaldo<input name="document" placeholder="Ej. Boleta 12345678 de noviembre de 2026" required pattern=".*\S.*" maxLength={300} aria-describedby="setup-document" value={draft.document} onChange={event => setDraft({ ...draft, document: event.target.value })} /></label>
+        <small id="setup-document">El número de una boleta o del contrato.</small></div>
     </fieldset>
     {operation.error && <p className="notice notice--error" role="alert">{operation.error}{operation.conflict && <button type="button" onClick={reload}>Cargar la versión actual</button>}</p>}
     <div className="cost-guide-actions"><button className="primary-button" type="submit" disabled={operation.busy}>{operation.busy ? 'Guardando…' : 'Guardar y continuar'}</button></div>

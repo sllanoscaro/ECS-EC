@@ -8,15 +8,18 @@ import { FormulaInfo } from '../FormulaInfo';
 import { readableDecimal } from '../../lib/visual';
 import { cycleBoundary, cycleDate, executionNames, money, signedMoney, sufficiencyNames, temporalNames } from './presentation';
 import { costFormulas } from './formulas';
+import { calendarDay } from '../consumption/wallTime';
+import { timezoneLabel } from '../fields/timezone';
 
 /** Filter actual cycles without creating reports/calculations or prorating monthly charges into smaller periods. */
-export function CostHistory({ onSelect }: { onSelect: (value: CalculationDetail) => void }) {
+export function CostHistory({ onSelect, timezone = "America/Santiago" }: { onSelect: (value: CalculationDetail) => void; timezone?: string }) {
   const [draft, setDraft] = useState({ from: "", to: "" });
   const [filters, setFilters] = useState<Record<string,string>>({});
   const [page, setPage] = useState<CyclePage | null>(null);
   const [cursor, setCursor] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
+  const [invalid, setInvalid] = useState("");
   const [comparison, setComparison] = useState<ComparisonDetail | null>(null);
   useEffect(() => {
     /** Invalidate a previous filter immediately; abort and discard responses after another selection or session unmount. */
@@ -26,9 +29,12 @@ export function CostHistory({ onSelect }: { onSelect: (value: CalculationDetail)
     return () => { active = false; controller.abort(); };
   }, [filters, cursor, attempt]);
   function submit(event: FormEvent) {
-    /** Keep invalid draft correction local; the server validates all explicit offsets and interval bounds. */
-    event.preventDefault(); setPage(null); setComparison(null); setCursor("");
-    setFilters(Object.fromEntries(Object.entries(draft).filter(([,value]) => Boolean(value))));
+    /** Whole days in building time: the last chosen day is included. */
+    event.preventDefault();
+    if (draft.from && draft.to && draft.from > draft.to) { setInvalid("La fecha Desde no puede ser posterior a Hasta."); return; }
+    setInvalid(""); setPage(null); setComparison(null); setCursor("");
+    const from = draft.from && calendarDay(draft.from, timezone)?.start, to = draft.to && calendarDay(draft.to, timezone)?.end;
+    setFilters({ ...(from ? { from } : {}), ...(to ? { to } : {}) });
   }
   async function historical(id: string) {
     /** Open a stable historical comparison as historical, never as the selected cycle's current pair. */
@@ -36,11 +42,12 @@ export function CostHistory({ onSelect }: { onSelect: (value: CalculationDetail)
     catch { setError("No se pudo consultar la comparación histórica."); }
   }
   return <section className="cost-history" aria-label="Historial de costos">
-    <form onSubmit={submit}><label>Desde (con zona horaria)<input id="cost-history-from" placeholder="Ej. 2026-10-01T00:00Z" value={draft.from} onChange={event => { setDraft(old => ({ ...old, from: event.target.value })); }} /></label>
-      <label>Hasta (con zona horaria)<input id="cost-history-to" placeholder="Ej. 2026-11-01T00:00Z" value={draft.to} onChange={event => { setDraft(old => ({ ...old, to: event.target.value })); }} /></label><button id="cost-history-submit" className="primary-button" type="submit">Consultar historial de costos</button></form>
+    <form onSubmit={submit}><label>Desde<input id="cost-history-from" type="date" value={draft.from} onChange={event => { setDraft(old => ({ ...old, from: event.target.value })); }} /></label>
+      <label>Hasta<input id="cost-history-to" type="date" value={draft.to} onChange={event => { setDraft(old => ({ ...old, to: event.target.value })); }} /></label><button id="cost-history-submit" className="primary-button" type="submit">Consultar historial de costos</button></form>
+    {invalid && <p className="notice notice--error" role="alert">{invalid}</p>}
     {error && <p className="notice notice--error" role="alert">{error}<button onClick={() => { setAttempt(value => value + 1); }}>Reintentar historial</button></p>}
     {!page && !error && <p className="loading-state" role="status">Consultando historial…</p>}
-    {page && <><p className="section-description">Corte del historial · <time dateTime={page.cutoff_at} title={page.cutoff_at}>{cycleDate(page.cutoff_at, "UTC", true)} UTC</time></p>{!page.items.length ? <p className="empty-state">Sin ciclos para el período solicitado.</p> : <>
+    {page && <><p className="section-description">Corte del historial · <time dateTime={page.cutoff_at} title={page.cutoff_at}>{cycleDate(page.cutoff_at, timezone, true)}</time></p>{!page.items.length ? <p className="empty-state">Sin ciclos para el período solicitado.</p> : <>
       <div className="table-scroll" role="region" aria-labelledby="cost-cycle-caption" tabIndex={0}><table className="cost-history-table">
         <caption id="cost-cycle-caption">Importes por ciclo · CLP</caption>
         <thead><tr><th>Ciclo y revisión</th>
@@ -53,7 +60,7 @@ export function CostHistory({ onSelect }: { onSelect: (value: CalculationDetail)
           return <tr key={cycle.id}>
             <th scope="row">
               <time dateTime={cycle.start_at} title={cycle.start_at}>{cycleBoundary(cycle.start_at, cycle.end_at, cycle.timezone)}</time> – <time dateTime={cycle.end_at} title={cycle.end_at}>{cycleBoundary(cycle.end_at, cycle.start_at, cycle.timezone)}</time>
-              <small>{cycle.timezone}</small>
+              <small>{timezoneLabel(cycle.timezone)}</small>
               {calculation ? <>
                 <small>{temporalNames[calculation.temporal_state]} · {executionNames[calculation.execution_state]} · {sufficiencyNames[calculation.sufficiency]}</small>
                 <button data-testid={`history-calculation-${calculation.id}`} onClick={() => onSelect(calculation)}>Consultar cálculo {calculation.revision}</button>

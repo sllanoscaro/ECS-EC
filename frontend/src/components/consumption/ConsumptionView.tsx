@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { consumptionApi, type Catalog, type CategoryId, type Period, type Granularity } from "../../lib/api/consumption";
 import { SessionGuard } from "../identity/SessionProvider";
 import { ConsumptionFilters } from './ConsumptionFilters';
-import { useBuildingTimezone } from '../identity/ApplicationFrame';
+import { useBuildingTimezone } from '../buildingTime';
 import { EnergyChart } from "./EnergyChart";
 import { EnergyTable } from "./EnergyTable";
 import { QueryState } from "./QueryState";

@@ -41,7 +41,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 /** Complete steps 1 to 3 with the visible labels only. */
 async function publishTariff() {
   await title('Suministro general');
-  type(/Nombre del tablero/, 'Tablero norte'); type(/Empresa distribuidora/, 'Distribuidora'); type(/Dirección/, 'Calle 1'); type(/Condiciones de conexión/, 'Empalme'); type(/Documento de respaldo/, 'Boleta 1');
+  type(/Nombre del tablero/, 'Tablero norte'); type(/Empresa distribuidora/, '__other'); type('Nombre de la distribuidora', 'Distribuidora'); type(/Dirección/, 'Calle 1'); type(/Condiciones de conexión/, 'Empalme'); type(/Documento de respaldo/, 'Boleta 1');
   press('Guardar y continuar');
   await title('Cargos de la tarifa BT4.3');
   press('Usar 1 de noviembre de 2025'); type(/Pliego o documento/, 'Pliego'); type(/Comuna o sector/, 'Comuna');

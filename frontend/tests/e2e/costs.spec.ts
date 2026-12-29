@@ -1,6 +1,7 @@
 /** Real004 calculation/recurrence, durable reload and006 permissions on isolated001/002 physical fixtures. */
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { wall } from "./fields";
 
 test.skip(!process.env.COSTS_E2E, "Requires scripts/seed_costs_reference.py on a separate synthetic database.");
 for (const role of ["admin", "operator"]) {
@@ -28,15 +29,15 @@ for (const role of ["admin", "operator"]) {
       await page.locator("#nav-ciclos").click();
       const editor = page.locator("#edit-calculation");
       if (await editor.locator("..").getAttribute("open") === null) await editor.click();
-      await expect(page.getByLabel("Inicio del ciclo con offset", { exact: true })).toBeVisible();
-      await page.getByLabel("Inicio del ciclo con offset", { exact: true }).fill("2026-01-01T00:00:00Z");
-      await page.getByLabel("Fin del ciclo con offset", { exact: true }).fill("2026-01-01T01:00:00Z");
+      await expect(page.getByLabel("Inicio del ciclo", { exact: true })).toBeVisible();
+      await page.getByLabel("Inicio del ciclo", { exact: true }).fill(wall("2026-01-01T00:00:00Z"));
+      await page.getByLabel("Fin del ciclo", { exact: true }).fill(wall("2026-01-01T01:00:00Z"));
       if (await page.getByLabel("Motivo del recálculo", { exact: true }).getAttribute("required") !== null) {
         await page.getByLabel("Motivo del recálculo", { exact: true }).fill("Synthetic resumed calculation");
       }
       // The January 1 UTC interval falls on December 31 in America/Santiago.
       await page.getByLabel("Mes de demanda documentado (opcional)", { exact: true }).fill("2025-12");
-      await page.getByLabel("Referencia documental del mes", { exact: true }).fill("synthetic:month:2025-12");
+      await page.getByLabel("Documento que indica el mes", { exact: true }).fill("synthetic:month:2025-12");
       const createdResponse = page.waitForResponse(response => response.url().endsWith("/api/v1/costs/calculations") && response.request().method() === "POST");
       await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();
       const created = await (await createdResponse).json();

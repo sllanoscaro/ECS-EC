@@ -3,6 +3,7 @@ import type { CalculationDetail } from "../../lib/api/costs";
 import { FormulaInfo } from '../FormulaInfo';
 import { costFormulas } from './formulas';
 import { limitationLabel } from "./labels";
+import { timezoneLabel } from "../fields/timezone";
 import { cycleDate, executionNames, sufficiencyNames, temporalNames } from './presentation';
 import { CostChart } from "./CostChart";
 import { ReproductionDetail } from "./ReproductionDetail";
@@ -12,7 +13,7 @@ import { CostTable } from "./CostTable";
 export function CostBreakdown({ calculation }: { calculation: CalculationDetail }) {
   const data = calculation;
   return <section className="cost-evidence" aria-label="Resultado del cálculo"><h2>Cálculo · Revisión {data.revision}</h2>
-    <p>{cycleDate(data.snapshot.request.start, data.snapshot.request.timezone, true)} – {cycleDate(data.snapshot.request.end, data.snapshot.request.timezone, true)} · {data.snapshot.request.timezone}</p>
+    <p>{cycleDate(data.snapshot.request.start, data.snapshot.request.timezone, true)} – {cycleDate(data.snapshot.request.end, data.snapshot.request.timezone, true)} · {timezoneLabel(data.snapshot.request.timezone)}</p>
     <p>Corte {cycleDate(data.snapshot.cutoff_at, data.snapshot.request.timezone, true)} · {executionNames[data.execution_state]} · {temporalNames[data.temporal_state]} · {sufficiencyNames[data.sufficiency]}</p>
     {data.temporal_state === "en_curso" && <p className="notice notice--warning">Resultado provisional del consumo observado. No proyecta el costo al cierre.</p>}
     <p>Subtotal disponible: {data.available_subtotal} CLP<FormulaInfo label="Subtotal disponible" formula={costFormulas.subtotal} /></p>

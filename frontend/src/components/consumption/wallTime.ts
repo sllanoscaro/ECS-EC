@@ -3,6 +3,14 @@ import type { Period } from '../../lib/api/consumption';
 import { instantMicros } from './format';
 /** Preserve fractional seconds while removing only the explicit offset for native inputs. */
 export function wallValue(value: string) { return value.replace(/(?:Z|[+-]\d{2}:\d{2})$/, ''); }
+/** Show an instant as the minute of a native date and time input; unreadable values stay empty. */
+export function localMinute(value: string, timezone: string): string {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+  const get = (type: string) => parts.find(part => part.type === type)!.value;
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+}
 /** Enumerate round-tripping offsets around a local wall date; missing hours return no candidates. */
 export function wallCandidates(wall: string, timezone: string): string[] {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d{1,6})?)?$/.test(wall)) return [];

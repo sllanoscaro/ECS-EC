@@ -37,11 +37,11 @@ export function AccountForm({ account, mode = "create", save }: { account?: Acco
     {account && <p>{mode === "reset" && <strong>{account.email} · </strong>}Revisión {account.revision}. Los cambios efectivos invalidan todas las sesiones de esta cuenta.</p>}
     {mode !== "edit" && <p id="account-password-help">La contraseña inicial debe tener entre 15 y 128 caracteres, incluidos espacios. El titular deberá renovarla.</p>}
     <fieldset>
-      {mode !== "reset" && <><label>Correo<input id="account-email" type="email" value={email} maxLength={320} autoComplete="off" onChange={(event) => setEmail(event.target.value)} required /></label>
+      {mode !== "reset" && <><label>Correo<input id="account-email" type="email" placeholder="nombre@ejemplo.cl" value={email} maxLength={320} autoComplete="off" onChange={(event) => setEmail(event.target.value)} required /></label>
         <label>Perfil<select value={role} onChange={(event) => setRole(event.target.value as Role)}><option value="operador">Operador</option><option value="administrador_tecnico">Administrador técnico</option></select></label>
         <label>Estado<select value={status} onChange={(event) => setStatus(event.target.value as "active" | "inactive")}><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label></>}
-      {mode !== "edit" && <><label>Contraseña inicial<input type="password" autoComplete="new-password" aria-describedby="account-password-help" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
-        <label>Confirmar contraseña<input type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required /></label></>}
+      {mode !== "edit" && <><label>Contraseña inicial<input type="password" placeholder="Entre 15 y 128 caracteres" autoComplete="new-password" aria-describedby="account-password-help" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+        <label>Confirmar contraseña<input type="password" placeholder="Repite la contraseña" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required /></label></>}
     </fieldset>
     <div className="actions"><button className="primary-button" disabled={busy}>{busy ? "Guardando…" : mode === "create" ? "Crear cuenta" : mode === "edit" ? "Guardar cambios" : "Restablecer contraseña"}</button></div>
     {message && <p role="alert" className="notice notice--error">{message}</p>}

@@ -1,13 +1,13 @@
-/** Regression coverage for editing and submitting comma-separated VAT dependencies. */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+/** Regression coverage for choosing which charges pay a tax. */
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ProfileEditor } from "../../src/components/costs/ProfileEditor";
 import { financialApi, type SupplyDetail } from "../../src/lib/api/costs";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it("keeps a comma during typing and submits only trimmed charge codes", async () => {
-  /** Exercise the controlled input, then inspect the payload at the administrative API boundary. */
+it("offers the other charges of the segment and submits the chosen codes", async () => {
+  /** Choose from the charges on screen, then inspect the payload at the administrative API boundary. */
   const timestamp = "2026-12-02T03:00:00Z";
   const supply: SupplyDetail = {
     id: "demo-supply", revision: 1, created_at: timestamp, retain_until: timestamp,
@@ -24,16 +24,19 @@ it("keeps a comma during typing and submits only trimmed charge codes", async ()
   }));
   const { container } = render(<ProfileEditor supply={supply} />);
   fireEvent.click(await screen.findByRole("button", { name: "Añadir segmento" }));
-  fireEvent.click(screen.getByRole("button", { name: "Añadir cargo al segmento 1" }));
+  const add = screen.getByRole("button", { name: "Añadir cargo al segmento 1" });
+  fireEvent.click(add);
   fireEvent.change(screen.getByLabelText("Tipo cargo 1.1"), { target: { value: "impuesto" } });
+  expect(screen.getByText("Añada primero los cargos que pagan este impuesto.")).toBeTruthy();
 
-  const codes = container.querySelector<HTMLInputElement>("#tax-codes-0-0")!;
-  fireEvent.change(codes, { target: { value: "energia," } });
-  expect(codes.value).toBe("energia,");
-  fireEvent.change(codes, { target: { value: "energia, transmision, " } });
-  expect(codes.value).toBe("energia, transmision, ");
+  fireEvent.click(add); fireEvent.click(add);
+  fireEvent.change(screen.getByLabelText("Nombre corto cargo 1.2"), { target: { value: "energia" } });
+  fireEvent.change(screen.getByLabelText("Tipo cargo 1.3"), { target: { value: "transmision" } });
+  fireEvent.change(screen.getByLabelText("Nombre corto cargo 1.3"), { target: { value: "transmision" } });
+  const taxed = within(screen.getByRole("group", { name: "Cargos que pagan este impuesto 1.1" }));
+  for (const box of taxed.getAllByRole("checkbox")) fireEvent.click(box);
 
-  fireEvent.submit(codes.form!);
+  fireEvent.submit(container.querySelector("form")!);
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
   expect(save.mock.calls[0][0].segments[0].charges[0].tax_codes).toEqual(["energia", "transmision"]);
 });

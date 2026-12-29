@@ -1,5 +1,12 @@
 import {fullInstant} from '../../lib/visual';
 /**008 readable functional dates retain rule timezone and exact values in the caller's title attributes. */
-export function notificationInstant(value:string,timezone:string='UTC'){return fullInstant(value,timezone);}
+export function notificationInstant(value:string,timezone:string){return fullInstant(value,timezone);}
+/**Offer usual meter intervals, keeping a stored one that is not among them. */
+export function measurementIntervals(current:number){return [...new Set([60,300,600,900,1800,3600,current])].sort((a,b)=>a-b);}
+/**Read an interval in the largest exact unit. */
+export function intervalText(seconds:number){const [value,one,many]=seconds%3600===0?[seconds/3600,'hora','horas']:seconds%60===0?[seconds/60,'minuto','minutos']:[seconds,'segundo','segundos'];return `${value} ${value===1?one:many}`;}
+const modules:Record<string,string>={acquisition:'Recepción de datos',consumption:'Consumo',costs:'Costos',reports:'Reportes',identity:'Cuentas',notifications:'Notificaciones'};
+/**Name the part of the system that holds a referenced record. */
+export function moduleLabel(module:string){return modules[module]??'Otro registro';}
 /**Only approved functional meanings appear; unknown future codes never expose technical diagnostic text. */
 export function reasonLabel(code:string){return ({cuenta_inactiva:'La cuenta destinataria está inactiva.',renovacion_requerida:'La cuenta debe renovar su contraseña.',contenido_no_autorizado:'La cuenta ya no tiene permiso para todo el contenido.',activacion_finalizada:'La activación terminó.',destinatario_retirado:'La cuenta ya no pertenece a esta configuración.',regla_pausada:'La regla fue pausada.',version_sustituida:'La configuración fue sustituida por una nueva versión.',destinatario_o_regla_no_elegible:'La regla o la cuenta ya no son elegibles.',destinatario_no_elegible:'La cuenta ya no tiene acceso a todo el contenido.',consolidada_en_recuperacion:'Incluida en un resumen de recuperación.',aceptacion_confirmada_por_servicio:'El servicio confirmó la aceptación.',servicio_temporalmente_no_disponible:'El servicio no aceptó el correo temporalmente.',servicio_rechazo_entrega:'El servicio rechazó el correo.',confirmacion_no_disponible:'No se pudo confirmar si el servicio aceptó el correo.',proceso_interrumpido_sin_confirmacion:'El proceso se interrumpió sin confirmación de aceptación.',configuracion_correo_no_valida:'La configuración de correo requiere revisión.',contenido_no_valido:'El contenido requiere revisión.'} as Record<string,string>)[code]??'Resultado funcional registrado; consulte el estado de la entrega.';}

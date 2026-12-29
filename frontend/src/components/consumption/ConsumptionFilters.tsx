@@ -1,12 +1,13 @@
-/** Friendly wall-time filters retain explicit IANA/offset validation, including DST ambiguity. */
+/** Local date filters keep exact boundaries, including hours repeated or skipped by a clock change. */
 "use client";
 import { useState, type FormEvent } from 'react';
 import type { Catalog, CategoryId, Period } from '../../lib/api/consumption';
 import { CategorySelector } from './CategorySelector';
 import { instantMicros } from './format';
+import { RepeatedHour } from '../fields/InstantField';
 import { calendarDay, wallCandidates, wallValue } from './wallTime';
 
-/** Submit only existing wall instants; expose both offsets of repeated hours without discarding precision. */
+/** Submit only existing wall instants; ask which pass of a repeated hour applies without discarding precision. */
 export function ConsumptionFilters({ catalog, category, period, apply }: {
   catalog: Catalog; category: CategoryId; period: Period; apply: (category: CategoryId, value: Period, selection: 'day' | 'range') => void;
 }) {
@@ -33,14 +34,16 @@ export function ConsumptionFilters({ catalog, category, period, apply }: {
     // Untouched minute controls retain the original exact boundary, including fractional seconds.
     const lower = start === wallValue(period.start).slice(0, 16) && startChoice === period.start ? period.start : starts.length === 1 ? starts[0] : starts.find(v => v === startChoice);
     const upper = end === wallValue(period.end).slice(0, 16) && endChoice === period.end ? period.end : ends.length === 1 ? ends[0] : ends.find(v => v === endChoice);
-    if (!lower || !upper || instantMicros(lower) >= instantMicros(upper)) { setError('Revise las fechas y horas. Desde debe ser anterior a Hasta; en una hora repetida elija el desfase.'); return; }
+    if (!lower || !upper || instantMicros(lower) >= instantMicros(upper)) { setError('Revise las fechas y horas. Desde debe ser anterior a Hasta; si la hora se repite por el cambio de hora, elija cuál.'); return; }
     setError(''); apply(draftCategory, { start: lower, end: upper, timezone: period.timezone }, day ? 'day' : 'range');
   }
   return <><form className="consumption-filters panel" onSubmit={submit}>
     <CategorySelector categories={catalog.categories} value={draftCategory} onChange={setDraftCategory} />
     <label>Día completo<input id="consumption-day" type="date" value={day} onChange={event => selectDay(event.target.value)} /></label>
-    <label>Desde<input required type="datetime-local" step="60" value={start} onChange={e => { setDay(''); setStart(e.target.value); setStartChoice(''); }} />{starts.length > 1 && <select aria-label="Desfase de Desde" value={starts.find(value => value.slice(-6) === startChoice.slice(-6)) ?? ''} onChange={e => { setDay(''); setStartChoice(e.target.value); }}><option value="">Seleccione desfase</option>{starts.map(value => <option key={value} value={value}>{value.slice(-6)}</option>)}</select>}</label>
-    <label>Hasta<input required type="datetime-local" step="60" value={end} onChange={e => { setDay(''); setEnd(e.target.value); setEndChoice(''); }} />{ends.length > 1 && <select aria-label="Desfase de Hasta" value={ends.find(value => value.slice(-6) === endChoice.slice(-6)) ?? ''} onChange={e => { setDay(''); setEndChoice(e.target.value); }}><option value="">Seleccione desfase</option>{ends.map(value => <option key={value} value={value}>{value.slice(-6)}</option>)}</select>}</label>
+    <label>Desde<input required type="datetime-local" step="60" value={start} onChange={e => { setDay(''); setStart(e.target.value); setStartChoice(''); }} /></label>
+    {starts.length > 1 && <RepeatedHour label="Desde" options={starts} value={starts.find(value => value.slice(-6) === startChoice.slice(-6)) ?? ''} onChange={value => { setDay(''); setStartChoice(value); }} />}
+    <label>Hasta<input required type="datetime-local" step="60" value={end} onChange={e => { setDay(''); setEnd(e.target.value); setEndChoice(''); }} /></label>
+    {ends.length > 1 && <RepeatedHour label="Hasta" options={ends} value={ends.find(value => value.slice(-6) === endChoice.slice(-6)) ?? ''} onChange={value => { setDay(''); setEndChoice(value); }} />}
     <button id="consult-consumption" className="primary-button" type="submit">Consultar</button>
   </form>{error && <p className="notice notice--error" role="alert">{error}</p>}</>;
 }

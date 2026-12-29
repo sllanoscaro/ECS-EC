@@ -1,6 +1,7 @@
 /** Historical contrasts, observed-only current periods and insufficient demand resolution on real001/002 evidence. */
 import { expect, test } from "@playwright/test";
 import { loginCosts, mutate } from "./costs.helpers";
+import { wall } from "./fields";
 
 test.skip(!process.env.COSTS_E2E, "Requires the separate renewed synthetic costs fixture.");
 test("historical comparison stays historical after recalculation; demand and current periods remain explicit", async ({ page }) => {
@@ -38,7 +39,7 @@ test("historical comparison stays historical after recalculation; demand and cur
   await page.locator("#nav-ciclos").click();
   await page.locator("#edit-calculation").click();
   await page.getByLabel("Mes de demanda documentado (opcional)", { exact: true }).fill("2025-12");
-  await page.getByLabel("Referencia documental del mes", { exact: true }).fill("synthetic:month:2025-12");
+  await page.getByLabel("Documento que indica el mes", { exact: true }).fill("synthetic:month:2025-12");
   await page.getByLabel("Motivo del recálculo", { exact: true }).fill("synthetic hourly resolution");
   const limitedResponse = page.waitForResponse(r => r.url().endsWith("/costs/calculations") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();
@@ -56,8 +57,8 @@ test("historical comparison stays historical after recalculation; demand and cur
   await expect(result.locator(".cost-capture dd").first()).toHaveText(limited.engine_version);
   const future = new Date(Date.now() + 86400000).toISOString();
   await page.getByRole("button", { name: "Calcular otro ciclo", exact: true }).click();
-  await page.getByLabel("Inicio del ciclo con offset", { exact: true }).fill("2026-01-01T00:00:00Z");
-  await page.getByLabel("Fin del ciclo con offset", { exact: true }).fill(future);
+  await page.getByLabel("Inicio del ciclo", { exact: true }).fill(wall("2026-01-01T00:00:00Z"));
+  await page.getByLabel("Fin del ciclo", { exact: true }).fill(wall(future));
   const currentResponse = page.waitForResponse(r => r.url().endsWith("/costs/calculations") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();
   expect((await (await currentResponse).json()).temporal_state).toBe("en_curso");

@@ -5,6 +5,7 @@ import { costFormulas } from './formulas';
 import { cycleDate, executionNames, sufficiencyNames } from './presentation';
 import { readableDecimal } from '../../lib/visual';
 import { limitationLabel } from './labels';
+import { timezoneLabel } from '../fields/timezone';
 
 /** Explain the physical point, immutable references, demand policy and actual monthly coverage used by this revision. */
 export function ReproductionDetail({ calculation }: { calculation: CalculationDetail }) {
@@ -19,15 +20,15 @@ export function ReproductionDetail({ calculation }: { calculation: CalculationDe
       <div className="cost-evidence-grid">
         <section><h3>Suministro</h3><dl className="cost-facts">
           <div><dt>Tablero</dt><dd>{capture.supply.general_board_ref}</dd></div>
-          <div><dt>Fuente física · Revisión {capture.supply_revision}</dt><dd>{capture.supply.general_source_id}</dd></div>
+          <div><dt>Código del medidor general · Suministro revisión {capture.supply_revision}</dt><dd>{capture.supply.general_source_id}</dd></div>
           {capture.supply.document_refs.length > 0 && <div><dt>Referencias del suministro</dt><dd>{capture.supply.document_refs.map(reference => <span key={reference}>{reference}</span>)}</dd></div>}
         </dl>
         {capture.supply.measurement_point_differences.map((difference, index) => <p key={index} className="section-description">Diferencia del punto de medición: {difference}. Sin ajuste implícito.</p>)}
         </section>
         <section><h3>Perfil tarifario</h3><dl className="cost-facts">
-          <div><dt>Perfil · Revisión {capture.profile_revision ?? "no disponible"}</dt><dd>{capture.profile_id ?? "No disponible"}</dd></div>
+          <div><dt>Código del perfil · Revisión {capture.profile_revision ?? "no disponible"}</dt><dd>{capture.profile_id ?? "No disponible"}</dd></div>
           {capture.profile?.segments.map(segment => <div key={segment.valid_from}>
-            <dt>Vigencia</dt><dd>{cycleDate(segment.valid_from, timezone, true)} – {segment.valid_to ? cycleDate(segment.valid_to, timezone, true) : "Abierta"} · {timezone}</dd>
+            <dt>Vigencia</dt><dd>{cycleDate(segment.valid_from, timezone, true)} – {segment.valid_to ? cycleDate(segment.valid_to, timezone, true) : "Abierta"} · {timezoneLabel(timezone)}</dd>
             <dt>Redondeo {segment.rounding_policy.stage === 'component' ? 'por componente' : 'del total'}</dt><dd>{readableDecimal(segment.rounding_policy.quantum)} CLP</dd>
             {segment.source_refs.length > 0 && <><dt>Fuentes</dt><dd>{segment.source_refs.map(reference => <span key={reference}>{reference}</span>)}</dd></>}
           </div>)}
@@ -39,7 +40,7 @@ export function ReproductionDetail({ calculation }: { calculation: CalculationDe
         </dl></section>
       </div>
       {calculation.monthly_maxima.length > 0 ? <details className="cost-inline-details"><summary id="cost-demand-periods">Períodos de demanda ({calculation.monthly_maxima.length})</summary>
-        <div className="table-scroll" role="region" aria-labelledby="cost-demand-periods" tabIndex={0}><table><caption>Máximos por período · kW · {timezone}</caption>
+        <div className="table-scroll" role="region" aria-labelledby="cost-demand-periods" tabIndex={0}><table><caption>Máximos por período · kW · {timezoneLabel(timezone)}</caption>
       <thead><tr><th>Mes atribuido</th><th>Tipo</th><th>Período de lectura</th><th className="numeric" aria-label="Máximo">Máximo<FormulaInfo label="Máximo del período de lectura" formula={costFormulas.maximum} /></th><th>Evidencia</th></tr></thead>
       <tbody>{calculation.monthly_maxima.map(row => {
         const key = `${row.kind}:${row.month}`;
@@ -60,8 +61,8 @@ export function ReproductionDetail({ calculation }: { calculation: CalculationDe
         <p className="section-description">Los datos capturados se conservan aunque venza el detalle original. Las consultas no cambian precios ni plazos.</p>
         <dl className="cost-facts">
           <div><dt>Versión del método</dt><dd>{calculation.engine_version}</dd></div>
-          <div><dt>Huella de la captura</dt><dd>{calculation.input_hash}</dd></div>
-          <div><dt>Conservación mínima hasta</dt><dd><time dateTime={calculation.retain_until}>{calculation.retain_until}</time></dd></div>
+          <div><dt>Código de verificación de los datos</dt><dd>{calculation.input_hash}</dd></div>
+          <div><dt>Conservación mínima hasta</dt><dd><time dateTime={calculation.retain_until} title={calculation.retain_until}>{cycleDate(calculation.retain_until, timezone)}</time></dd></div>
         </dl>
       </section>
     </section>

@@ -6,6 +6,7 @@ import {Problem,subscribePrivateCleanup} from '../../lib/api/session';
 import {ReportPreview} from './ReportPreview';
 import {ReportStatus} from './ReportStatus';
 import {consumptionApi} from '../../lib/api/consumption';
+import {timezoneLabel} from '../fields/timezone';
 
 /** Select a full calendar period and preserve inputs during errors, generation and session revalidation. */
 export function ReportForm() {
@@ -68,7 +69,7 @@ export function ReportForm() {
    <div>
     <section className="panel" aria-labelledby="report-period-title">
      <h2 id="report-period-title">Período del reporte</h2>
-     {calendar&&<p className="report-help">Zona horaria del edificio: {calendar.timezone}</p>}
+     {calendar&&<p className="report-help">Zona horaria del edificio: {timezoneLabel(calendar.timezone)}</p>}
      <form className="report-form" onSubmit={submit}>
       <label>Tipo de reporte<select value={scale} onChange={e=>{edited.current=true;setScale(e.target.value as Selection['scale']);}}><option value="diario">Diario</option><option value="mensual">Mensual</option><option value="anual">Anual</option></select></label>
       {scale==='diario'?<label>Fecha<input required type="date" value={date} onChange={e=>{edited.current=true;setDate(e.target.value);}}/></label>:<label>Año<select required disabled={!calendar} value={year} onChange={e=>{edited.current=true;setYear(e.target.value);}}><option value="">Seleccione un año</option>{yearOptions}</select></label>}

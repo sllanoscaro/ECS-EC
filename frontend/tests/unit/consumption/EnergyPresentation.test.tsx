@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { EnergyChart } from "../../../src/components/consumption/EnergyChart";
 import { EnergyTable } from "../../../src/components/consumption/EnergyTable";
+import { instantLabel } from "../../../src/components/consumption/format";
 import type { DetailRow } from "../../../src/lib/api/consumption-types";
 import { row } from "./fixtures";
 
@@ -22,8 +23,8 @@ it.each(["0", "0.000000000000001", "999999999999999999999999999999.9999999999999
   const cell = screen.getByRole("cell", { name: `${value} kWh` });
   const symbol = screen.getByRole("graphics-symbol");
   expect(symbol.getAttribute("aria-label")).toContain(cell.textContent);
-  expect(symbol.getAttribute("aria-label")).toContain(data.start);
-  expect(symbol.getAttribute("aria-label")).toContain(data.end);
+  expect(symbol.getAttribute("aria-label")).toContain(instantLabel(data.start, "America/Santiago"));
+  expect(symbol.getAttribute("aria-label")).toContain(instantLabel(data.end, "America/Santiago"));
   fireEvent.focus(symbol);
   expect(screen.getByRole("tooltip").textContent).toContain(`${value} kWh`);
 });

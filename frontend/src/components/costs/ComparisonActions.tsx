@@ -13,9 +13,9 @@ export function ComparisonActions({ calculation, bills, onSaved }: { calculation
     event.preventDefault(); const body = { calculation_id: calculation.id, bill_revision_id: bill };
     void operation.run(body, key => financialApi.compare(body, key), onSaved);
   }
-  return <form className="admin-form" onSubmit={submit}><h2>Crear contraste de revisiones elegidas</h2><p>Cálculo elegido: {calculation.id}, revisión {calculation.revision}. Una selección histórica no pasa a ser la actual.</p>
+  return <form className="admin-form" onSubmit={submit}><h2>Crear contraste de revisiones elegidas</h2><p>Cálculo elegido: revisión {calculation.revision}. Una selección histórica no pasa a ser la actual.</p>
     <fieldset disabled={operation.busy}><label>Revisión de boleta para contrastar<select required value={bill} onChange={event => { setBill(event.target.value); }}>
-      <option value="">Seleccione una revisión</option>{bills.map(value => <option value={value.bill_revision_id} key={value.bill_revision_id}>{value.external_identifier} · Revisión {value.revision} · {value.bill_revision_id}</option>)}
+      <option value="">Seleccione una revisión</option>{bills.map(value => <option value={value.bill_revision_id} key={value.bill_revision_id}>{value.external_identifier} · Revisión {value.revision}</option>)}
     </select></label><button className="primary-button" type="submit">Confirmar contraste</button></fieldset>{operation.error && <p className="notice notice--error" role="alert">{operation.error}</p>}
   </form>;
 }

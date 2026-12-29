@@ -32,6 +32,8 @@ export function cycleBoundary(value:string, other:string, timezone:string):strin
   return cycleDate(value,timezone,cycleDate(value,timezone)===cycleDate(other,timezone));
 }
 
+export const weekdayNames = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
 /** Name a calendar month (1 to 12), capitalized for lists. */
 export function monthName(month: number): string {
   const name = new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', month: 'long' }).format(new Date(Date.UTC(2000, month - 1, 1)));
