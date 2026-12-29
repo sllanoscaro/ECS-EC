@@ -106,6 +106,26 @@ def test_measured_general_adds_a_small_remainder_and_preserves_partial_signals()
     assert totals=={r.start:r.energy for r in demo_samples(scenario(now,'America/Santiago',disabled)) if r.category_id=='CAT-01'}
 
 
+def test_categories_have_distinct_shares_only_from_the_recorded_day(monkeypatch, tmp_path):
+    """Published days keep their values; later days show clearly different category totals."""
+    import demo_profile
+    from datetime import date
+    monkeypatch.setattr(demo_profile, 'LOADS_FROM', tmp_path/'load-profile.json')
+    demo_profile.record_loads_start(True, date(2026, 11, 4))
+    demo_profile.record_loads_start(True, date(2026, 11, 9))
+    def totals(day):
+        result={}
+        for r in generate_samples(scenario(datetime(2026,11,day,22,0,tzinfo=UTC),'America/Santiago')):
+            result[r.category_id]=result.get(r.category_id,Decimal(0))+r.energy
+        return result
+    before,after=totals(3),totals(4)
+    assert before['CAT-02']<2*before['CAT-06']
+    order=['CAT-02','CAT-05','CAT-04','CAT-07','CAT-03','CAT-06']
+    assert all(after[a]>Decimal('1.2')*after[b] for a,b in zip(order,order[1:]))
+    demo_profile.record_loads_start(False, date(2026, 11, 9))
+    assert totals(3)['CAT-02']>5*totals(3)['CAT-06']
+
+
 def test_day_with_skipped_midnight_starts_at_its_first_instant():
     """Santiago skips00:00 on2026-09-06; that day has92 quarters from01:00."""
     now=datetime(2026,9,6,5,0,tzinfo=UTC)

@@ -65,13 +65,24 @@ Si la lectura no está disponible, el botón Actualizar permite consultarla manu
 no hay sondeos ni reintentos automáticos entre cierres. La llegada y procesamiento tienen una latencia breve,
 no una garantía instantánea. Verificar aceptación funcional además del transporte.
 
+## Consumo de cada categoría
+
+Cada categoría tiene su propio rango sintético por cuarto de hora, para que sus proporciones se
+distingan: HVAC 8–16 kWh, enchufes 4–9, iluminación interior 3–7, ascensores 1,5–4,5,
+iluminación exterior 1–3 y sistema sanitario 0,5–2. No representan mediciones reales.
+
+Una instalación nueva usa estos rangos en todo su historial. Una que ya tenía lecturas, todas de
+0 a 10 kWh, los aplica desde el día siguiente a su actualización: las lecturas aceptadas no se
+reemplazan. La fecha queda en `demo_data`, archivo `load-profile.json`.
+
 ## Total calculado o medido
 
 El valor inicial es el medidor general propio, «Demo CAT-01», porque Costos necesita el
 suministro medido durante todo su período. Su lectura es la suma de las seis categorías más
 un remanente de 0,5 a 1,5 kWh por cuarto de hora, que Costos muestra como «Sin asignar».
 Las barras del dashboard representan la energía de cada categoría dividida por la energía
-total del mismo día; la categoría de mayor consumo no se usa como escala. En
+total del mismo día; la categoría de mayor consumo no se usa como escala. Cada fila muestra
+además ese porcentaje. En
 `/administracion/consumo/`, «Origen de la energía total» permite elegir el total calculado
 o el medidor propio. Las elecciones sobreviven reinicios, y una instalación creada con total
 calculado lo conserva hasta que se cambie o se reinicie explícitamente su consumo.
@@ -85,9 +96,26 @@ aunque la última lectura disponible sea anterior. Antes del primer cierre muest
 
 ## Preparar la vista de Costos
 
-Con el medidor general vigente desde el inicio, `demo-setup` prepara Costos en cada arranque: calcula el último mes cerrado con el historial sintético y registra una boleta y un contraste ilustrativos. Cada mes cerrado se calcula una sola vez y conserva los anteriores. Si un administrador cambió el suministro, el perfil o el cálculo, no se sobrescriben: el registro muestra `costs_not_prepared` y el arranque continúa. Nada se calcula al abrir Costos ni al consultar.
+Costos comienza vacío y el arranque no escribe en él. En `/administracion/costos/` se
+configura, en este orden: suministro general, perfil BT4.3 publicado y ciclo. El historial
+sintético ya aporta las lecturas: el medidor general desde el inicio de la ventana de doce
+meses y las seis categorías desde el primer día del último mes cerrado.
 
-El resto de esta sección es la operación explícita para una instalación creada con total calculado, solo para el edificio sintético local. Conserva las cuentas, los registros anteriores y las revisiones administrativas. Antes de ejecutarla, guardar un respaldo protegido con `pg_dump` según [la guía de operación](../README.md).
+### Vaciar Costos
+
+`reset_costs.py` elimina suministro, perfiles, ciclos, cálculos, boletas y contrastes. Conserva
+consumo, cuentas, reportes, notificaciones y auditoría. Exige un respaldo completo en formato
+custom y se niega si hay operaciones hechas desde la interfaz, salvo con `--include-manual`.
+
+```sh
+docker compose run --rm --no-deps -v /ruta/backup.dump:/backup.dump:ro demo-setup \
+  /app/.venv/bin/python /runner/reset_costs.py --backup-file /backup.dump
+```
+
+### Cargar el ejemplo ilustrativo
+
+De forma opcional, `prepare_costs.py` crea un suministro, un perfil, un ciclo, una boleta y un
+contraste de ejemplo. Es una operación explícita, solo para el edificio sintético local. Conserva las cuentas, los registros anteriores y las revisiones administrativas. Antes de ejecutarla, guardar un respaldo protegido con `pg_dump` según [la guía de operación](../README.md).
 
 Construir y arrancar app y simulador actualizados; después copiar los dos archivos del preparador y ejecutarlo dentro de la aplicación:
 

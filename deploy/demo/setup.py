@@ -3,32 +3,24 @@ import asyncio
 import json
 import os
 from pathlib import Path
+from datetime import timedelta
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import asyncssh
 from sqlalchemy import select
 import prepare_costs
-from demo_profile import BINDING_ID, channels
+from demo_profile import BINDING_ID, channels, record_loads_start
 from history import history_period, prepare_history
 from ecs_ec.acquisition.schemas import BindingInput
 from ecs_ec.acquisition.config import AcquisitionSettings, current_binding, install_binding
 from ecs_ec.consumption.bootstrap import bootstrap
 from ecs_ec.consumption.catalog_storage import BuildingRow, MeasurementSourceRow, read_revisions
-from ecs_ec.consumption.models import BuildingContext, ConfigurationInput
+from ecs_ec.consumption.models import BuildingContext, ConfigurationInput, IncorporatedRecord
 from ecs_ec.core.clock import SystemClock
 from ecs_ec.core.database import Database
 from ecs_ec.core.settings import Settings
 from ecs_ec.core.unit_of_work import UnitOfWork
-
-
-async def prepare_calculations(database, clock, settings, building_id):
-    """Calculate the last closed month from the prepared history; an administrator's changes never block startup."""
-    if not os.environ.get('IDENTITY_CSRF_KEY') or not prepare_costs.MARKER.exists():
-        return
-    try:
-        await prepare_costs.prepare_financial_demo(database, clock, settings, building_id)
-    except RuntimeError as error:
-        print(json.dumps(dict(status='costs_not_prepared', reason=str(error))), flush=True)
 
 
 async def main():
@@ -60,9 +52,11 @@ async def main():
                 uow.session.add(MeasurementSourceRow(id=UUID(total['source_id']), building_id=building_id,
                     label='Demo CAT-01', created_at=clock.now()))
             first = (await read_revisions(uow, building_id))[0]
+            has_readings = await uow.session.scalar(select(IncorporatedRecord.id).limit(1)) is not None
             await uow.commit()
-        # Costs needs CAT-01 measured during the whole prepared period. Installations created with a
-        # calculated total keep their choice and must use the explicit preparation or reset.
+        record_loads_start(has_readings, clock.now().astimezone(ZoneInfo(settings.building_timezone)).date() + timedelta(days=1))
+        # Startup never writes Costs: supply, tariff, cycles and bills belong to the administrator. The marker
+        # only lets the explicit example (prepare_costs.py) reuse a general meter measured from the beginning.
         prepare_costs.MARKER = Path('/demo/costs-demo-v1.json')
         if first.entry('CAT-01').has_meter and not prepare_costs.MARKER.exists():
             prepare_costs.MARKER.write_text(json.dumps(dict(configuration_revision=first.revision,
@@ -77,7 +71,6 @@ async def main():
         elif previous.model_dump(mode='json') != BindingInput.model_validate(binding).model_dump(mode='json'):
             raise RuntimeError('demo_binding_changed')
         await prepare_history(database, clock, building_id, settings.building_timezone)
-        await prepare_calculations(database, clock, settings, building_id)
         root = Path('/demo')
         for folder in ('server', 'client', 'bytes', 'state', 'runs'):
             (root/folder).mkdir(mode=0o700, exist_ok=True)

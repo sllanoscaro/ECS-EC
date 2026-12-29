@@ -8,7 +8,7 @@ from datetime import datetime, UTC, timedelta
 from decimal import Decimal
 from uuid import uuid4
 from zoneinfo import ZoneInfo
-from demo_profile import CHECKSUM, EVIDENCE, channels
+from demo_profile import CHECKSUM, EVIDENCE, LOAD_RANGES, channels, has_distinct_loads
 
 from pas600_simulator.generator import generate_samples
 from pas600_simulator.scenario import SimulationScenario
@@ -36,6 +36,9 @@ def day_scenario(start, end, now, timezone, configuration=None):
         meter = category['meter']
         meter.update(semantics='interval', timestamp_role='interval_end')
         meter['provenance'].update(evidence=EVIDENCE, sha256=CHECKSUM)
+        if category['category_id'] in LOAD_RANGES and has_distinct_loads(start.date()):
+            low, high = LOAD_RANGES[category['category_id']]
+            category['expected_range'].update(min=low, max=high)
     if configuration:
         installed = {c['category_id']: c for c in configuration['categories']}
         for category in data['categories']:

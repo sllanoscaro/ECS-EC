@@ -1,10 +1,34 @@
 """Stable synthetic descriptors shared by local provisioning and the external publisher."""
 import hashlib
+import json
+from datetime import date
+from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 EVIDENCE = 'synthetic:ecs-ec-local-demo-interval-v1'
 CHECKSUM = hashlib.sha256(EVIDENCE.encode()).hexdigest()
 BINDING_ID = str(uuid5(NAMESPACE_URL, EVIDENCE))
+
+
+# Kilowatt-hours per quarter hour. Separate ranges give each category a recognisable share of the total;
+# their sum averages about 30 kWh, like the former identical 0-10 ranges, so the building stays the same size.
+LOAD_RANGES = {'CAT-02': ('8', '16'), 'CAT-03': ('1', '3'), 'CAT-04': ('3', '7'), 'CAT-05': ('4', '9'),
+    'CAT-06': ('0.5', '2'), 'CAT-07': ('1.5', '4.5')}
+LOADS_FROM = Path('/demo/load-profile.json')
+
+
+def has_distinct_loads(day):
+    """Tell whether a local day uses LOAD_RANGES; days before the recorded start keep their published values."""
+    return not LOADS_FROM.exists() or day >= date.fromisoformat(json.loads(LOADS_FROM.read_text())['from'])
+
+
+def record_loads_start(has_readings, tomorrow):
+    """Fix the first local day with distinct loads once: every day of an empty installation, else tomorrow.
+
+    Today's accepted prefix is sent again after a restart, so changing its values would be rejected as a conflict.
+    """
+    if not has_readings or not LOADS_FROM.exists():
+        LOADS_FROM.write_text(json.dumps({'from': (tomorrow if has_readings else date.min).isoformat()}))
 
 
 def channels():
