@@ -19,7 +19,7 @@ test("create supply and initial published calendar, calculate and reload", async
   await page.getByLabel("Contraseña", { exact: true }).fill(password + " renewed");
   await page.getByRole("button", { name: "Ingresar", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", page.url()).href);
-  await page.goto("/administracion/costos/");
+  await page.goto("/administracion/costos/#suministro");
   await expect(page.getByRole("heading", { name: "Suministro general · Alta inicial", exact: true })).toBeVisible();
   await page.getByLabel("Tablero general", { exact: true }).fill("synthetic:initial-board");
   await page.getByLabel("UUID del medidor general", { exact: true }).fill("00000000-0000-0000-0000-000000000001");

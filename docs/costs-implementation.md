@@ -34,7 +34,13 @@ Las capturas usan fixtures solo en el navegador; las pruebas de API sobre Postgr
 
 ## Períodos de demanda y navegación (2026-12-29)
 
-- `/administracion/costos/` se titula «Configuración de costos» y muestra una sección a la vez: Suministro, Perfil BT4.3, Períodos de demanda, Ciclos y boletas e Historial. La sección activa queda en el fragmento de la dirección.
+- `/administracion/costos/` se titula «Configuración de costos» y muestra una sección a la vez: Paso a paso, Ciclos y boletas, Historial y Edición avanzada. Esta última reúne los editores completos de Suministro, Perfil BT4.3 y Períodos de demanda. La sección activa queda en el fragmento de la dirección.
+- «Paso a paso» (`CostSetup.tsx`) es la vista inicial y pide lo mínimo para el primer cálculo en cinco pasos: suministro, cargos, horas punta, lecturas y cálculo. Cada paso guarda en el servidor con los mismos contratos de los editores y, al volver a entrar, la guía sigue en el primer paso pendiente.
+  - El medidor general se toma de CAT-01 en la configuración de consumo. Si el total es calculado, la guía pide definir antes un medidor físico.
+  - Los cargos se guardan como borrador y se publican al confirmar las horas punta. Hasta entonces los cálculos usan la tarifa publicada.
+  - Las once lecturas anteriores se proponen con el mismo día de lectura y se registran juntas; no se inventan máximos en kW.
+  - Una tarifa con varios segmentos o reglas que la guía no representa se conserva intacta y se edita en Edición avanzada.
+  - Las reglas del navegador (`setup.ts`) solo orientan; el servidor sigue validando y decidiendo el costo.
 - Los cálculos nuevos usan `bt43-v2`: el mes de demanda se atribuye según los días del ciclo y cada máximo proviene de un período de lectura registrado o de un ciclo `bt43-v2` cerrado anterior. Sin esos períodos el cargo de demanda queda limitado con `demand_period_missing` y no hay costo completo. Las revisiones `bt43-v1` se conservan y se reproducen igual.
 - La migración `costs_004_demand_periods` solo agrega la tabla `cost_demand_period`.
 - El ejemplo opcional `deploy/demo/prepare_costs.py` registra los once meses anteriores como períodos de lectura antes de calcular.

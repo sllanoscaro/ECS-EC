@@ -234,6 +234,7 @@ test('administrative invalid inputs preserve revisions and history retains trust
   await expect(page.getByLabel('Zona IANA del edificio',{exact:true})).toHaveValue('Invalid/Zone');
   await page.goto('/administracion/costos/');
   // Confirm an actual new profile revision and bill through004's forms before checking invalid drafts.
+  await page.locator("#nav-avanzada").click();
   await page.locator("#nav-perfil-tarifario").click();
   await page.locator("#edit-profile").click();
   const published=page.waitForResponse(r=>r.url().endsWith('/costs/profiles')&&r.request().method()==='POST');
@@ -253,6 +254,7 @@ test('administrative invalid inputs preserve revisions and history retains trust
   await page.getByRole('button',{name:'Confirmar boleta',exact:true}).click();
   expect((await billed).status()).toBe(201);
   const profiles=await(await page.request.get('/api/v1/costs/profiles')).json();
+  await page.locator("#nav-avanzada").click();
   await page.locator("#nav-perfil-tarifario").click();
   await page.locator("#profile-charge-0-0").click();
   await page.getByLabel('Precio cargo 1.1',{exact:true}).fill('-1');

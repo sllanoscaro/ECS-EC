@@ -7,7 +7,7 @@ import { Problem } from "../../lib/api/session";
 
 const empty = { month: "", start: "", end: "", reference: "", supplied: "", peak: "", calendars: "" };
 
-const messages: Readonly<Record<string, string>> = {
+export const demandPeriodProblems: Readonly<Record<string, string>> = {
   demand_period_source_mismatch: "El medidor general cambió. Actualice la configuración de costos.",
   demand_period_month_mismatch: "El mes debe coincidir con el que contiene más días del período de lectura.",
   demand_period_not_closed: "El período de lectura aún no ha cerrado.",
@@ -69,7 +69,7 @@ export function DemandPeriodEditor({ supply }: { supply: SupplyDetail }) {
       setMessage(`Período ${saved.month} guardado, revisión ${saved.revision}.`);
       setAttempt(value => value + 1);
     } catch (failure) {
-      setError(failure instanceof Problem ? messages[failure.code] ?? failure.message : "No se pudo guardar el período.");
+      setError(failure instanceof Problem ? demandPeriodProblems[failure.code] ?? failure.message : "No se pudo guardar el período.");
     } finally { active.current = false; setBusy(false); }
   }
 

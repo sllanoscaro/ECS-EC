@@ -92,7 +92,7 @@ async function fixtures(context, role, scenario, unknown) {
     if (path === '/costs/demand-periods') return reply([]);
     if (path === '/costs/supply') return reply(supply);
     if (path === '/costs/readiness') return reply({physical_general:false,supply_configured:false,profile_published:false});
-    if (path === '/costs/profiles') return reply({ ...pageOf([]), latest_version_id: null, selected_published_version_id: null, latest_version: null });
+    if (path === '/costs/profiles') return reply({ ...pageOf([]), latest_version_id: null, selected_published_version_id: null, latest_version: null, selected_published_version: null });
     if (['/costs/cycles', '/costs/history'].includes(path)) return reply(pageOf(scenario === 'empty' ? [] : [cycle]));
     if (path.startsWith('/costs/calculations/')) return reply(calculation);
     if (path === '/costs/bills') return reply(pageOf(scenario === 'empty' ? [] : [bill]));
@@ -305,10 +305,10 @@ async function capture(path, viewport, role, scenario) {
       if (/America\/|[+-]\d{2}:\d{2}|\d{4}-\d{2}-\d{2}T/.test(originText)) throw new Error('Origin dates still show raw timezone syntax.');
       await page.evaluate(() => scrollTo(0, 0));
     }
-    if (role === 'admin' && path === '/administracion/costos/' && scenario !== 'error') await page.getByRole('heading', { name: /Suministro general/ }).waitFor();
+    if (role === 'admin' && path === '/administracion/costos/' && scenario !== 'error') await page.locator('#cost-guide-title').waitFor();
     if (scenario === 'hour') await page.goto(`${baseURL}${path}?escala=hour`, {waitUntil:'networkidle'});
     if (scenario === 'no-meter') { await page.getByLabel('Categoría').selectOption('CAT-07'); await page.getByRole('button',{name:'Consultar',exact:true}).click(); }
-    if (scenario === 'segment') { await page.locator('#nav-perfil-tarifario').click(); await page.getByRole('button', { name: 'Añadir segmento', exact: true }).click(); await page.getByRole('button', { name: 'Añadir cargo al segmento 1' }).click(); }
+    if (scenario === 'segment') { await page.locator('#nav-avanzada').click(); await page.locator('#nav-perfil-tarifario').click(); await page.getByRole('button', { name: 'Añadir segmento', exact: true }).click(); await page.getByRole('button', { name: 'Añadir cargo al segmento 1' }).click(); }
     if (scenario === 'evidence') await page.getByText('Revisar bases de reproducción', { exact: true }).click();
     if (scenario === 'bill-edit') { await page.locator('#nav-ciclos').click(); await page.getByRole('button', { name: 'Corregir boleta revisión 1' }).click(); }
     if (scenario === 'delivery') { await page.getByRole('button', { name: /Resumen diario/ }).click(); await page.getByRole('article').waitFor(); }

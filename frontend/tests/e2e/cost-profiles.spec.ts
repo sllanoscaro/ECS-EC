@@ -20,7 +20,7 @@ test("supply conflict preserves draft; full calendar, retroactive revision and d
   const { id, revision, created_at, retain_until, actor_ref, ...supplyBody } = supply;
   const remote = await mutate(page, "supply", { ...supplyBody, location: "synthetic concurrent edit" }, "PUT", { "If-Match": supplyResponse.headers().etag });
   expect(remote.status()).toBe(200);
-  await page.locator("#nav-suministro").click();
+  await page.locator("#nav-avanzada").click();
   await page.locator("#edit-supply").click();
   await page.getByLabel("Ubicación del suministro", { exact: true }).fill("synthetic local draft");
   const conflict = page.waitForResponse(r => r.url().endsWith("/costs/supply") && r.request().method() === "PUT");
@@ -64,6 +64,7 @@ test("supply conflict preserves draft; full calendar, retroactive revision and d
   expect(recalculated.snapshot.profile_id).toBe(v3.id);
   await expect(page.getByText("Costo completo: 105000 CLP", { exact: true })).toBeVisible();
   expect((await (await page.request.get(`/api/v1/costs/calculations/${old.id}`)).json()).complete_total).toBe(old.complete_total);
+  await page.locator("#nav-avanzada").click();
   await page.locator("#nav-perfil-tarifario").click();
   await page.locator("#edit-profile").click();
   await page.locator("#profile-charge-0-0").click();

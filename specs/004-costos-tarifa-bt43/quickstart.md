@@ -115,7 +115,7 @@ ubicación, condiciones y documentos. El formulario conserva diferencias conocid
 de medición sin aplicar un factor implícito. Alta usa If-None-Match:*; editar requiere
 If-Match. Un412 exige revisar estado actual antes de confirmar la intención nuevamente.
 
-En Perfil BT4.3, copiar un calendario guardado o crear segmentos estructurados. Registrar
+En Edición avanzada, Perfil BT4.3, copiar un calendario guardado o crear segmentos estructurados. Registrar
 fuentes del pliego y de cada cargo, fechas con offset, unidad/precio/base tributaria,
 cargos realmente aplicables, calendario de punta, históricos y redondeo. Para sustituir
 vigencia abierta copiar el calendario completo y cerrarla antes del nuevo segmento;

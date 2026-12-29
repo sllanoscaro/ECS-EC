@@ -22,6 +22,8 @@ Solo Administrador registra suministro/perfiles/boletas y recálculos. Formulari
 
 Ambas acciones conservan entradas ante error, impiden envíos duplicados mientras hay una solicitud en curso y reutilizan `Idempotency-Key` al reintentar la misma operación; cambiar cuerpo o confirmar una operación nueva usa otra clave. Tras recargar, recuperan resultados mediante GET y referencias estables. El Operador consulta sin estos controles y el servidor deniega las mutaciones.
 
+**Configuración guiada**: `/administracion/costos/` abre «Paso a paso», con cinco pasos (suministro, cargos, horas punta, lecturas y cálculo) sobre los mismos GET/PUT/POST de esta sección. Cada paso confirma su propia escritura, la publicación de la tarifa y el cálculo son botones explícitos y una recarga continúa en el primer paso pendiente. Los editores completos descritos a continuación permanecen en «Edición avanzada».
+
 **Suministro**: al abrir el editor, GET `/costs/supply` obtiene configuración/ETag; 404 habilita alta con `If-None-Match: *`. Una edición usa `If-Match` del ETag leído; 412 conserva entradas, informa del conflicto y exige revisar el estado actual antes de otra confirmación. GET/PUT recuperan la revisión vigente tras recarga.
 
 **Perfil**: el editor muestra el calendario completo de la revisión y sus segmentos. Crear una revisión copia el calendario elegido para que puedan cerrarse vigencias abiertas o corregirse segmentos anteriores sin modificar la revisión original. Distinguir borrador guardado y revisión publicada seleccionada; enviar `expected_previous_version_id` obtenido de GET perfiles. Un 409 exige revisar la última revisión antes de confirmar otra publicación.

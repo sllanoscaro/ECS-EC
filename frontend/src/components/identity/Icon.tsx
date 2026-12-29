@@ -15,6 +15,7 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
     sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5',
     moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',
     monitor: 'M3 4h18v12H3zM8 20h8m-4-4v4',
+    check: 'm5 12 5 5 9-10',
     plus: 'M12 5v14M5 12h14',
     account: 'M20 21a8 8 0 0 0-16 0M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     logout: 'M9 3H3v18h6M9 12h13m-5-5 5 5-5 5',

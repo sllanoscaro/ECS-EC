@@ -14,14 +14,19 @@ import { ProfileEditor } from "./ProfileEditor";
 import { CostHistory } from "./CostHistory";
 import { cycleBoundary, cycleDate } from './presentation';
 import { CostsConsultation } from './CostsConsultation';
+import { CostSetup } from "./CostSetup";
 
 const sections = [
+  { id: "asistente", label: "Paso a paso" },
+  { id: "ciclos", label: "Ciclos y boletas" },
+  { id: "historial-costos", label: "Historial" },
+];
+/** Complete editors behind the guide, for corrections and conditions its simple forms do not cover. */
+const advanced = [
   { id: "suministro", label: "Suministro" },
   { id: "perfil-tarifario", label: "Perfil BT4.3" },
   { id: "periodos-demanda", label: "Períodos de demanda" },
-  { id: "ciclos", label: "Ciclos y boletas" },
-  { id: "historial-costos", label: "Historial" },
-] as const;
+];
 
 /** Never mount private IO before current functional permissions are known; unmount on session invalidation. */
 export function CostsView({ administrative = false }: { administrative?: boolean }) {
@@ -36,14 +41,17 @@ function CostsContent({ administrative }: { administrative: boolean }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  const [section, setSection] = useState<string>("suministro");
+  // The complete editors stay mounted, so they reload after the guide saves the same documents.
+  const [profileVersion, setProfileVersion] = useState(0);
+  const [periodVersion, setPeriodVersion] = useState(0);
+  const [section, setSection] = useState("asistente");
   useEffect(() => {
     if (!administrative) return;
     /** Restore section links and browser history, including direct links to a calculation. */
     function readSection() {
       const location = new URL(window.location.href);
-      const target = sections.find(item => item.id === location.hash.slice(1));
-      setSection(target?.id ?? (location.searchParams.has("calculation") ? "ciclos" : "suministro"));
+      const target = [...sections, ...advanced].find(item => item.id === location.hash.slice(1));
+      setSection(target?.id ?? (location.searchParams.has("calculation") ? "ciclos" : "asistente"));
     }
     readSection();
     window.addEventListener("hashchange", readSection);
@@ -74,23 +82,34 @@ function CostsContent({ administrative }: { administrative: boolean }) {
     /** Refresh list metadata after a confirmed mutation; subsequent queries only read the persisted revision. */
     choose(value); setAttempt(current => current + 1);
   }
+  function calculated(value: CalculationDetail) {
+    /** Keep the guide open on its result while the cycle list catches up; a failed refresh keeps the previous list. */
+    choose(value);
+    void costsApi.cycles().then(setPage).catch(() => undefined);
+  }
   if (!administrative) return <CostsConsultation page={page} selected={selected} busy={busy} error={error} refresh={() => setAttempt(value => value + 1)} choose={choose} />;
   if (busy) return <p className="panel loading-state admin-loading" role="status">Consultando costos…</p>;
   if (error) return <div className="notice notice--error" role="alert">{error}<button onClick={() => { setAttempt(value => value + 1); }}>Reintentar</button></div>;
-  const navigation = sections.filter(item => supply || (item.id !== "perfil-tarifario" && item.id !== "periodos-demanda"));
-  const active = navigation.some(item => item.id === section) ? section : "suministro";
+  const editing = advanced.some(item => item.id === section);
+  const active = !supply && editing ? "suministro" : section;
   return <>
-    <div className="admin-toolbar admin-cost-toolbar">
-      <nav aria-label="Secciones de configuración de costos">{navigation.map(item =>
+    {/* Before the first supply there is nothing to browse: the guide is the whole page. */}
+    {(supply || active !== "asistente") && <div className="admin-toolbar admin-cost-toolbar">
+      <nav aria-label="Secciones de configuración de costos">{sections.map(item =>
         <a key={item.id} id={`nav-${item.id}`} href={`#${item.id}`} aria-current={active === item.id ? "location" : undefined}>{item.label}</a>
-      )}</nav>
+      )}<a id="nav-avanzada" href="#suministro" aria-current={editing ? "location" : undefined}>Edición avanzada</a></nav>
       <button id="refresh-admin-costs" onClick={() => { setAttempt(value => value + 1); }}><Icon name="refresh" size={17} />Actualizar costos</button>
-    </div>
+    </div>}
+    {active === "asistente" && <CostSetup supply={supply} onSupply={setSupply} onProfile={() => setProfileVersion(value => value + 1)}
+      onPeriods={() => setPeriodVersion(value => value + 1)} onCalculated={calculated} />}
+    {editing && supply && <div className="admin-cost-toolbar"><nav aria-label="Edición avanzada">{advanced.map(item =>
+      <a key={item.id} id={`nav-${item.id}`} href={`#${item.id}`} aria-current={active === item.id ? "location" : undefined}>{item.label}</a>
+    )}</nav></div>}
     <section id="suministro" hidden={active !== "suministro"} className="panel admin-cost-panel" aria-labelledby="supply-title">
       <SupplyEditor key={supply ? `${supply.id}:${supply.revision}` : "initial-supply"} current={supply} onSaved={setSupply} />
     </section>
-    {supply && <section id="perfil-tarifario" hidden={active !== "perfil-tarifario"} className="panel admin-cost-panel" aria-labelledby="profile-title"><ProfileEditor supply={supply} /></section>}
-    {supply && <section id="periodos-demanda" hidden={active !== "periodos-demanda"} className="panel admin-cost-panel" aria-labelledby="demand-periods-title"><DemandPeriodEditor key={supply.general_source_id} supply={supply} /></section>}
+    {supply && <section id="perfil-tarifario" hidden={active !== "perfil-tarifario"} className="panel admin-cost-panel" aria-labelledby="profile-title"><ProfileEditor key={profileVersion} supply={supply} /></section>}
+    {supply && <section id="periodos-demanda" hidden={active !== "periodos-demanda"} className="panel admin-cost-panel" aria-labelledby="demand-periods-title"><DemandPeriodEditor key={`${supply.general_source_id}:${periodVersion}`} supply={supply} /></section>}
     <section id="ciclos" hidden={active !== "ciclos"} className="panel admin-cost-panel" aria-labelledby="cycles-title">
       <div className="admin-toolbar"><h2 id="cycles-title">Ciclos de cálculo</h2>
         {page && <p className="admin-meta">Corte <time dateTime={page.cutoff_at}>{cycleDate(page.cutoff_at, "UTC", true)} UTC</time></p>}

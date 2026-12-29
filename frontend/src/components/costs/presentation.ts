@@ -31,3 +31,19 @@ export function cycleDate(value: string, timezone: string, includeTime = false):
 export function cycleBoundary(value:string, other:string, timezone:string):string {
   return cycleDate(value,timezone,cycleDate(value,timezone)===cycleDate(other,timezone));
 }
+
+/** Name a calendar month (1 to 12), capitalized for lists. */
+export function monthName(month: number): string {
+  const name = new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', month: 'long' }).format(new Date(Date.UTC(2000, month - 1, 1)));
+  return name[0].toUpperCase() + name.slice(1);
+}
+
+/** Read a YYYY-MM reference as month and year. */
+export function monthText(month: string): string {
+  return `${monthName(Number(month.slice(5)))} de ${month.slice(0, 4)}`;
+}
+
+/** Read a civil date without moving it to another timezone. */
+export function dateText(date: string): string {
+  return new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T00:00:00Z`));
+}
