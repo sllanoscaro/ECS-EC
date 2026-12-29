@@ -38,6 +38,9 @@ los intervalos completos desde 00:00 hasta 18:15. A las 18:30 publica solo 18:15
 luego 18:30–18:45, etc. El instante de arranque no desplaza las publicaciones. No hay
 lecturas futuras. Antes de 00:15 se espera al primer intervalo completo. Los horarios
 se calculan con instantes UTC y la zona IANA del edificio, incluidos cambios de día/offset.
+A medianoche publica 23:45–00:00 del día que termina. Si el equipo estuvo suspendido, completa
+primero los días anteriores, uno por cuarto de hora porque la recepción admite una entrega en
+cada uno, y después las lecturas de hoy.
 
 La generación conserva su referencia diaria determinista: el envío incremental filtra
 las muestras ya emitidas sin cambiar sus energías. Al reiniciar se reenvía el prefijo

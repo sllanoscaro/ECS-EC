@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import signal
 from dataclasses import replace
-from datetime import datetime, UTC, timedelta
+from datetime import datetime, time, UTC, timedelta
 from decimal import Decimal
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -83,6 +83,29 @@ def publication_start(data, last_end, configuration):
     return lower
 
 
+def unfinished_day(now, timezone, last_end, configuration=None):
+    """Complete the day of the last publication once it is over; its last quarter closes exactly at midnight."""
+    zone = ZoneInfo(timezone)
+    day, today = last_end.astimezone(zone).date(), now.astimezone(zone).date()
+    if day >= today:
+        return None
+    # The UTC round trip resolves a midnight skipped by a daylight saving change.
+    start, end = (datetime.combine(d, time(), zone).astimezone(UTC) for d in (day, day + timedelta(days=1)))
+    return day_scenario(start, end, now, timezone, configuration)
+
+
+def pending(now, timezone, last_end, configuration):
+    """Return the oldest unpublished day and its first interval, or None when everything is delivered."""
+    while True:
+        data = last_end and unfinished_day(now, timezone, last_end, configuration) or scenario(now, timezone, configuration)
+        if not data or (last_end and data.end <= last_end):
+            return None
+        emit_from = publication_start(data, last_end, configuration)
+        if emit_from < data.end:
+            return data, emit_from
+        last_end = data.end
+
+
 async def serve():
     """Catch up at startup, then publish newly completed intervals on calendar boundaries."""
     import asyncio
@@ -96,6 +119,8 @@ async def serve():
         loop.add_signal_handler(code, stop.set)
     settings = TransportSettings.model_validate_json(Path('/demo/client/transport.json').read_text())
     last_end = None
+    # The receiver admits one delivery per quarter hour, so a second one would be lost.
+    admissible = None
     announced = None
     while not stop.is_set():
         now = datetime.now(UTC)
@@ -104,19 +129,20 @@ async def serve():
             await asyncio.sleep(1)
             continue
         config = json.loads(config_path.read_text())
-        data = scenario(now, config['timezone'], config)
-        if data and (last_end is None or data.end > last_end):
-            emit_from = publication_start(data, last_end, config)
-            if emit_from < data.end:
-                root = Path('/demo/runs')/str(uuid4())
-                generate_run(data, root, emit_from=emit_from, samples=demo_samples)
-                try:
-                    result = await publish_run(root, settings, stop=stop)
-                    print(json.dumps(dict(result, generated_from=emit_from.isoformat(), generated_until=data.end.isoformat())), flush=True)
-                    if result['status'] == 'transferred':
-                        last_end = data.end
-                except TransferError as error:
-                    print(f'Publicación demo: {error.code}', flush=True)
+        delivery = pending(now, config['timezone'], last_end, config) if admissible is None or now >= admissible else None
+        if delivery:
+            data, emit_from = delivery
+            root = Path('/demo/runs')/str(uuid4())
+            generate_run(data, root, emit_from=emit_from, samples=demo_samples)
+            try:
+                result = await publish_run(root, settings, stop=stop)
+                print(json.dumps(dict(result, generated_from=emit_from.isoformat(), generated_until=data.end.isoformat())), flush=True)
+                if result['status'] == 'transferred':
+                    last_end = data.end
+                    # The receiver may confirm a few seconds later, already in the next quarter.
+                    admissible = next_boundary(datetime.now(UTC) + timedelta(seconds=30))
+            except TransferError as error:
+                print(f'Publicación demo: {error.code}', flush=True)
         delay = max(0.05, (next_boundary(datetime.now(UTC)) - datetime.now(UTC)).total_seconds())
         boundary = next_boundary(datetime.now(UTC)).astimezone(ZoneInfo(config['timezone'])).isoformat()
         if boundary != announced:
