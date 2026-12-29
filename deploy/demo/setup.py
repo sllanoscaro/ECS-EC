@@ -39,7 +39,7 @@ async def main():
                 await bootstrap(uow, building=BuildingContext(id=building_id,
                     name='Edificio de demostración sintético', timezone=settings.building_timezone,
                     created_at=clock.now()), configuration=ConfigurationInput(expected_revision=0,
-                    effective_from=history_period(clock.now(), settings.building_timezone).general_start,
+                    effective_from=history_period(clock.now(), settings.building_timezone).start,
                     timezone=settings.building_timezone, categories=[dict(category_id=c['category_id'], has_meter=True,
                         source_id=c['source_id'], source_label=f"Demo {c['category_id']}") for c in descriptors]),
                     clock=clock, actor_ref='process:consumption_bootstrap')

@@ -45,7 +45,7 @@ async def reset(backup):
             await uow.session.execute(text('TRUNCATE consumption_building CASCADE'))
             uow.session.expunge_all()
             await bootstrap(uow, building=context, configuration=ConfigurationInput(expected_revision=0,
-                effective_from=history_period(clock.now(), context.timezone).general_start, timezone=context.timezone, categories=entries),
+                effective_from=history_period(clock.now(), context.timezone).start, timezone=context.timezone, categories=entries),
                 clock=clock, actor_ref='process:consumption_bootstrap')
             for descriptor in channels():
                 source_id = UUID(descriptor['source_id'])

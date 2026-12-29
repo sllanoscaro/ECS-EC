@@ -128,6 +128,13 @@ class MeasurementStore:
                 original_unit=original.original_unit if original else None,
                 first_incorporated_at=row.first_incorporated_at, retain_until=row.retain_until,
                 provenance_snapshot=row.provenance_snapshot))
+        projected, crossing_diagnostics = await self.read_diagnostics(building_id, category_id, start, end, cutoff_at, unit_of_work)
+        return DetailRead(rows=tuple(details), crossing_record_ids=tuple(crossings), withdrawn_record_ids=tuple(withdrawn), diagnostics=projected, crossing_diagnostic_ids=crossing_diagnostics)
+
+    async def read_diagnostics(self, building_id, category_id, start, end, cutoff_at, unit_of_work):
+        """Return contained calculation diagnostics and crossing identifiers without loading the readings."""
+        from ecs_ec.consumption.models import Period
+        period = Period(start=start, end=end)
         diagnostics = (await unit_of_work.session.scalars(select(TotalCalculationState).where(
             TotalCalculationState.building_id == building_id, TotalCalculationState.start < period.end,
             TotalCalculationState.end > period.start, TotalCalculationState.updated_at <= cutoff_at,
@@ -138,7 +145,7 @@ class MeasurementStore:
             contributions=tuple(d.contribution_refs), missing_categories=tuple(d.missing_categories),
             next_admissible_at=d.next_admissible_at) for d in diagnostics if d.start >= period.start and d.end <= period.end)
         crossing_diagnostics = tuple(d.id for d in diagnostics if d.start < period.start or d.end > period.end)
-        return DetailRead(rows=tuple(details), crossing_record_ids=tuple(crossings), withdrawn_record_ids=tuple(withdrawn), diagnostics=projected, crossing_diagnostic_ids=crossing_diagnostics)
+        return projected, crossing_diagnostics
 
     async def read_extent(self, building_id, cutoff_at, unit_of_work):
         """Return global retained payload extent; permanent withdrawn history does not fabricate detail."""

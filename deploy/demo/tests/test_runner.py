@@ -1,5 +1,5 @@
 """Demo scenarios must append stable past-only intervals, including local midnight."""
-from datetime import datetime, UTC
+from datetime import datetime, UTC, timedelta
 from decimal import Decimal
 import sys
 from pathlib import Path
@@ -142,3 +142,89 @@ def test_source_switch_skips_crossing_intervals_without_backdating_history():
     config['effective_from']='2026-11-04T02:30:00+00:00'
     assert publication_start(data,None,config)==datetime(2026,11,4,2,30,tzinfo=UTC)
     assert publication_start(data,datetime(2026,11,4,2,45,tzinfo=UTC),config)==data.end
+
+
+def run_serve(monkeypatch, tmp_path, start, finish, asleep=()):
+    """Drive the real loop with a controlled clock; return each delivery time and its generated interval starts."""
+    import asyncio
+    import json
+    import runner
+    from pas600_simulator import transport
+    clock, deliveries = [start], []
+
+    class Clock(datetime):
+        """Replace only the current time."""
+        @classmethod
+        def now(cls, tz=None):
+            return clock[0].astimezone(tz)
+
+    async def wait(awaitable, delay):
+        """Advance the clock instead of waiting; a suspended computer resumes at the end of its pause."""
+        awaitable.close()
+        clock[0] += timedelta(seconds=delay)
+        for first, last in asleep:
+            if first <= clock[0] < last:
+                clock[0] = last
+        if clock[0] >= finish:
+            raise KeyboardInterrupt
+        raise TimeoutError
+
+    async def publish(root, settings, stop=None):
+        """Keep the delivered intervals instead of opening an SFTP connection."""
+        emitted = json.loads((root/'control/manifest.json').read_text())['emit_from']
+        end = json.loads((root/'control/scenario.safe.json').read_text())['end']
+        deliveries.append((clock[0], datetime.fromisoformat(emitted), datetime.fromisoformat(end)))
+        return {'status': 'transferred'}
+
+    (tmp_path/'client').mkdir()
+    (tmp_path/'client'/'transport.json').write_text('{}')
+    (tmp_path/'configuration.json').write_text(json.dumps(dict(timezone='America/Santiago',
+        categories=[dict(c, has_meter=True) for c in runner.channels()])))
+    monkeypatch.setenv('ENVIRONMENT', 'local')
+    monkeypatch.setattr(runner, 'datetime', Clock)
+    monkeypatch.setattr(runner, 'Path', lambda value: tmp_path/value.removeprefix('/demo/'))
+    monkeypatch.setattr(transport.TransportSettings, 'model_validate_json', lambda text: None)
+    monkeypatch.setattr(transport, 'publish_run', publish)
+    monkeypatch.setattr(asyncio, 'wait_for', wait)
+    try:
+        asyncio.run(runner.serve())
+    except KeyboardInterrupt:
+        pass
+    return deliveries
+
+
+def assert_continuous(deliveries, first, last):
+    """Require every quarter exactly once and at most one delivery per admission quarter."""
+    assert deliveries[0][1] == first and deliveries[-1][2] == last
+    assert all(previous[2] == following[1] for previous, following in zip(deliveries, deliveries[1:]))
+    quarters = [at.replace(minute=at.minute//15*15, second=0, microsecond=0) for at, _, _ in deliveries]
+    assert len(set(quarters)) == len(quarters)
+
+
+def test_last_quarter_of_the_day_is_published_at_midnight(monkeypatch, tmp_path):
+    """Santiago midnight is 03:00Z: 23:45-00:00 is delivered then and the new day continues at 00:15."""
+    deliveries = run_serve(monkeypatch, tmp_path, datetime(2026, 11, 4, 2, 20, tzinfo=UTC), datetime(2026, 11, 4, 3, 31, tzinfo=UTC))
+    assert_continuous(deliveries, datetime(2026, 11, 3, 3, tzinfo=UTC), datetime(2026, 11, 4, 3, 30, tzinfo=UTC))
+    assert (datetime(2026, 11, 4, 2, 45, tzinfo=UTC), datetime(2026, 11, 4, 3, tzinfo=UTC)) in [d[1:] for d in deliveries]
+
+
+def test_suspended_computer_completes_previous_days_one_quarter_at_a_time(monkeypatch, tmp_path):
+    """Two nights asleep leave no gap; each earlier day uses its own admission before today's readings."""
+    pause = datetime(2026, 11, 4, 1, 5, tzinfo=UTC), datetime(2026, 11, 5, 11, 2, tzinfo=UTC)
+    deliveries = run_serve(monkeypatch, tmp_path, datetime(2026, 11, 4, 0, 50, tzinfo=UTC), datetime(2026, 11, 5, 11, 46, tzinfo=UTC), [pause])
+    assert_continuous(deliveries, datetime(2026, 11, 3, 3, tzinfo=UTC), datetime(2026, 11, 5, 11, 45, tzinfo=UTC))
+
+
+def test_change_of_offset_at_midnight_leaves_no_gap(monkeypatch, tmp_path):
+    """Santiago skips00:00 on2026-09-06, so the previous day ends at04:00Z."""
+    deliveries = run_serve(monkeypatch, tmp_path, datetime(2026, 9, 6, 3, 50, tzinfo=UTC), datetime(2026, 9, 6, 4, 31, tzinfo=UTC))
+    assert_continuous(deliveries, datetime(2026, 9, 5, 4, tzinfo=UTC), datetime(2026, 9, 6, 4, 30, tzinfo=UTC))
+
+
+def test_previous_day_before_the_source_change_is_skipped():
+    """A configuration that starts today must not hold back today's readings."""
+    from runner import pending
+    now = datetime(2026, 11, 4, 4, 0, tzinfo=UTC)
+    data, emit_from = pending(now, 'America/Santiago', datetime(2026, 11, 4, 2, 45, tzinfo=UTC), {'effective_from': '2026-11-04T03:20:00+00:00',
+        'categories': [dict(c, has_meter=True) for c in channels()]})
+    assert (emit_from, data.end) == (datetime(2026, 11, 4, 3, 30, tzinfo=UTC), now)

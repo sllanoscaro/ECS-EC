@@ -121,3 +121,18 @@ async def test_aggregate_can_exceed_individual_maximum_exactly(history_environme
     block = (await facade(database, clock).query_aggregates(selection(), None)).blocks[0]
     assert block.energy_kwh == '1000000000000000000000000000000'
     assert block.coverage_state == 'complete' and block.contribution_count == 2
+
+
+async def test_earlier_readings_are_not_reported_as_missing_history(history_environment, database, clock):
+    """Only empty stretches before the installation was created precede the record."""
+    from sqlalchemy import text
+    from ecs_ec.core.unit_of_work import UnitOfWork
+    async with UnitOfWork(database.sessions) as uow:
+        await uow.session.execute(text("UPDATE consumption_building SET created_at='2026-01-02T00:00:00Z'"))
+        await uow.commit()
+    await publish(history_environment, [record(start='2026-01-01T00:00:00Z', end='2026-01-01T01:00:00Z', value='1')])
+    async def codes(end):
+        """Return the period warnings of the first hours of the year."""
+        return {w.code for w in (await facade(database, clock).query_aggregates(selection(end=end), None)).warnings}
+    assert 'before_operation' not in await codes('2026-01-01T01:00:00Z')
+    assert 'before_operation' in await codes('2026-01-01T02:00:00Z')

@@ -34,18 +34,8 @@ export function wallCandidates(wall: string, timezone: string): string[] {
     return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}` === normalized.slice(0, 19) ? [value] : [];
   }).sort((a, b) => instantMicros(a) < instantMicros(b) ? -1 : 1);
 }
-/** Open on the last local day with readings and the seven before it; longer history needs an explicit period. */
-export function recentPeriod(period: Period, days = 7): Period {
-  const date = new Date(`${period.end.slice(0, 10)}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - days);
-  const day = date.toISOString().slice(0, 10);
-  // A daylight saving change may skip local midnight; that day then starts at 01:00.
-  const start = wallCandidates(`${day}T00:00`, period.timezone)[0] ?? wallCandidates(`${day}T01:00`, period.timezone)[0];
-  return start && instantMicros(start) > instantMicros(period.start) ? { ...period, start } : period;
-}
-
 /** Resolve the first real minute of a civil day, including a skipped or repeated midnight. */
-function dayStart(date: string, timezone: string): string | undefined {
+export function dayStart(date: string, timezone: string): string | undefined {
   const midnight = wallCandidates(date + 'T00:00', timezone)[0];
   if (midnight) return midnight;
   let low = 1, high = 24 * 60;

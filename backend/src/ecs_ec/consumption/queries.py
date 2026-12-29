@@ -192,23 +192,25 @@ class Consumption:
             warnings.append(HistoryWarning(code='filter_excludes_block', detail='Se excluyeron bloques no contenidos completamente en el filtro.'))
         if not revisions or selection.start < revisions[0].effective_from:
             warnings.append(HistoryWarning(code='unconfigured_period', detail='Parte del período es anterior a la configuración disponible.'))
-        if selection.start < building.created_at:
+        # Readings accepted later may describe earlier dates; only stretches without any evidence precede the record.
+        if selection.start < building.created_at and (not projected
+                or any(b.start < building.created_at and not b.contribution_count for b in projected)):
             warnings.append(HistoryWarning(code='before_operation', detail='El período incluye historia anterior al inicio del registro; no se inventan mediciones.'))
-        detail = await self.store.read_detail(self.building_id, selection.category_id, selection.start, selection.end, cutoff, unit_of_work)
+        diagnostics, _ = await self.store.read_diagnostics(self.building_id, selection.category_id, selection.start, selection.end, cutoff, unit_of_work)
         modes = {s.source_mode for s in segments}
         mode = next(iter(modes)) if len(modes) == 1 else 'mixed' if modes else 'unavailable'
         if selection.category_id == 'CAT-01' and mode == 'unavailable':
             warnings.append(HistoryWarning(code='no_calculation_basis', detail='No hay categorías presentes para calcular el total.'))
         has_data = any(b.contribution_count for b in projected)
         no_meter = selection.category_id != 'CAT-01' and (not modes or modes == {'unavailable'})
-        incomplete = bool(detail.diagnostics) or any(b.coverage_state != 'complete' for b in projected)
-        state = 'no_meter' if no_meter else 'incomplete' if detail.diagnostics or has_data and incomplete else 'available' if has_data else 'no_data'
+        incomplete = bool(diagnostics) or any(b.coverage_state != 'complete' for b in projected)
+        state = 'no_meter' if no_meter else 'incomplete' if diagnostics or has_data and incomplete else 'available' if has_data else 'no_data'
         reason = 'no_complete_blocks' if not projected else 'no_calculation_basis' if selection.category_id == 'CAT-01' and mode == 'unavailable' else 'no_history' if not has_data else None
         return AggregateQueryResult(request_ref=uuid4(), building_id=self.building_id, category_id=selection.category_id,
             period=ZonedPeriod(start=selection.start, end=selection.end, timezone=selection.timezone),
             granularity=selection.granularity, cutoff_at=cutoff, state=state, source_mode=mode,
             configuration_segments=segments, blocks=tuple(projected), excluded_blocks=tuple(excluded),
-            diagnostics=detail.diagnostics, warnings=tuple(warnings), reason_code=reason)
+            diagnostics=diagnostics, warnings=tuple(warnings), reason_code=reason)
 
     async def latest_admissible_window(self, *, building_id, category_id, resolution, timezone,
             activation_at, cursor, cutoff_at, unit_of_work):

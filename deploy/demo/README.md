@@ -13,27 +13,23 @@ administrativa e historial se conservan. Una instalación ajena se rechaza.
 ## Registros previos al arranque
 
 En cada arranque, antes de la aplicación y del simulador, `demo-setup` completa con datos
-sintéticos los intervalos que faltan hasta la medianoche local de hoy:
-
-- los últimos siete días de las siete categorías;
-- el período que usa Costos. La potencia suministrada de BT4.3 requiere los doce meses
-  completos que terminan en el mes facturado, y el reparto requiere las seis categorías
-  durante ese mes. Se factura el último mes cerrado.
-
-Para que el historial sea continuo también se incluye el mes en curso. CAT-01 comienza
-el primer día de la ventana de doce meses y CAT-02 a CAT-07, el primer día del último mes
-cerrado (o siete días antes, si fuera anterior). El día de hoy pertenece siempre al simulador.
+sintéticos los intervalos que faltan en las siete categorías: los doce meses completos
+anteriores al mes en curso y los días transcurridos de este, hasta la medianoche local de hoy.
+Es siempre un año o más, y cubre lo que usa Costos: la potencia suministrada de BT4.3 requiere
+los doce meses completos que terminan en el mes facturado (el último cerrado) y el reparto
+requiere las seis categorías durante ese mes. El día de hoy pertenece siempre al simulador.
 
 La carga nunca reemplaza una lectura existente: un arranque posterior solo rellena huecos,
 por ejemplo los días en que el equipo estuvo apagado. Las energías siguen el mismo patrón
 determinista del simulador, sin eventos ni notificaciones retroactivas, y cada registro se
 identifica con `synthetic:ecs-ec-local-demo-history-v1`. El primer arranque inserta unas
-71.000 lecturas y tarda cerca de un minuto. El resultado aparece en
+264.000 lecturas, tarda unos tres minutos y deja la base cerca de 800 MB; se guarda por meses,
+de modo que una carga interrumpida continúa en el arranque siguiente. El resultado aparece en
 `docker compose logs demo-setup` como `history_ready`. La implementación está en
 [history.py](history.py).
 
-Consumo abre el último día con lecturas y los siete anteriores; el resto se consulta
-eligiendo el período.
+Consumo abre la semana en curso. El resto se consulta eligiendo un día (cada 15 minutos, con
+horas opcionales), una semana (por hora), un mes (por día) o un año (por mes).
 
 ## Arranque y actualización
 
@@ -42,6 +38,9 @@ los intervalos completos desde 00:00 hasta 18:15. A las 18:30 publica solo 18:15
 luego 18:30–18:45, etc. El instante de arranque no desplaza las publicaciones. No hay
 lecturas futuras. Antes de 00:15 se espera al primer intervalo completo. Los horarios
 se calculan con instantes UTC y la zona IANA del edificio, incluidos cambios de día/offset.
+A medianoche publica 23:45–00:00 del día que termina. Si el equipo estuvo suspendido, completa
+primero los días anteriores, uno por cuarto de hora porque la recepción admite una entrega en
+cada uno, y después las lecturas de hoy.
 
 La generación conserva su referencia diaria determinista: el envío incremental filtra
 las muestras ya emitidas sin cambiar sus energías. Al reiniciar se reenvía el prefijo

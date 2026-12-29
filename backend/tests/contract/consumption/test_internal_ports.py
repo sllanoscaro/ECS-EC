@@ -13,7 +13,7 @@ from ecs_ec.consumption.ports import MeasurementStore, Reception
 def test_explicit_ports():
     """Require all coordinated reads and reception without importing a provider."""
     assert all(callable(getattr(MeasurementStore, name)) for name in
-        ("read_detail", "read_extent", "read_update_state", "read_reconfiguration_bounds"))
+        ("read_detail", "read_diagnostics", "read_extent", "read_update_state", "read_reconfiguration_bounds"))
     assert callable(Reception.accept)
     assert callable(Reception.read_attempt)
 

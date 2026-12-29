@@ -141,8 +141,10 @@ test('real providers enforce both profiles, activity deadlines and private clean
     await page.goto('/consumption/');
     await expect(page.getByRole('combobox',{name:'Categoría',exact:true})).toBeVisible();
     await page.getByRole('combobox',{name:'Categoría',exact:true}).selectOption('CAT-01');
-    await page.getByLabel('Desde',{exact:true}).fill('2025-12-31T21:00');
-    await page.getByLabel('Hasta',{exact:true}).fill('2025-12-31T22:00');
+    await page.getByRole('radio',{name:'Día',exact:true}).check();
+    await page.getByLabel('Fecha',{exact:true}).fill('2025-12-31');
+    await page.getByRole('combobox',{name:'Hora de inicio',exact:true}).selectOption('21:00');
+    await page.getByRole('combobox',{name:'Hora de término',exact:true}).selectOption('22:00');
     await page.getByRole('button',{name:'Consultar',exact:true}).click();
     await expect(page.getByRole('cell',{name:/1[.,]?000(?:,0)? kWh/,exact:true})).toBeVisible();
     await page.goto('/costos/');
@@ -192,7 +194,7 @@ test('real providers enforce both profiles, activity deadlines and private clean
   writeFileSync(clock,String(offset+59*60+10));
   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow')));
   await expect(page.getByRole('link',{name:'iniciar sesión',exact:true})).toBeVisible();
-  await expect(page.getByLabel('Desde',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('radio',{name:'Semana',exact:true})).toHaveCount(0);
   expect((await page.request.get('/api/v1/consumption/catalog',{headers:{'X-Session-Activity':'interactive'}})).status()).toBe(401);
   await login();offset=Number(readFileSync(clock,'utf8'));
   const baseline=await (await page.request.get('/api/v1/auth/session')).json();

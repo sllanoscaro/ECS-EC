@@ -26,7 +26,7 @@ async def test_grouped_failure_recovers_without_modifying_evidence(client, accou
         """Fail at the mandatory storage read boundary, as a real lost DB connection would."""
         raise OperationalError('synthetic', {}, Exception('private database error'))
     with monkeypatch.context() as patch:
-        patch.setattr(service.store, 'read_detail', fail)
+        patch.setattr(service.store, 'read_diagnostics', fail)
         response = await client.get(PATH, params=PARAMS)
         assert response.status_code == 503 and response.headers['cache-control'] == 'no-store'
         assert 'private database error' not in response.text

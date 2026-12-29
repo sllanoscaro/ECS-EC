@@ -2,11 +2,12 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Decimal from 'decimal.js';
-import type { DetailRow, AggregateBlock, CategoryId, Period } from '../../lib/api/consumption';
+import type { DetailRow, AggregateBlock, CategoryId, Granularity, Period } from '../../lib/api/consumption';
 import { blockLabel } from './historyFormat';
 import { chartMaximum, energyLabel, instantLabel, instantMicros, intervalLabel, projectRatio } from './format';
 import { categoryColors, shortInstant } from '../../lib/visual';
 import { smoothLine, type ChartPoint } from './smoothLine';
+import { blockTicks, blockTitle } from './periods';
 import { dashboardDecimal, dashboardPointLabel } from './dashboardFormat';
 const AxisDecimal = Decimal.clone({ precision: 50 });
 /** Round a single reading's axis up to a multiple of 2.5 at its order of magnitude. */
@@ -17,7 +18,7 @@ function singleReadingMaximum(peak: string): string {
 }
 
 /** Render shared source values at actual container width; each datum has keyboard-accessible exact evidence. */
-export function EnergyChart({ rows: detailRows, blocks, points, timezone, categoryId = 'CAT-01', period, smooth = false, footerNote, presentation = 'detail' }: { presentation?: 'detail' | 'dashboard' | 'consumption'; footerNote?: ReactNode; smooth?: boolean; points?: readonly { start: string; end: string; energy_kwh: string | null }[]; blocks?: readonly AggregateBlock[]; rows: readonly DetailRow[]; timezone: string; categoryId?: CategoryId; period?: Period }) {
+export function EnergyChart({ rows: detailRows, blocks, points, timezone, categoryId = 'CAT-01', period, smooth = false, footerNote, granularity, presentation = 'detail' }: { granularity?: Granularity; presentation?: 'detail' | 'dashboard' | 'consumption'; footerNote?: ReactNode; smooth?: boolean; points?: readonly { start: string; end: string; energy_kwh: string | null }[]; blocks?: readonly AggregateBlock[]; rows: readonly DetailRow[]; timezone: string; categoryId?: CategoryId; period?: Period }) {
   const [hintState, setActive] = useState<{ categoryId: CategoryId; label: string; text: string; x: number; y: number } | null>(null);
   const compact = presentation !== 'detail';
   const active = hintState?.categoryId === categoryId ? hintState : null;
@@ -46,6 +47,9 @@ export function EnergyChart({ rows: detailRows, blocks, points, timezone, catego
   });
   const left = compact ? Math.max(width < 500 ? 52 : 64, Math.max(...ticks.map(label => label.length)) * 8 + 18) : width < 500 ? 52 : 64, right = width - 18, plot = right - left, top = 26, baseline = 226;
   const color = categoryColors[categoryId];
+  // Grouped values name their own days or months; the labels thin out until they fit.
+  const groups = blocks && granularity ? blockTicks(blocks, granularity, timezone) : [];
+  const spacing = Math.ceil(groups.length * Math.max(...groups.map(group => group.label.length * 8 + 12), 0) / plot) || 1;
   // Null readings and missing intervals split the curve; interpolation never bridges unavailable data.
   const segments: ChartPoint[][] = [];
   rows.forEach((row, index) => {
@@ -72,14 +76,15 @@ export function EnergyChart({ rows: detailRows, blocks, points, timezone, catego
         const zero = /^0(?:\.0+)?$/.test(row.energy_kwh ?? '');
         const kind = row.energy_kwh === null ? 'gap' : zero ? 'zero' : height < 1 ? 'subpixel-positive' : 'bar';
         const label = blocks ? blockLabel(blocks[index], timezone) : row.energy_kwh === null ? `${instantLabel(row.start, timezone)} a ${instantLabel(row.end, timezone)}: Sin datos` : intervalLabel(row.start, row.end, row.energy_kwh, timezone);
-        const hint = { categoryId, label, text: compact ? dashboardPointLabel(row.energy_kwh, row.end, timezone) : label, x: (x + end) / 2, y: baseline - height };
+        const hint = { categoryId, label, text: blocks && granularity ? `${row.energy_kwh === null ? 'Sin datos' : `${dashboardDecimal(row.energy_kwh)} kWh`} · ${granularity === 'hour' ? `${blockTitle(row, 'day', timezone)}, ` : ''}${blockTitle(row, granularity, timezone)}` : compact ? dashboardPointLabel(row.energy_kwh, row.end, timezone) : label, x: (x + end) / 2, y: baseline - height };
         return <g key={row.record_id} role="graphics-symbol" tabIndex={0} aria-label={label} aria-describedby={active?.label === label ? tooltip : undefined} data-kind={kind} data-x={x} data-x-end={end} onFocus={() => setActive(hint)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(hint)} onMouseLeave={() => setActive(null)}>
           {!compact && <title>{label}</title>}{smooth && kind !== 'gap' ? <circle cx={(x + end) / 2} cy={baseline - height} r="3" fill={zero ? 'var(--surface)' : color} stroke={color} strokeWidth="2" /> : kind === 'bar' ? <rect x={x + .5} y={baseline - height} width={Math.max(.5, end - x - 1)} height={height} fill={color} /> : kind === 'zero' ? <circle cx={(x + end) / 2} cy={baseline} r="4" fill="var(--surface)" stroke={color} strokeWidth="2" /> : kind === 'subpixel-positive' ? <polygon points={`${(x+end)/2},${baseline-7} ${(x+end)/2+4},${baseline-3} ${(x+end)/2},${baseline+1} ${(x+end)/2-4},${baseline-3}`} fill={color} /> : <line x1={x} x2={end} y1={baseline+7} y2={baseline+7} stroke="var(--muted)" strokeDasharray="2 3" />}
           {singleReading && row.energy_kwh !== null && <text x={(left + right) / 2} y={Math.max(16, baseline - height - 8)} textAnchor="middle" fill="currentColor">{dashboardDecimal(row.energy_kwh)} kWh</text>}
         </g>;
       })}
       </g>
-      {[0, 1, 2, 3, 4].filter(i => width >= 500 || i % 2 === 0).map(i => {
+      {groups.filter((_, i) => i % spacing === 0).map(group => <text key={String(group.at)} x={left + plot * projectRatio((group.at - lower).toString(), span)} y="253" textAnchor="middle" fill="var(--muted)">{group.label}</text>)}
+      {!groups.length && [0, 1, 2, 3, 4].filter(i => width >= 500 || i % 2 === 0).map(i => {
         const instant = new Date(Number(lower / 1000n) + Number((upper - lower) / 1000n) * i / 4).toISOString();
         return <text key={i} x={left + plot * i / 4} y="253" textAnchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'} fill="var(--muted)">{shortInstant(instant, timezone, upper - lower <= 86400000000n)}</text>;
       })}

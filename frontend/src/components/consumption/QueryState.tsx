@@ -14,6 +14,10 @@ export function QueryState({ loading, error, data, retry }: {
   const labels = { available: "Datos disponibles", no_meter: "Sin medidor", no_data: "Sin datos", incomplete: "Datos incompletos" };
   const timezone = data.period?.timezone ?? 'America/Santiago';
   const hasGaps = data.warnings.some(warning => warning.code === 'observed_gaps');
+  // A period that includes today is only unfinished when every elapsed block has all its readings.
+  const inProgress = 'blocks' in data && data.state === 'incomplete' && !data.diagnostics.length
+    && data.blocks.every(block => block.coverage_state === 'complete' || block.temporal_state !== 'finished');
+  if (inProgress && !data.warnings.length) return <section className="notice notice--quiet" aria-label="Estado del consumo"><p role="status">Período en curso: se completa a medida que llegan las lecturas.</p></section>;
   return <section className={data.state === 'available' && !data.warnings.length ? 'sr-only' : 'notice notice--warning'} aria-label="Estado del consumo"><Icon name="warning" /><p role="status">{hasGaps ? 'Datos incompletos' : labels[data.state]}</p>
     {data.warnings.map((warning, i) => <p key={i}>{warning.code === 'observed_gaps' ? 'Faltan lecturas en el período consultado.' : "message" in warning ? `${warning.message} (${warning.count})` : warning.detail}</p>)}
     {"blocks" in data && data.blocks.length === 0 && <p>Ningún bloque cabe completamente en el filtro. Se conserva el período seleccionado.</p>}
