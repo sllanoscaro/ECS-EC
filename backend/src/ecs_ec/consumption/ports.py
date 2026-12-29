@@ -50,6 +50,11 @@ class MeasurementStore(Protocol):
         """Return incorporated rows/diagnostics including boundary crossings; never recalculate totals."""
         ...
 
+    async def read_diagnostics(self, building_id: UUID, category_id: CategoryId, start: datetime, end: datetime,
+                               cutoff_at: datetime, unit_of_work: UnitOfWork):
+        """Return only the calculation diagnostics of a period, without loading its readings."""
+        ...
+
     async def read_extent(self, building_id: UUID, cutoff_at: datetime, unit_of_work: UnitOfWork):
         """Return global retained detail extent or explicit absence, never per-category inferred zero."""
         ...

@@ -25,3 +25,11 @@ it('uses dashes for missing energy and a zero count when no readings are availab
   expect(screen.getAllByText('—')).toHaveLength(4);
   expect(screen.getByText('Bloques con datos').nextElementSibling?.textContent).toBe('0');
 });
+it('compares only complete days, so today does not look like the lowest one, and still adds every reading', () => {
+  const day = (energy_kwh: string, coverage_state: 'complete' | 'incomplete') => ({ ...blocks[0], energy_kwh, coverage_state });
+  render(<PeriodMetrics data={{ granularity: 'day', blocks: [day('100', 'complete'), day('200', 'complete'), day('5', 'incomplete')] } as unknown as AggregateQueryResult} />);
+  expect(screen.getByText('Consumo mínimo').nextElementSibling?.textContent).toBe('100,0 kWh');
+  expect(screen.getByText('Media por día').nextElementSibling?.textContent).toBe('150,0 kWh');
+  expect(screen.getByText('Consumo acumulado').nextElementSibling?.textContent).toBe('305,0 kWh');
+  expect(screen.getByText('Días con datos').nextElementSibling?.textContent).toBe('3');
+});

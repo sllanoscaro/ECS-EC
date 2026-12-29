@@ -1,4 +1,4 @@
-"""Synthetic history that precedes startup: the last seven days plus the period used by Costs.
+"""Synthetic history that precedes startup: twelve complete months plus the month in progress.
 
 Values come from the same daily deterministic generator as the live simulator, so a day looks the
 same whether it was published over SFTP or prepared here. Today always belongs to the simulator.
@@ -22,52 +22,41 @@ from ecs_ec.consumption.reception import request_total_evaluation
 from ecs_ec.consumption.retention import retention_deadline
 from ecs_ec.consumption.store import lock_history
 from ecs_ec.core.unit_of_work import UnitOfWork
-from ecs_ec.costs.calendar import history_window, month_bounds, shift_month
+from ecs_ec.costs.calendar import history_window, shift_month
 
 REFERENCE = 'synthetic:ecs-ec-local-demo-history-v1'
 QUARTER = timedelta(minutes=15)
-RECENT_DAYS = 7
 
 
 @dataclass(frozen=True)
 class HistoryWindow:
-    """UTC bounds: general meter from general_start, every category from categories_start, both until today."""
+    """UTC bounds of the prepared history, the same for the seven categories."""
 
-    general_start: datetime
-    categories_start: datetime
-    cycle_start: datetime
-    cycle_end: datetime
+    start: datetime
     today: datetime
 
 
 def history_period(now, timezone):
-    """Resolve the seven previous days and the BT4.3 evidence for the last closed month.
+    """Resolve the twelve complete months before the current one, up to today's local midnight.
 
-    Supplied power needs twelve complete months ending in the billed one, only from the general
-    meter. The cost distribution also needs the six categories during the billed month. The month
-    in progress is included, so nothing is missing between that month and the last seven days.
+    That is always at least one year, and it is also the general meter evidence that BT4.3
+    supplied power needs to bill the last closed month.
     """
     today = containing_block(now, 'day', timezone).start
     local = today.astimezone(ZoneInfo(timezone))
     month = '{:04}-{:02}'.format(*shift_month(local.year, local.month, -1))
-    cycle_start, cycle_end = month_bounds(month, timezone)
-    recent = today
-    for _ in range(RECENT_DAYS):
-        recent = containing_block(recent - timedelta(microseconds=1), 'day', timezone).start
-    return HistoryWindow(general_start=min(history_window(month, timezone)[0], recent),
-        categories_start=min(cycle_start, recent), cycle_start=cycle_start, cycle_end=cycle_end, today=today)
+    return HistoryWindow(start=history_window(month, timezone)[0], today=today)
 
 
-def missing_samples(window, timezone, revisions, occupied):
+def missing_samples(start, end, timezone, revisions, occupied):
     """Yield only absent quarter hours whose configured source is that category's demo meter."""
     sources = {c['category_id']: UUID(c['source_id']) for c in channels()}
     configuration = dict(categories=[dict(c, has_meter=True) for c in channels()])
-    day = window.general_start
-    while day < window.today:
+    day = start
+    while day < end:
         block = containing_block(day, 'day', timezone)
-        wanted = set(sources) if block.start >= window.categories_start else {'CAT-01'}
         quarters = [block.start + QUARTER * i for i in range(int((block.end - block.start) / QUARTER))]
-        wanted = {c for c in wanted if any((c, q) not in occupied for q in quarters)}
+        wanted = {c for c in sources if any((c, q) not in occupied for q in quarters)}
         if wanted:
             scenario = day_scenario(block.start, block.end, block.end, timezone, configuration)
             scenario = scenario.model_copy(update={'categories': [c for c in scenario.categories if c.category_id in wanted]})
@@ -138,26 +127,39 @@ async def add_aggregates(uow, building_id, timezone, records, now, deadline):
             category_revision=r['category_revision'], provenance=r['provenance_snapshot']), now) for key, r in links))
 
 
-async def fill_history(database, clock, building_id, window):
-    """Add every absent synthetic interval before today in one transaction; repeat runs only fill new gaps.
+async def fill_history(database, clock, building_id, window, timezone):
+    """Add every absent synthetic interval before today, one month per transaction; repeat runs only fill new gaps.
 
-    Existing readings are never replaced. Admission state is left as if the last publication had been
-    at local midnight, so the simulator's first delivery of today is still accepted immediately.
+    An interrupted preparation keeps its finished months and continues on the next start.
+    """
+    added, start = 0, window.start
+    while start < window.today:
+        end = min(containing_block(start, 'month', timezone).end, window.today)
+        added += await fill_range(database, clock, building_id, start, end, window.today)
+        start = end
+    return added
+
+
+async def fill_range(database, clock, building_id, start, end, today):
+    """Complete one range atomically without replacing existing readings.
+
+    Admission state is left as if the last publication had been at local midnight, so the
+    simulator's first delivery of today is still accepted immediately.
     """
     async with UnitOfWork(database.sessions) as uow:
         building, states, global_state, revisions = await lock_history(uow, building_id)
         now, timezone = clock.now(), building.timezone
         occupied = set()
-        for category, start, end in (await uow.session.execute(select(IncorporatedRecord.category_id, IncorporatedRecord.start,
+        for category, first, last in (await uow.session.execute(select(IncorporatedRecord.category_id, IncorporatedRecord.start,
                 IncorporatedRecord.end).where(IncorporatedRecord.building_id == building_id,
-                IncorporatedRecord.end > window.general_start, IncorporatedRecord.start < window.today))).all():
-            slot = start.replace(minute=start.minute // 15 * 15, second=0, microsecond=0)
-            while slot < end:
+                IncorporatedRecord.end > start, IncorporatedRecord.start < end))).all():
+            slot = first.replace(minute=first.minute // 15 * 15, second=0, microsecond=0)
+            while slot < last:
                 occupied.add((category, slot))
                 slot += QUARTER
         deadline = retention_deadline(now, timezone)
         updates, records = {}, []
-        for sample, segment in missing_samples(window, timezone, revisions, occupied):
+        for sample, segment in missing_samples(start, end, timezone, revisions, occupied):
             category = sample.category_id
             if category not in updates:
                 updates[category] = CategoryUpdate(id=uuid4(), attempt_id=None, building_id=building_id, category_id=category,
@@ -179,8 +181,8 @@ async def fill_history(database, clock, building_id, window):
             state = states[category]
             latest = max(r['end'] for r in records if r['category_id'] == category)
             state.latest_interval_end = max(latest, state.latest_interval_end or latest)
-            if state.last_new_data_at is None or state.last_new_data_at < window.today:
-                state.last_new_data_at, state.next_admissible_at = window.today, window.today + QUARTER
+            if state.last_new_data_at is None or state.last_new_data_at < today:
+                state.last_new_data_at, state.next_admissible_at = today, today + QUARTER
                 state.calendar_admission = True
             state.revision += 1
             update.next_admissible_at = state.next_admissible_at
@@ -206,7 +208,7 @@ async def fill_history(database, clock, building_id, window):
 async def prepare_history(database, clock, building_id, timezone):
     """Fill the current window at each startup and report the range without exposing readings."""
     window = history_period(clock.now(), timezone)
-    added = await fill_history(database, clock, building_id, window)
-    print(json.dumps(dict(status='history_ready', added=added, general_from=window.general_start.isoformat(),
-        categories_from=window.categories_start.isoformat(), until=window.today.isoformat())), flush=True)
+    added = await fill_history(database, clock, building_id, window, timezone)
+    print(json.dumps(dict(status='history_ready', added=added, history_from=window.start.isoformat(),
+        until=window.today.isoformat())), flush=True)
     return window

@@ -44,3 +44,14 @@ it('preserves the exact minimum and a very large aggregate in focused evidence',
     expect(screen.getByRole('tooltip').textContent).toContain(`${block.energy_kwh} kWh`);
   }
 });
+
+it('lists hours under their day with short coverage and folded evidence in the consumption page', () => {
+  const { container } = render(<><EnergyChart presentation="consumption" granularity="hour" rows={[]} blocks={blocks} timezone="America/Santiago" />
+    <EnergyTable compact granularity="hour" rows={[]} blocks={blocks} categoryId="CAT-05" timezone="America/Santiago" /></>);
+  expect(container.querySelectorAll('.consumption-day-divider')).toHaveLength(1);
+  expect(screen.getByRole('cell', { name: '00:00–01:00' })).not.toBeNull();
+  expect(screen.getByRole('cell', { name: '<100 %' })).not.toBeNull();
+  expect(screen.getByRole('cell', { name: 'Sin datos · Aún no iniciado' })).not.toBeNull();
+  fireEvent.focus(screen.getAllByRole('graphics-symbol')[0]);
+  expect(screen.getByRole('tooltip').textContent).toContain('00:00–01:00');
+});

@@ -1,4 +1,4 @@
-"""Prepared demo history covers seven days plus the Costs period without delaying today's simulator."""
+"""Prepared demo history covers one year of every category without delaying today's simulator."""
 import importlib
 import json
 from datetime import UTC, datetime, timedelta
@@ -66,16 +66,14 @@ async def assert_aggregates(database):
         assert broken == []
 
 
-def test_period_covers_seven_days_and_the_twelve_months_of_the_last_closed_month(demo):
+def test_period_covers_twelve_complete_months_and_the_month_in_progress(demo):
     """Bounds are local calendar dates, including a period that starts under another offset."""
     window = demo['history'].history_period(datetime(2026, 12, 29, 13, 50, tzinfo=UTC), ZONE)
-    assert window.general_start == datetime(2025, 12, 1, 3, tzinfo=UTC)
-    assert window.categories_start == window.cycle_start == datetime(2026, 11, 1, 3, tzinfo=UTC)
-    assert window.cycle_end == datetime(2026, 12, 1, 3, tzinfo=UTC)
-    assert window.today == datetime(2026, 12, 29, 3, tzinfo=UTC)
+    assert (window.start, window.today) == (datetime(2025, 12, 1, 3, tzinfo=UTC), datetime(2026, 12, 29, 3, tzinfo=UTC))
     winter = demo['history'].history_period(datetime(2026, 7, 2, 15, tzinfo=UTC), ZONE)
-    assert winter.general_start == datetime(2025, 7, 1, 4, tzinfo=UTC)
-    assert winter.categories_start == datetime(2026, 6, 1, 4, tzinfo=UTC)
+    assert winter.start == datetime(2025, 7, 1, 4, tzinfo=UTC)
+    first = demo['history'].history_period(datetime(2027, 1, 1, 15, tzinfo=UTC), ZONE)
+    assert first.today - first.start == timedelta(days=365)
 
 
 async def test_history_gives_a_complete_month_cost_and_keeps_today_for_the_simulator(
@@ -84,10 +82,10 @@ async def test_history_gives_a_complete_month_cost_and_keeps_today_for_the_simul
     clock.advance(15 * 3600)  # 2026-01-01 12:00 in Santiago
     history, costs = demo['history'], demo['prepare_costs']
     window = history.history_period(clock.now(), ZONE)
-    await provision(database, clock, demo, window.general_start)
-    added = await history.fill_history(database, clock, BUILDING, window)
-    assert added == 365 * 96 + 6 * 31 * 96
-    assert await history.fill_history(database, clock, BUILDING, window) == 0
+    await provision(database, clock, demo, window.start)
+    added = await history.fill_history(database, clock, BUILDING, window, ZONE)
+    assert added == 7 * 365 * 96
+    assert await history.fill_history(database, clock, BUILDING, window, ZONE) == 0
     results = await publish_today(database, clock, demo)
     assert len(results) == 7 * 48 and {r.status for r in results} == {'accepted'}
     await assert_aggregates(database)
@@ -96,7 +94,7 @@ async def test_history_gives_a_complete_month_cost_and_keeps_today_for_the_simul
             LOGIN_BUCKET_KEY=identity_settings.login_bucket_key.get_secret_value(), PUBLIC_URL='http://localhost:8000', DEVELOPMENT_HTTP='true').items():
         monkeypatch.setenv('IDENTITY_' + name, value)
     monkeypatch.setattr(costs, 'MARKER', tmp_path/'marker.json')
-    costs.MARKER.write_text(json.dumps(dict(configuration_revision=1, effective_from=window.general_start.isoformat())))
+    costs.MARKER.write_text(json.dumps(dict(configuration_revision=1, effective_from=window.start.isoformat())))
     settings = Settings(_env_file=None, environment='local', demo_calendar=True, building_timezone=ZONE)
     preview = await costs.prepare_financial_demo(database, clock, settings, BUILDING)
     calculation = preview['cycle']['calculation']
@@ -109,7 +107,7 @@ async def test_history_gives_a_complete_month_cost_and_keeps_today_for_the_simul
 
     clock.advance(24 * 3600)
     later = history.history_period(clock.now(), ZONE)
-    assert await history.fill_history(database, clock, BUILDING, later) == 7 * 48
+    assert await history.fill_history(database, clock, BUILDING, later, ZONE) == 7 * 48
     assert {r.status for r in await publish_today(database, clock, demo)} == {'accepted'}
     await assert_aggregates(database)
 
@@ -120,7 +118,7 @@ async def test_calculated_total_is_evaluated_by_its_owner_without_replacing_read
     clock.advance(15 * 3600)
     full = demo['history'].history_period(clock.now(), ZONE)
     await provision(database, clock, demo, full.today - timedelta(days=1, hours=6), calculated=True)
-    assert await demo['history'].fill_history(database, clock, BUILDING, full) == 6 * (96 + 24)
+    assert await demo['history'].fill_history(database, clock, BUILDING, full, ZONE) == 6 * (96 + 24)
     await PendingTotals(database, clock, calendar=True).run_due(BUILDING)
     async with UnitOfWork(database.sessions) as uow:
         counts = dict((await uow.session.execute(select(IncorporatedRecord.kind, func.count()).group_by(IncorporatedRecord.kind))).all())

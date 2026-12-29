@@ -263,6 +263,18 @@ async function capture(path, viewport, role, scenario) {
       if (JSON.stringify(totalPaths) !== JSON.stringify(restoredPaths) || await reset.count()) throw new Error('Original total was not restored.');
     }
     if (path === '/consumption/' && ['populated', 'days', 'large'].includes(scenario)) {
+      // 'days' keeps the initial week by hour; the others review one day by quarter hour.
+      const grouped = scenario === 'days';
+      if (!await page.getByRole('radio', {name:'Semana', exact:true}).isChecked()) throw new Error('Initial period is not the week.');
+      if (!grouped) {
+        await page.getByRole('radio', {name:'Día', exact:true}).check();
+        await page.getByLabel('Fecha', {exact:true}).fill('2026-01-01');
+        await page.getByRole('button', {name:'Consultar', exact:true}).click();
+        await page.waitForLoadState('networkidle');
+        for (const label of ['Hora de inicio','Hora de término']) {
+          if (!/^\d{2}:\d{2}$/.test(await page.getByRole('combobox', {name:label, exact:true}).inputValue())) throw new Error('Hour filter format mismatch.');
+        }
+      }
       const filter = page.getByRole('combobox', {name:'Categoría', exact:true});
       const before = await page.locator('.chart-panel .section-description').textContent();
       let requests = 0;
@@ -278,12 +290,9 @@ async function capture(path, viewport, role, scenario) {
       await page.getByRole('button',{name:'Consultar',exact:true}).click();
       await page.waitForLoadState('networkidle');
       page.off('request', countRequest);
-      for (const label of ['Desde','Hasta']) {
-        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(await page.getByLabel(label,{exact:true}).inputValue())) throw new Error('Filter still shows seconds.');
-      }
       if (await page.locator('.values-panel .section-description').textContent().then(text => text.includes('Corte:'))) throw new Error('Cutoff text remains.');
       const metricLabels = await page.locator('.period-metrics dt').evaluateAll(items => items.map(item => item.firstChild.textContent));
-      if (JSON.stringify(metricLabels) !== JSON.stringify(['Consumo máximo','Consumo mínimo','Media por intervalo','Consumo acumulado','Intervalos con datos'])) throw new Error('Period metric order mismatch.');
+      if (JSON.stringify(metricLabels) !== JSON.stringify(['Consumo máximo','Consumo mínimo',`Media por ${grouped ? 'hora' : 'intervalo'}`,'Consumo acumulado',`${grouped ? 'Horas' : 'Intervalos'} con datos`])) throw new Error('Period metric order mismatch.');
       if (await page.locator('.period-metrics>p').count()) throw new Error('Metric explanatory text remains.');
       await page.getByRole('heading',{name:'Consumo energético',exact:true}).waitFor();
       await page.getByRole('heading',{name:'Consumo energético en el intervalo solicitado',exact:true}).waitFor();
@@ -293,20 +302,19 @@ async function capture(path, viewport, role, scenario) {
       const options = await page.getByLabel('Categoría', {exact:true}).locator('option').allTextContents();
       if (options.some(text => /Con medidor|Total calculado|Sin medidor|Sin base/.test(text))) throw new Error('Category suffix remains.');
       await page.locator('.chart-panel [role="graphics-symbol"]').first().focus();
-      if (!/^.+ kWh · \d{2}:\d{2}:\d{2}$/.test(await page.getByRole('tooltip').textContent())) throw new Error('Consumption tooltip format mismatch.');
+      if (!(grouped ? /^.+ kWh · .+, \d{2}:\d{2}–\d{2}:\d{2}$/ : /^.+ kWh · \d{2}:\d{2}:\d{2}$/).test(await page.getByRole('tooltip').textContent())) throw new Error('Consumption tooltip format mismatch.');
       if (await page.locator('p.chart-tooltip').count()) throw new Error('Tooltip still takes space below the plot.');
       const clipped = await page.locator('.chart-panel svg text[text-anchor="end"]').evaluateAll(labels => labels.some(label => label.getBBox().x < 0));
       if (clipped) throw new Error('Axis label clipped.');
       if (scenario === 'days' && await page.locator('.consumption-day-divider').count() !== 2) throw new Error('Local day separators missing.');
-      const times = await page.locator('.consumption-table tbody tr:not(.consumption-day-divider)').evaluateAll(rows => rows.flatMap(row => [row.children[0].textContent, row.children[1].textContent]));
-      if (!times.every(text => /^\d{2}:\d{2}$/.test(text))) throw new Error('Table time cells still include dates.');
+      const times = await page.locator('.consumption-table tbody tr:not(.consumption-day-divider)').evaluateAll((rows, columns) => rows.flatMap(row => [...row.children].slice(0, columns).map(cell => cell.textContent)), grouped ? 1 : 2);
+      if (!times.every(text => (grouped ? /^\d{2}:\d{2}–\d{2}:\d{2}$/ : /^\d{2}:\d{2}$/).test(text))) throw new Error('Table time cells still include dates.');
       await page.locator('.consumption-table summary').first().click();
       const originText = await page.locator('.row-evidence').first().innerText();
       if (/America\/|[+-]\d{2}:\d{2}|\d{4}-\d{2}-\d{2}T/.test(originText)) throw new Error('Origin dates still show raw timezone syntax.');
       await page.evaluate(() => scrollTo(0, 0));
     }
     if (role === 'admin' && path === '/administracion/costos/' && scenario !== 'error') await page.locator('#cost-guide-title').waitFor();
-    if (scenario === 'hour') await page.goto(`${baseURL}${path}?escala=hour`, {waitUntil:'networkidle'});
     if (scenario === 'no-meter') { await page.getByLabel('Categoría').selectOption('CAT-07'); await page.getByRole('button',{name:'Consultar',exact:true}).click(); }
     if (scenario === 'segment') { await page.locator('#nav-avanzada').click(); await page.locator('#nav-perfil-tarifario').click(); await page.getByRole('button', { name: 'Añadir segmento', exact: true }).click(); await page.getByRole('button', { name: 'Añadir cargo al segmento 1' }).click(); }
     if (scenario === 'evidence') await page.getByText('Revisar bases de reproducción', { exact: true }).click();
