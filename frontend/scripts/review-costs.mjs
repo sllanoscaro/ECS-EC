@@ -7,6 +7,7 @@ const output = resolve(process.argv[2] ?? 'test-results/costs-integrated');
 await mkdir(output, { recursive:true });
 const baseURL = process.env.UI_REVIEW_URL ?? 'http://127.0.0.1:3011';
 if (!['localhost','127.0.0.1'].includes(new URL(baseURL).hostname)) throw new Error('Local preview only.');
+const sessionExpiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 const period = {start:'2026-10-01T00:00:00-03:00',end:'2026-11-01T00:00:00-03:00',timezone:'America/Santiago'};
 const cutoff = '2026-11-02T12:00:00Z';
 const component = (code,kind,amount) => ({code,kind,presented_amount:amount,state:'available',tax_basis:kind === 'impuesto' ? 'impuesto_separado' : 'neto', basis_value:'10000', unit:'kWh',rule_id:'exact_intervals',unit_price:'100',applied_prices:[],limitation_codes:[],profile_version_refs:[],evidence_refs:[]});
@@ -18,11 +19,12 @@ const names = ['HVAC y agua caliente sanitaria','Iluminación exterior','Ilumina
 const percentages = [40,10,16,22,7,5];
 const distribution = {calculation_id:calculation.id,cutoff_at:cutoff,state:'available',reason_code:null,energy_amount:'1000000',other_amount:'428000',unassigned_amount:'0',unassigned_percent:'0',categories:names.map((name,i) => ({id:`CAT-0${i+2}`,name,state:'available',energy_kwh:String(percentages[i]*100),percent:String(percentages[i]),estimated_amount:String(percentages[i]*10000)}))};
 const pageOf = items => ({items,next_cursor:null,cutoff_at:cutoff});
-const browser = await chromium.launch({headless:true});
+const browser = await chromium.launch({headless:true,channel:process.env.UI_REVIEW_CHANNEL});
 const results = [];
 try {
   for (const width of [1440,390]) for (const scenario of ['complete','incomplete','empty','error','no-meter','distribution-error','pending','historical']) {
-    const context = await browser.newContext({viewport:{width,height:width === 1440 ? 1086 : 844},reducedMotion:'reduce'});
+    if (process.env.UI_REVIEW_FILTER && !new RegExp(process.env.UI_REVIEW_FILTER).test(`${scenario}-${width}`)) continue;
+    const context = await browser.newContext({viewport:{width,height:width === 1440 ? 1086 : 844},reducedMotion:'reduce',colorScheme:process.env.UI_REVIEW_THEME === 'dark' ? 'dark' : 'light'});
     const errors = [], requests = [];
     const current = scenario === 'incomplete' ? {...calculation,complete_total:null,net_total:null,tax_total:null,sufficiency:'parcial',reason_codes:['insufficient_demand_history']} : calculation;
     await context.route('**/api/v1/**', async route => {
@@ -30,7 +32,7 @@ try {
       requests.push({path,method:route.request().method()});
       const reply = (value,status=200) => route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)});
       if (route.request().method() !== 'GET') throw new Error('Consultation made a mutation.');
-      if (path === '/auth/session') return reply({account:{id:'preview-account',email:'operador@edificio.cl',role:'operador',status:'active'},session_state:'normal',must_change_password:false,absolute_expires_at:'2099-01-01T00:00:00Z',idle_expires_at:'2099-01-01T00:00:00Z',permissions:['consumption.read','costs.read']});
+      if (path === '/auth/session') return reply({account:{id:'preview-account',email:'operador@edificio.cl',role:'operador',status:'active'},session_state:'normal',must_change_password:false,absolute_expires_at:sessionExpiry,idle_expires_at:sessionExpiry,permissions:['consumption.read','costs.read']});
       if (scenario === 'error') return reply({code:'preview_error',detail:'Fallo de muestra'},503);
       if (path === '/costs/readiness') return reply({physical_general:false,supply_configured:false,profile_published:false});
       if (path.endsWith('/distribution')) {
@@ -47,6 +49,7 @@ try {
       throw new Error(`Unhandled endpoint ${path}`);
     });
     const page = await context.newPage();
+    page.setDefaultTimeout(10000);
     page.on('pageerror', error => errors.push(error.message));
     try {
       await page.goto(`${baseURL}/costos/`,{waitUntil:'networkidle'});
@@ -86,10 +89,10 @@ try {
       await page.evaluate(() => scrollTo(0,0));
       await page.screenshot({path:resolve(output,screenshot),fullPage:true});
       if (scenario === 'complete') {
-        await page.getByText('Historial de ciclos y revisiones',{exact:false}).click();
-        await page.getByRole('button',{name:'Consultar historial de costos',exact:true}).waitFor();
-        await page.getByRole('button',{name:'Consultar cálculo 3',exact:true}).click();
-        await page.getByText('Revisar bases de reproducción',{exact:true}).click();
+        await page.locator('#cost-history-toggle').click();
+        await page.locator('#cost-history-submit').waitFor();
+        await page.getByTestId(`history-calculation-${calculation.id}`).click();
+        await page.locator('#cost-demand-evidence').click();
         await page.waitForLoadState('networkidle');
         await page.locator('.table-scroll').evaluateAll(elements => elements.forEach(el => { el.scrollLeft = 0; }));
         await page.evaluate(() => scrollTo(0,0));
@@ -98,7 +101,7 @@ try {
       }
       results.push({scenario,width,screenshot,overflow,errors,requests});
       console.log(`${scenario}-${width}: ${errors.length} browser errors; overflow ${overflow}px`);
-    } catch(error) { results.push({scenario,width,errors:[...errors,error.message],requests}); console.error(`${scenario}-${width}: ${error.message}`); }
+    } catch(error) { results.push({scenario,width,errors:[...errors,error.message],requests}); console.error(`${scenario}-${width}: ${[...errors,error.message].join(' | ')}`); }
     finally { await context.close(); }
   }
 } finally { await browser.close(); await writeFile(resolve(output,'results.json'),JSON.stringify({data:'Synthetic browser fixtures only. Backend tested separately.',results},null,2)); }

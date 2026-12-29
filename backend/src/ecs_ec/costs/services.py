@@ -70,6 +70,36 @@ class Costs:
             progress('commit')
             return response, status
 
+    async def demand_periods(self, principal):
+        """Return recent reading-period revisions through the administrative read permission."""
+        from ecs_ec.costs.demand_periods import recorded_periods
+        from ecs_ec.costs.schemas import DemandPeriodDetail
+
+        self.authorize(principal, 'costs.configuration.read')
+        async with UnitOfWork(self.database.sessions) as uow:
+            await uow.session.execute(text('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY'))
+            supply = await uow.session.scalar(select(Supply).where(Supply.building_id == self.building_id))
+            if supply is None:
+                raise CostsProblem('supply_missing', 404)
+            periods = await recorded_periods(uow, supply.id, self.clock.now())
+            return [DemandPeriodDetail.model_validate(view(row)) for row in reversed(periods[-24:])]
+
+    async def save_demand_period(self, principal, command, key):
+        """Append verified reading-cycle evidence through current authorization and idempotency."""
+        from ecs_ec.costs.demand_periods import append_period
+        from ecs_ec.costs.schemas import DemandPeriodDetail
+
+        async def save(uow, actor_ref):
+            """Validate the supply under the common building lock before recording evidence."""
+            supply = await uow.session.get(Supply, command.supply_id)
+            if supply is None or supply.building_id != self.building_id:
+                raise CostsProblem('supply_not_found', 404)
+            row = await append_period(uow, supply, command, actor_ref, self.clock, self.timezone)
+            return DemandPeriodDetail.model_validate(view(row)).model_dump(mode='json'), 201
+
+        return await self._mutate(principal, 'costs.configuration.manage', 'demand_period.create', key,
+            command.model_dump(mode='json'), save)
+
     async def get_supply(self, principal):
         """Read administrative current supply only; a missing configuration is404, never implicitly created."""
         self.authorize(principal, 'costs.configuration.read')
@@ -137,7 +167,7 @@ class Costs:
         if previous and not request.reason:
             raise CostsProblem('recalculation_reason_required', 422)
         snapshot = InputSnapshot(id=uuid4(), cycle_id=cycle.id, profile_version_id=inputs.profile_id,
-            cutoff_at=inputs.cutoff_at, schema_version=1, engine_version=engine.ENGINE_VERSION,
+            cutoff_at=inputs.cutoff_at, schema_version=inputs.schema_version, engine_version=engine.ENGINE_VERSION,
             input_hash=digest(dict(engine_version=engine.ENGINE_VERSION, inputs=inputs.model_dump(mode='json'))),
             data=inputs.model_dump(mode='json'), monthly_maxima=result['monthly_maxima'], **retained)
         uow.session.add(snapshot)

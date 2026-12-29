@@ -2,4 +2,4 @@
 import { CostsView } from "../../../components/costs/CostsView";
 
 /** Present explicit administrative operations only after the current session guard approves access. */
-export default function CostsAdministrationPage() { return <main><h1>Administración de costos</h1><CostsView administrative /></main>; }
+export default function CostsAdministrationPage() { return <main><h1>Configuración de costos</h1><CostsView administrative /></main>; }

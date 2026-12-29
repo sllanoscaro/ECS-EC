@@ -82,6 +82,22 @@ async def closed_month(consumption, building_id, now, timezone, uow):
     return (start,end) if snapshot.reason_code is None else None
 
 
+async def register_reading_months(uow, supply, month_start, timezone, clock):
+    """Declare the eleven earlier months as reading periods; their maxima come from the stored general readings."""
+    from zoneinfo import ZoneInfo
+    from ecs_ec.costs.calendar import month_bounds, shift_month
+    from ecs_ec.costs.demand_periods import append_period, recorded_periods
+    from ecs_ec.costs.schemas import DemandPeriodInput
+    local=month_start.astimezone(ZoneInfo(timezone))
+    recorded={row.month for row in await recorded_periods(uow,supply.id,clock.now())}
+    for offset in range(-11,0):
+        month='{:04}-{:02}'.format(*shift_month(local.year,local.month,offset))
+        if month in recorded:continue
+        start,end=month_bounds(month,timezone)
+        await append_period(uow,supply,DemandPeriodInput(supply_id=supply.id,source_id=UUID(supply.data['general_source_id']),
+            month=month,start=start,end=end,document_reference=REFERENCE,supplied_kw=None,peak_kw=None),ACTOR,clock,timezone)
+
+
 async def prepare_financial_demo(database, clock, settings, building_id):
     """Trusted local process orchestrates the existing owners; never impersonates a human session."""
     from ecs_ec.consumption.models import instant
@@ -143,6 +159,12 @@ async def prepare_financial_demo(database, clock, settings, building_id):
                 consumption_capture=await consumption.read_report_snapshot(building_id,instant(request['start']),instant(request['end']),
                     'detail',now,None,unit_of_work=read)
         else:
+            if month:
+                # Publish the declared months first: the capture below reads them in its own transaction.
+                await register_reading_months(uow,supply,month[0],settings.building_timezone,clock)
+                await uow.commit()
+                await lock_configuration(uow,building_id)
+                now=clock.now()
             async with UnitOfWork(database.sessions) as read:
                 await read.session.execute(text('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY'))
                 if month:

@@ -34,8 +34,9 @@ export function CalculationForm({ supply, previous, onSaved, save = costsApi.cal
     catch (failure) { setError(failure instanceof Problem ? failure.message : "No se pudo calcular. Puede reintentar la misma operación."); }
     finally { active.current = false; setBusy(false); }
   }
-  return <form className="panel admin-form" onSubmit={submit}><h2>{previous ? `Recalcular desde revisión ${previous.revision}` : "Nuevo cálculo"}</h2>
-    <p>Suministro {supply.id}, revisión {supply.revision}. Solo CAT-01 física.</p><fieldset disabled={busy}>
+  return <details className="admin-edit-disclosure" open={!previous}><summary id="edit-calculation">{previous ? `Recalcular desde revisión ${previous.revision}` : "Nuevo cálculo"}</summary>
+    <form className="admin-form" onSubmit={submit}>
+    <p className="section-description">{supply.general_board_ref} · Suministro revisión {supply.revision}</p><fieldset disabled={busy}>
     <label>Inicio del ciclo con offset<input required value={start} onChange={event => { setStart(event.target.value); }} /></label>
     <label>Fin del ciclo con offset<input required value={end} onChange={event => { setEnd(event.target.value); }} /></label>
     <label>Zona IANA<input required value={zone} onChange={event => { setZone(event.target.value); }} /></label>
@@ -43,8 +44,8 @@ export function CalculationForm({ supply, previous, onSaved, save = costsApi.cal
     <label><input type="checkbox" checked={limited} onChange={event => { setLimited(event.target.checked); }} />El documento solo indica fechas; límites efectivos no confirmados</label>
     <label>Mes de demanda documentado (opcional)<input type="month" value={month} onChange={event => { setMonth(event.target.value); }} /></label>
     <label>Referencia documental del mes<input required={Boolean(month)} value={document} onChange={event => { setDocument(event.target.value); }} /></label>
-    <p>Declare el mes solo si la política del perfil exige evidencia explícita y el documento respalda este suministro y ciclo. Sin evidencia, los cargos dependientes quedan limitados.</p>
+    <p>Indique el mes respaldado por el documento si la política exige evidencia explícita o si el ciclo tiene el mismo número de días en ambos meses.</p>
     <label>Motivo del recálculo<input required={Boolean(previous)} value={reason} onChange={event => { setReason(event.target.value); }} /></label>
-    <button className="primary-button" type="submit">Confirmar cálculo</button></fieldset>{error && <p role="alert">{error}</p>}
-  </form>;
+    <button className="primary-button" type="submit">Confirmar cálculo</button></fieldset>{error && <p className="notice notice--error" role="alert">{error}</p>}
+  </form></details>;
 }

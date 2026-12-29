@@ -17,7 +17,7 @@ export const chargeNames: Record<ComponentDetail['kind'], string> = {
 
 export const taxNames: Record<ComponentDetail['tax_basis'], string> = { neto: 'Neto', impuesto_incluido: 'Impuesto incluido', impuesto_separado: 'Impuesto separado' };
 export const unitNames: Record<ComponentDetail['unit'], string> = { kWh: 'kWh', kW: 'kW', cycle: 'Ciclo', CLP: 'CLP' };
-export const roundingNames: Record<string, string> = { ROUND_HALF_UP: 'Mitad hacia arriba', ROUND_HALF_EVEN: 'Mitad al par', ROUND_DOWN: 'Hacia cero', ROUND_UP: 'Alejándose de cero' };
+export const roundingNames: Record<string, string> = { ROUND_HALF_UP: 'Al más cercano, con empates lejos de cero', ROUND_HALF_EVEN: 'Al más cercano, con empates al par', ROUND_DOWN: 'Hacia cero', ROUND_UP: 'Alejándose de cero' };
 export const relationNames: Record<string, string> = { current_cycle: 'Del ciclo', outside_cycle: 'Fuera del ciclo', unknown: 'Sin determinar' };
 export const executionNames = { completado: 'Ejecución completada', fallido: 'Ejecución fallida' };
 export const temporalNames = { en_curso: 'Ciclo en curso', cerrado: 'Ciclo cerrado' };

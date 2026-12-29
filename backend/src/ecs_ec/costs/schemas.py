@@ -25,6 +25,8 @@ def nonnegative(value):
 
 Quantity = Annotated[Money, AfterValidator(nonnegative)]
 Kind = Literal['energia', 'transmision', 'servicio_publico', 'fijo', 'demanda_punta', 'potencia_suministrada', 'impuesto', 'otro_documentado']
+BillingMonth = Annotated[str, Field(pattern=r'^[1-9]\d{3}-(0[1-9]|1[0-2])$')]
+DemandKind = Literal['supplied', 'peak']
 TaxBasis = Literal['neto', 'impuesto_incluido', 'impuesto_separado']
 
 
@@ -278,6 +280,66 @@ class InputEvidence(DomainModel):
     billing_month_policy_version: str | None
 
 
+class DemandPeriodInput(Period):
+    """Document actual reading boundaries and, when available, separately verified read maxima."""
+
+    supply_id: UUID
+    source_id: UUID
+    month: BillingMonth
+    document_reference: Reference
+    supplied_kw: Quantity | None
+    peak_kw: Quantity | None
+    peak_calendar_versions: tuple[Code, ...] = ()
+    expected_revision: Annotated[int, Field(ge=0, strict=True)] = 0
+
+    @model_validator(mode='after')
+    def consistent_maxima(self):
+        """Require calendar provenance and reject an impossible pair of read maxima."""
+        if len(self.peak_calendar_versions) != len(set(self.peak_calendar_versions)):
+            raise ValueError('duplicate_peak_calendar_version')
+        if (self.peak_kw is None) != (not self.peak_calendar_versions):
+            raise ValueError('peak_calendar_evidence_required')
+        if self.peak_kw is not None and self.supplied_kw is not None and number(self.peak_kw) > number(self.supplied_kw):
+            raise ValueError('peak_exceeds_supplied')
+        return self
+
+
+class DemandPeriodDetail(DemandPeriodInput):
+    """A stored revision of a documented reading period."""
+
+    id: UUID
+    revision: Revision
+    created_at: Instant
+    retain_until: Instant
+
+
+class DemandMaximum(Period):
+    """A maximum from exact physical blocks or a verified document, with its coverage and provenance."""
+
+    month: BillingMonth
+    kind: DemandKind
+    maximum_kw: Quantity | None
+    reason: Code | None
+    calendar_versions: tuple[Code, ...]
+    document_reference: Reference | None
+    period_id: UUID | None
+    record_id: UUID | None
+    record_revision: Revision | None
+    archived_snapshot_id: UUID | None = None
+    expected_blocks: int
+    observed_blocks: int
+
+
+class InputEvidenceV2(InputEvidence):
+    """Capture demand proofs by actual reading period without serializing a year of repeated raw rows."""
+
+    schema_version: Literal[2] = 2
+    supplied_months: tuple[BillingMonth, ...]
+    peak_months: tuple[BillingMonth, ...]
+    peak_season_unresolved: bool
+    demand_maxima: tuple[DemandMaximum, ...]
+
+
 class AppliedPrice(DomainModel):
     """Per-segment price evidence; multiple energy prices never collapse into an invented common tariff."""
 
@@ -311,7 +373,13 @@ class MonthlyMaximum(DomainModel):
     month: str
     maximum_kw: Quantity | None
     coverage: Literal['complete', 'incomplete']
-    kind: Literal['supplied', 'peak']
+    kind: DemandKind
+    selected: bool = False
+    period_start: Instant | None = None
+    period_end: Instant | None = None
+    document_reference: Reference | None = None
+    calendar_versions: tuple[Code, ...] = ()
+    reason: Code | None = None
 
 
 class CalculationDetail(DomainModel):
@@ -327,7 +395,7 @@ class CalculationDetail(DomainModel):
     cutoff_at: Instant
     engine_version: Code
     input_hash: Annotated[str, Field(pattern=r'^[0-9a-f]{64}$')]
-    snapshot: InputEvidence
+    snapshot: InputEvidenceV2 | InputEvidence
     execution_state: Literal['completado', 'fallido']
     temporal_state: Literal['en_curso', 'cerrado']
     sufficiency: Literal['completo', 'parcial', 'no_calculable']

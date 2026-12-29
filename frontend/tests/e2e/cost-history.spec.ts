@@ -15,12 +15,14 @@ test("historical comparison stays historical after recalculation; demand and cur
   }
   expect(original).toBeDefined();
   const history = page.getByRole("region", { name: "Historial de costos", exact: true });
+  await page.locator("#edit-calculation").click();
   await page.getByLabel("Motivo del recálculo", { exact: true }).fill("synthetic invalidate current pair");
   const recalculatedResponse = page.waitForResponse(r => r.url().endsWith("/costs/calculations") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();
   const recalculated = await (await recalculatedResponse).json();
   await expect(page.getByRole("heading", { name: /Cálculo · Revisión/ })).toContainText(`Revisión ${recalculated.revision}`);
   await expect(page.getByRole("region", { name: "Boleta y comparación", exact: true }).getByText("Contraste pendiente para estas revisiones", { exact: true })).toBeVisible();
+  await page.locator("#nav-historial-costos").click();
   await history.getByRole("button", { name: /Ver contraste histórico/ }).first().click();
   await expect(history.getByRole("heading", { name: "Comparación histórica seleccionada", exact: true })).toBeVisible();
   await expect(history.getByRole("region", { name: "Contraste registrado", exact: true })).toBeVisible();
@@ -33,19 +35,25 @@ test("historical comparison stays historical after recalculation; demand and cur
   full.segments[0].charges.push({ code: "supply-demand", kind: "potencia_suministrada", quantity_unit: "kW", unit_price: "1", tax_basis: "neto", applicability: "always", vigency_strategy: "cycle_once", source_refs: ["synthetic:demand"], tax_codes: [] });
   const published = await mutate(page, "profiles", full);
   expect(published.status()).toBe(201);
-  await page.getByLabel("Mes de demanda documentado (opcional)", { exact: true }).fill("2026-01");
-  await page.getByLabel("Referencia documental del mes", { exact: true }).fill("synthetic:month:2026-01");
+  await page.locator("#nav-ciclos").click();
+  await page.locator("#edit-calculation").click();
+  await page.getByLabel("Mes de demanda documentado (opcional)", { exact: true }).fill("2025-12");
+  await page.getByLabel("Referencia documental del mes", { exact: true }).fill("synthetic:month:2025-12");
   await page.getByLabel("Motivo del recálculo", { exact: true }).fill("synthetic hourly resolution");
   const limitedResponse = page.waitForResponse(r => r.url().endsWith("/costs/calculations") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();
   const limited = await (await limitedResponse).json();
-  expect(limited.reason_codes).toContain("insufficient_demand_resolution");
+  // The retained hourly reading supplies energy but cannot prove any of the four quarter-hour maxima.
+  expect(limited.snapshot.demand_maxima).toContainEqual(expect.objectContaining({
+    month: "2025-12", kind: "supplied", expected_blocks: 4, observed_blocks: 0, maximum_kw: null,
+  }));
+  expect(limited.reason_codes).toContain("insufficient_demand_history");
   expect(limited.available_subtotal).toBe("100000"); expect(limited.complete_total).toBeNull();
   const result = page.getByRole("region", { name: "Resultado del cálculo", exact: true });
   await expect(result.getByText("Costo completo: no disponible", { exact: true })).toBeVisible();
   await expect(result.getByText(/Diferencia del punto de medición: synthetic:distinct-meter-point. Sin ajuste implícito./).first()).toBeVisible();
-  await result.getByText("Revisar bases de reproducción", { exact: true }).click();
-  await expect(result.getByText(/Versión del método: bt43-v1/)).toBeVisible();
+  await result.locator("#cost-demand-evidence").click();
+  await expect(result.locator(".cost-capture dd").first()).toHaveText(limited.engine_version);
   const future = new Date(Date.now() + 86400000).toISOString();
   await page.getByRole("button", { name: "Calcular otro ciclo", exact: true }).click();
   await page.getByLabel("Inicio del ciclo con offset", { exact: true }).fill("2026-01-01T00:00:00Z");

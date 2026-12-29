@@ -89,6 +89,7 @@ async function fixtures(context, role, scenario, unknown) {
     if (path === '/notifications/deliveries') return reply(pageOf(scenario === 'empty' ? [] : [delivery]));
     if (path.startsWith('/notifications/deliveries/')) return reply(deliveryDetail);
     if (path.endsWith('/distribution')) return reply(distribution);
+    if (path === '/costs/demand-periods') return reply([]);
     if (path === '/costs/supply') return reply(supply);
     if (path === '/costs/readiness') return reply({physical_general:false,supply_configured:false,profile_published:false});
     if (path === '/costs/profiles') return reply({ ...pageOf([]), latest_version_id: null, selected_published_version_id: null, latest_version: null });
@@ -307,9 +308,9 @@ async function capture(path, viewport, role, scenario) {
     if (role === 'admin' && path === '/administracion/costos/' && scenario !== 'error') await page.getByRole('heading', { name: /Suministro general/ }).waitFor();
     if (scenario === 'hour') await page.goto(`${baseURL}${path}?escala=hour`, {waitUntil:'networkidle'});
     if (scenario === 'no-meter') { await page.getByLabel('Categoría').selectOption('CAT-07'); await page.getByRole('button',{name:'Consultar',exact:true}).click(); }
-    if (scenario === 'segment') { await page.getByRole('button', { name: 'Añadir segmento', exact: true }).click(); await page.getByRole('button', { name: 'Añadir cargo al segmento 1' }).click(); }
+    if (scenario === 'segment') { await page.locator('#nav-perfil-tarifario').click(); await page.getByRole('button', { name: 'Añadir segmento', exact: true }).click(); await page.getByRole('button', { name: 'Añadir cargo al segmento 1' }).click(); }
     if (scenario === 'evidence') await page.getByText('Revisar bases de reproducción', { exact: true }).click();
-    if (scenario === 'bill-edit') await page.getByRole('button', { name: 'Corregir boleta revisión 1' }).click();
+    if (scenario === 'bill-edit') { await page.locator('#nav-ciclos').click(); await page.getByRole('button', { name: 'Corregir boleta revisión 1' }).click(); }
     if (scenario === 'delivery') { await page.getByRole('button', { name: /Resumen diario/ }).click(); await page.getByRole('article').waitFor(); }
     if (scenario === 'rule') { await page.getByRole('button', { name: /Resumen diario/ }).click(); await page.getByRole('region', { name: 'Estado de la regla' }).waitFor(); }
     if (scenario === 'edit') await page.getByRole('button', { name: 'Editar', exact: true }).first().click();

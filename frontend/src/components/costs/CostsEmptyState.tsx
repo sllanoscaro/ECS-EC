@@ -26,7 +26,7 @@ export function CostsEmptyState() {
         <div><dt>Suministro de costos</dt><dd>{data.supply_configured?'Configurado':'Pendiente de configurar.'}</dd></div>
         <div><dt>Perfil tarifario publicado</dt><dd>{data.profile_published?'Disponible':'Pendiente: se necesitan cargos, precios y vigencias documentados.'}</dd></div></dl>
       <p>{ready?'La configuración está preparada. El primer cálculo debe usar un período con mediciones físicas completas del suministro general.':'Complete los requisitos pendientes antes de generar el primer cálculo.'}</p>
-      {administrator ? <div className="cost-setup-actions">{!data.physical_general && <a href="/administracion/consumo/">Revisar fuentes de consumo</a>}<a href="/administracion/costos/">{ready?'Generar el primer cálculo':'Configurar costos'}</a></div>
+      {administrator ? <div className="cost-setup-actions">{!data.physical_general && <a href="/administracion/consumo/">Revisar fuentes de consumo</a>}<a href={ready ? "/administracion/costos/#ciclos" : "/administracion/costos/"}>{ready?'Generar el primer cálculo':'Configurar costos'}</a></div>
         : <p className="section-description">El administrador técnico puede {ready?'generar el primer cálculo':'completar esta configuración'} en Administración.</p>}
     </>}
   </section>;

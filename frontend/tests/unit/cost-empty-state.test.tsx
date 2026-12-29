@@ -17,7 +17,7 @@ it('links an authorized administrator to the first calculation only when prerequ
  state.permissions=['costs.calculations.create'];
  state.readiness.mockResolvedValue({physical_general:true,supply_configured:true,profile_published:true});
  render(<CostsEmptyState/>);
- expect((await screen.findByRole('link',{name:'Generar el primer cálculo'})).getAttribute('href')).toBe('/administracion/costos/');
+ expect((await screen.findByRole('link',{name:'Generar el primer cálculo'})).getAttribute('href')).toBe('/administracion/costos/#ciclos');
  expect(screen.getByText(/mediciones físicas completas/)).toBeTruthy();
 });
 it('distinguishes diagnostic failure from missing configuration and supports retry',async()=>{

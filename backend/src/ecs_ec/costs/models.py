@@ -99,6 +99,19 @@ class BillingCycle(Retained, Base):
     data: Mapped[dict] = mapped_column(JSONB)
 
 
+class DemandPeriod(Retained, Base):
+    """Immutable revisions of one supply's documented reading cycle and optional read maxima."""
+
+    __tablename__ = 'cost_demand_period'
+    __table_args__ = (UniqueConstraint('supply_id', 'month', 'revision'), CheckConstraint('revision > 0', name='revision_positive'))
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    supply_id: Mapped[UUID] = mapped_column(ForeignKey('cost_supply.id', ondelete='RESTRICT'))
+    month: Mapped[str] = mapped_column(String(7))
+    revision: Mapped[int] = mapped_column(Integer)
+    data: Mapped[dict] = mapped_column(JSONB)
+
+
 class InputSnapshot(Retained, Base):
     """Protected complete input values and derived maxima, independent from current/withdrawn source detail."""
 

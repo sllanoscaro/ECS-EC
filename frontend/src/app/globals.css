@@ -336,20 +336,25 @@ td.numeric,th.numeric { text-align:right; white-space:nowrap; }
 .cost-inline-details { margin:16px 0 0; }
 .cost-inline-details>summary { color:var(--brand); }
 .cost-inline-details[open]>summary { margin-bottom:16px; }
-.cost-disclosure,.cost-provenance { padding:16px 24px; }
-.cost-disclosure>summary,.cost-provenance>details>summary { font-size:15px; font-weight:500; }
-.cost-disclosure>summary>span { margin-left:12px; color:var(--muted); font-size:13px; font-weight:400; }
-.cost-disclosure[open]>section { margin-top:24px; }
-.cost-history form { display:flex; flex-wrap:wrap; align-items:end; gap:16px; margin:16px 0; }
+.panel:is(.cost-disclosure,.cost-provenance) { padding:0; }
+.cost-disclosure>summary { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 24px; border-radius:12px; font-size:15px; font-weight:500; list-style:none; }
+.cost-disclosure>summary::-webkit-details-marker { display:none; }
+.cost-disclosure>summary::after { content:""; width:8px; height:8px; margin-right:4px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); flex:none; }
+.cost-disclosure[open]>summary::after { transform:rotate(225deg); }
+.cost-disclosure>summary:hover { background:var(--hover); }
+.cost-disclosure>summary small,.cost-history-table small { display:block; margin-top:4px; color:var(--muted); font-size:12px; font-weight:400; }
+.cost-disclosure>section { border-top:1px solid var(--rule); padding:24px; }
+.cost-history form { display:flex; flex-wrap:wrap; align-items:end; gap:16px; margin:0 0 16px; }
 .cost-history form label { display:flex; flex-direction:column; gap:8px; min-width:240px; font-weight:500; }
 .cost-history form input { font-weight:400; }
-.cost-history table { min-width:1080px; }
-.cost-history td button { min-height:32px; padding:4px 12px; margin:0 0 4px; }
+.cost-history-table { min-width:600px; }
+.cost-history-table button:not(.formula-info__trigger) { display:flex; min-height:32px; margin-top:8px; padding:4px 12px; }
+.cost-history .cost-inline-details { margin-top:12px; }
+.cost-mobile-label { display:none; }
 .cost-chart { margin:16px 0; }
 .cost-chart svg { display:block; width:100%; max-width:800px; }
 .cost-chart text { font-size:14px; fill:var(--ink); }
 .cost-chart figcaption { margin-top:8px; color:var(--muted); font-size:12px; max-width:95ch; }
-.cost-demo-notice { border-color:var(--rule); background:var(--surface); color:var(--muted); }
 .cost-setup-checks { margin:16px 0 24px; }
 .cost-setup-checks>div { display:grid; grid-template-columns:minmax(180px,.6fr) minmax(0,1fr); gap:4px 16px; padding:12px 0; border-bottom:1px solid var(--rule); }
 .cost-setup-checks dt { font-weight:500; }
@@ -359,7 +364,52 @@ td.numeric,th.numeric { text-align:right; white-space:nowrap; }
 .cost-evidence>p { margin:4px 0; }
 .cost-evidence details { margin-top:16px; }
 .cost-evidence details>summary { font-weight:500; }
-.cost-evidence ul { padding-left:20px; }
+.cost-evidence ul:not(.record-list) { padding-left:20px; }
+.cost-evidence>.cost-disclosure { border:1px solid var(--rule); border-radius:12px; }
+.cost-evidence>.cost-disclosure>summary { font-weight:500; }
+.cost-evidence-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
+.cost-facts { display:grid; gap:12px; margin:12px 0 0; }
+.cost-facts dt { color:var(--muted); font-size:12px; }
+.cost-facts dd { margin:4px 0 0; overflow-wrap:anywhere; }
+.cost-facts dd>span { display:block; }
+.cost-facts dd+dt { margin-top:12px; }
+.cost-evidence>.cost-inline-details,.cost-capture { margin-top:24px; border-top:1px solid var(--rule); padding-top:16px; }
+.cost-capture .cost-facts { grid-template-columns:minmax(110px,.65fr) minmax(0,2fr) minmax(180px,1fr); gap:24px; }
+.cost-evidence table { min-width:620px; }
+.cost-estimate-notes { display:grid; gap:8px; }
+
+/* Formula help stays attached to its label, including inside scrolling tables. */
+.formula-info { display:inline-block; margin-inline-start:4px; vertical-align:middle; }
+.formula-info .formula-info__trigger { display:grid; place-items:center; width:24px; min-height:24px; padding:0; border:0; background:transparent; color:var(--muted); }
+.formula-info .formula-info__trigger:hover { background:var(--hover); color:var(--ink); }
+.formula-info__tooltip { position:fixed; position-anchor:auto; inset:auto 12px; bottom:anchor(top); justify-self:anchor-center; position-try-fallbacks:flip-block; margin:0; width:max-content; max-width:min(19rem,calc(100vw - 24px)); padding:8px 12px; border:1px solid var(--control); border-radius:8px; background:var(--surface); color:var(--ink); text-align:start; white-space:normal; font-size:13px; font-weight:400; line-height:1.45; }
+
+/* Cost settings show one section at a time and keep reading, editing and removing distinct. */
+.admin-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+.admin-cost-toolbar { margin-bottom:16px; }
+.admin-cost-toolbar nav { display:flex; flex-wrap:wrap; gap:2px; padding:2px; border-radius:8px; background:var(--track); }
+.admin-cost-toolbar nav a { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:6px 14px; border-radius:6px; color:var(--muted); text-decoration:none; }
+.admin-cost-toolbar nav a:hover { color:var(--ink); }
+.admin-cost-toolbar nav a[aria-current] { background:var(--selected); color:var(--ink); font-weight:500; }
+.admin-meta { color:var(--muted); font-size:13px; font-weight:400; }
+.admin-toolbar .admin-meta { margin:0; }
+.admin-cost-panel { overflow-wrap:anywhere; }
+.admin-cost-panel table { overflow-wrap:normal; }
+.admin-cost-panel button[aria-pressed=true] { border-color:var(--brand); background:var(--hover); }
+.admin-supply-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:16px 24px; margin:16px 0; }
+.admin-supply-facts dt { color:var(--muted); font-size:13px; }
+.admin-supply-facts dd { margin:4px 0 0; }
+.admin-edit-disclosure { margin-top:16px; border-top:1px solid var(--rule); padding-top:16px; }
+.admin-edit-disclosure>summary { width:fit-content; padding:8px 16px; border-radius:8px; background:var(--brand); color:var(--on-brand); font-weight:500; }
+.admin-edit-disclosure>summary:hover { background:var(--brand-hover); }
+.admin-edit-disclosure[open]>summary { margin-bottom:16px; }
+:is(.admin-version-history,.admin-profile-group)>summary { width:fit-content; padding:8px 0; color:var(--brand); font-weight:500; }
+.admin-rate-table { max-width:52rem; margin-top:12px; }
+.admin-form .admin-profile-group { grid-column:1/-1; border-top:1px solid var(--rule); }
+.admin-form .admin-profile-group>fieldset { border:0; border-radius:0; padding:8px 0 16px; background:none; }
+.admin-cost-panel :is(.pager,.cost-evidence,.admin-form)+.admin-form { margin-top:24px; border-top:1px solid var(--rule); padding-top:24px; }
+.admin-remove { color:var(--error-ink); }
+.admin-remove:hover { background:var(--error-bg); }
 
 /* Reports */
 .report-form { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-top:16px; }
@@ -449,7 +499,18 @@ p.notification-editor { color:var(--muted); }
  h1 { font-size:24px; }
  .page-column { padding:20px 16px 16px; }
  .panel,.notification-rule-list,.notification-editor,.notification-history-filters { padding:16px; }
- .cost-disclosure,.cost-provenance { padding:16px; }
+ .cost-disclosure>summary,.cost-disclosure>section { padding:16px; }
+ .cost-evidence-grid,.cost-capture .cost-facts { grid-template-columns:minmax(0,1fr); gap:16px; }
+ .cost-evidence-grid>section+section { border-top:1px solid var(--rule); padding-top:16px; }
+ .cost-history-table { min-width:0; }
+ .cost-history-table thead { display:none; }
+ .cost-history-table,.cost-history-table :is(tbody,caption) { display:block; }
+ .cost-history-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; border-top:1px solid var(--rule); padding:16px 0; }
+ .cost-history-table :is(th,td) { padding:0; border:0; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+ .cost-history-table :is(th[scope=row],td:last-child) { grid-column:1/-1; }
+ .cost-mobile-label { display:block; color:var(--muted); font-size:12px; }
+ .admin-cost-toolbar nav { width:100%; }
+ .admin-cost-toolbar nav a { flex:auto; min-height:40px; }
  .consumption-toolbar { align-items:flex-start; gap:12px; }
  .consumption-toolbar>button { padding:8px 12px; }
  :is(.consumption-filters,.cost-filters,.account-summary-grid,.account-form,.report-form,.report-facts,.notification-fields,.admin-form fieldset,.cost-setup-checks>div,.notification-delivery-detail dl) { grid-template-columns:minmax(0,1fr); }
@@ -474,12 +535,12 @@ p.notification-editor { color:var(--muted); }
  .consumption-table th,.consumption-table td { padding-inline:4px; }
  .consumption-table .row-evidence { width:100%; min-width:280px; }
  .cost-category-table { table-layout:fixed; }
- .cost-category-table th:first-child { width:44%; } .cost-category-table th:nth-child(2) { width:23%; } .cost-category-table th:nth-child(3) { width:33%; }
+ .cost-category-table th:first-child { width:38%; } .cost-category-table th:nth-child(2) { width:29%; } .cost-category-table th:nth-child(3) { width:33%; }
  .cost-category-table :is(th,td) { padding-inline:4px; overflow-wrap:anywhere; white-space:normal; }
+ .cost-category-table thead .formula-info { margin:0; }
  .cost-category-table :is(th[scope=row],td),.cost-category-table tfoot :is(th,td) { font-size:12px; }
  .cost-category-name { gap:8px; }
  .cost-category-name i { width:8px; height:8px; }
- .cost-disclosure>summary>span { display:block; margin:4px 0 0 16px; }
  .cost-inline-details table { min-width:520px; }
  .record-table { min-width:640px; }
  .notification-actions button { min-height:44px; }

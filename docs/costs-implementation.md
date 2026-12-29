@@ -31,3 +31,10 @@ La [preparación operativa de la demo](costs-demo.md) documenta la posterior hab
 La revisión visual independiente comparó la comp aprobada con las capturas completa de escritorio y móvil, incompleta de escritorio, sin medidor y desplegables en móvil: `disposition: ship`, sin `material_fixes`. El resultado comprende la integración visual local como extensión de la identidad existente, sin nuevos tokens.
 
 Las capturas usan fixtures solo en el navegador; las pruebas de API sobre PostgreSQL constituyen evidencia separada. Estos resultados no acreditan instalación ni validación con tarifas reales, personas o VPS, ni aceptación total de la spec004.
+
+## Períodos de demanda y navegación (2026-12-29)
+
+- `/administracion/costos/` se titula «Configuración de costos» y muestra una sección a la vez: Suministro, Perfil BT4.3, Períodos de demanda, Ciclos y boletas e Historial. La sección activa queda en el fragmento de la dirección.
+- Los cálculos nuevos usan `bt43-v2`: el mes de demanda se atribuye según los días del ciclo y cada máximo proviene de un período de lectura registrado o de un ciclo `bt43-v2` cerrado anterior. Sin esos períodos el cargo de demanda queda limitado con `demand_period_missing` y no hay costo completo. Las revisiones `bt43-v1` se conservan y se reproducen igual.
+- La migración `costs_004_demand_periods` solo agrega la tabla `cost_demand_period`.
+- El ejemplo opcional `deploy/demo/prepare_costs.py` registra los once meses anteriores como períodos de lectura antes de calcular.
