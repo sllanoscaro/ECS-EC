@@ -1,11 +1,11 @@
 """Explicit local-only synthetic consumption reset; requires a preexisting complete PostgreSQL backup."""
 import argparse
 import asyncio
-from datetime import timedelta
 from pathlib import Path
 from uuid import UUID
 from sqlalchemy import select, text
 from demo_profile import channels
+from history import history_period
 from ecs_ec.consumption.bootstrap import bootstrap
 from ecs_ec.consumption.catalog_storage import BuildingRow, read_revisions, MeasurementSourceRow
 from ecs_ec.consumption.models import BuildingContext, ConfigurationInput
@@ -37,11 +37,15 @@ async def reset(backup):
             ids = {c['source_id'] for c in channels()}
             if any(c['source_id'] is not None and str(c['source_id']) not in ids for c in entries):
                 raise ValueError('refuses_non_demo_sources')
+            # The prepared history and its cost calculations require the general meter from the start.
+            general = next(c for c in channels() if c['category_id'] == 'CAT-01')
+            entries = [e if e['category_id'] != 'CAT-01' else dict(e, has_meter=True, source_id=UUID(general['source_id']),
+                source_label='Demo CAT-01') for e in entries]
             context = BuildingContext(id=building.id, name=building.name, timezone=building.timezone, created_at=clock.now())
             await uow.session.execute(text('TRUNCATE consumption_building CASCADE'))
             uow.session.expunge_all()
             await bootstrap(uow, building=context, configuration=ConfigurationInput(expected_revision=0,
-                effective_from=clock.now()-timedelta(days=2), timezone=context.timezone, categories=entries),
+                effective_from=history_period(clock.now(), context.timezone).general_start, timezone=context.timezone, categories=entries),
                 clock=clock, actor_ref='process:consumption_bootstrap')
             for descriptor in channels():
                 source_id = UUID(descriptor['source_id'])

@@ -2,6 +2,8 @@
 
 El usuario autorizó preparar la instalación local después de comprobar que no tenía suministro, tarifas, ciclos ni boletas. La interfaz nueva y su backend estaban implementados, pero el arranque de la demo únicamente alimentaba consumo y CAT-01 era un total calculado. El reinicio previo no verificó esta dependencia operativa.
 
+> **Actualización del 29 de diciembre de 2026.** Este documento registra la preparación de noviembre. Desde ahora el arranque de la demo completa el historial sintético que requiere Costos y calcula el último mes cerrado; el medidor general es la suma de las categorías más un remanente pequeño. El comportamiento vigente está en la [guía de la demo](../deploy/demo/README.md#registros-previos-al-arranque).
+
 ## Cambios
 
 - Preparador explícito en `deploy/demo/prepare_costs.py`: valida entorno local/calendario, edificio y fuentes sintéticas; activa prospectivamente el medidor general y guarda suministro/perfil con referencias ilustrativas. Rechaza configuración financiera ajena y cambios de fuente posteriores al preparado. No crea cuentas ni utiliza sesiones humanas para escribir.

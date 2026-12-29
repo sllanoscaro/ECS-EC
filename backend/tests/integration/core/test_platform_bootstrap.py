@@ -18,6 +18,7 @@ pytestmark = pytest.mark.integration
 async def test_bootstrap_restart_shutdown(test_url, tmp_path, clock):
     """Start twice against migrated PostgreSQL and verify module teardown and static/API responses."""
     (tmp_path / "index.html").write_text("<h1>ECS-EC synthetic export</h1>")
+    (tmp_path / "script.js").write_text("synthetic")
     settings = Settings(_env_file=None, database_url=SecretStr(test_url), web_directory=tmp_path, environment="test", identity_enabled=False)
     calls = []
 
@@ -34,7 +35,11 @@ async def test_bootstrap_restart_shutdown(test_url, tmp_path, clock):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
                 assert (await client.get("/api/v1/health/ready")).json() == {"status": "ready"}
                 assert (await client.get("/api/v1/health/live")).status_code == 200
-                assert "synthetic export" in (await client.get("/")).text
+                page = await client.get("/")
+                assert "synthetic export" in page.text and page.headers["cache-control"] == "no-cache"
+                same = await client.get("/", headers={"If-None-Match": page.headers["etag"]})
+                assert same.status_code == 304 and same.headers["cache-control"] == "no-cache"
+                assert "cache-control" not in (await client.get("/script.js")).headers
                 assert (await client.get("/api/v1/absent")).status_code == 404
         assert app.state.database.engine.pool.checkedout() == 0
     assert calls == ["start", "stop", "start", "stop"]

@@ -1,4 +1,5 @@
 /** Exact local wall-time resolution; never assume the browser's zone or a fixed Santiago offset. */
+import type { Period } from '../../lib/api/consumption';
 import { instantMicros } from './format';
 /** Preserve fractional seconds while removing only the explicit offset for native inputs. */
 export function wallValue(value: string) { return value.replace(/(?:Z|[+-]\d{2}:\d{2})$/, ''); }
@@ -24,4 +25,13 @@ export function wallCandidates(wall: string, timezone: string): string[] {
     const get = (type: string) => parts.find(p => p.type === type)!.value;
     return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}` === normalized.slice(0, 19) ? [value] : [];
   }).sort((a, b) => instantMicros(a) < instantMicros(b) ? -1 : 1);
+}
+/** Open on the last local day with readings and the seven before it; longer history needs an explicit period. */
+export function recentPeriod(period: Period, days = 7): Period {
+  const date = new Date(`${period.end.slice(0, 10)}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - days);
+  const day = date.toISOString().slice(0, 10);
+  // A daylight saving change may skip local midnight; that day then starts at 01:00.
+  const start = wallCandidates(`${day}T00:00`, period.timezone)[0] ?? wallCandidates(`${day}T01:00`, period.timezone)[0];
+  return start && instantMicros(start) > instantMicros(period.start) ? { ...period, start } : period;
 }

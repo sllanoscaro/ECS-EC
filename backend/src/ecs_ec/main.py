@@ -11,6 +11,17 @@ from ecs_ec.core.lifecycle import Module, application_lifespan, require_schema
 from ecs_ec.core.settings import Settings
 
 
+class WebFiles(StaticFiles):
+    """Revalidate exported pages so a new build never runs the scripts of a previously cached page."""
+
+    def file_response(self, full_path, *args, **kwargs):
+        """Mark only HTML; scripts and styles have content hashes in their names."""
+        response = super().file_response(full_path, *args, **kwargs)
+        if str(full_path).endswith(".html"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(
     settings: Settings | None = None,
     modules: tuple[Module, ...] = (),
@@ -132,5 +143,5 @@ def create_app(
         if module.router:
             app.include_router(module.router)
     # Register API first: a static 404 must never mask installed API routes.
-    app.mount("/", StaticFiles(directory=settings.web_directory, html=True, check_dir=False), name="web")
+    app.mount("/", WebFiles(directory=settings.web_directory, html=True, check_dir=False), name="web")
     return app

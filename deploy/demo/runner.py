@@ -3,22 +3,32 @@ import json
 import os
 from pathlib import Path
 import signal
+from dataclasses import replace
 from datetime import datetime, UTC, timedelta
 from decimal import Decimal
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 from demo_profile import CHECKSUM, EVIDENCE, channels
 
+from pas600_simulator.generator import generate_samples
 from pas600_simulator.scenario import SimulationScenario
 
 
 def scenario(now, timezone, configuration=None):
     """Build a stable daily prefix ending at the latest completed local quarter hour."""
     local = now.astimezone(ZoneInfo(timezone))
-    start = local.replace(hour=0, minute=0, second=0, microsecond=0)
-    end = local.replace(minute=local.minute//15*15, second=0, microsecond=0)
+    # The UTC round trip resolves a midnight skipped by a daylight saving change.
+    start = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
+    end = local.replace(minute=local.minute//15*15, second=0, microsecond=0).astimezone(UTC)
     if end <= start:
         return None
+    return day_scenario(start, end, now, timezone, configuration)
+
+
+def day_scenario(start, end, now, timezone, configuration=None):
+    """Describe one local day from its first instant; prepared history and live publications share it."""
+    zone = ZoneInfo(timezone)
+    start, end = start.astimezone(zone), end.astimezone(zone)
     data = SimulationScenario().model_dump(mode='json')
     data.update(timezone=timezone, start=start.isoformat(), end=end.isoformat(),
         publication_time=now.replace(microsecond=0).isoformat(), format='json', samples_per_publication=100)
@@ -33,13 +43,27 @@ def scenario(now, timezone, configuration=None):
             expected = next(c['source_id'] for c in channels() if c['category_id'] == category['category_id'])
             if not source['has_meter'] or source['source_id'] != expected:
                 category.update(has_meter=False, meter=None, expected_range=None, rates=None)
-        general = data['categories'][0]
-        if general['has_meter'] and configuration.get('costs_demo',False):
-            # Independent synthetic general meter, above the bounded partial loads.
-            # Existing category signals and already accepted history stay byte-for-byte stable.
-            upper = sum((Decimal(c['expected_range']['max']) for c in data['categories'][1:] if c['has_meter']), Decimal(0))
-            general['expected_range'].update(min=str(upper + 1), max=str(upper + 5))
+    if data['categories'][0]['has_meter']:
+        # The general channel generates only the unmetered remainder; demo_samples adds the six loads.
+        data['categories'][0]['expected_range'].update(min='0.5', max='1.5')
     return SimulationScenario.model_validate(data)
+
+
+def demo_samples(scenario):
+    """Generate native samples with a general meter equal to the six building loads plus a small remainder.
+
+    The building loads do not depend on which category meters are enabled, and their own signals stay unchanged.
+    """
+    loads = {}
+    for sample in generate_samples(scenario):
+        if sample.category_id == 'CAT-01':
+            if not loads:
+                full = day_scenario(scenario.start, scenario.end, scenario.publication_time, scenario.timezone)
+                for load in generate_samples(full):
+                    if load.category_id != 'CAT-01':
+                        loads[load.index] = loads.get(load.index, Decimal(0)) + load.energy
+            sample = replace(sample, energy=sample.energy + loads[sample.index])
+        yield sample
 
 
 def next_boundary(now):
@@ -77,13 +101,12 @@ async def serve():
             await asyncio.sleep(1)
             continue
         config = json.loads(config_path.read_text())
-        config['costs_demo'] = Path('/demo/costs-demo-v1.json').exists()
         data = scenario(now, config['timezone'], config)
         if data and (last_end is None or data.end > last_end):
             emit_from = publication_start(data, last_end, config)
             if emit_from < data.end:
                 root = Path('/demo/runs')/str(uuid4())
-                generate_run(data, root, emit_from=emit_from)
+                generate_run(data, root, emit_from=emit_from, samples=demo_samples)
                 try:
                     result = await publish_run(root, settings, stop=stop)
                     print(json.dumps(dict(result, generated_from=emit_from.isoformat(), generated_until=data.end.isoformat())), flush=True)

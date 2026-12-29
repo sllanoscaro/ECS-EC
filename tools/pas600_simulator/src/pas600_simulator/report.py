@@ -31,10 +31,11 @@ def json_value(value):
     raise TypeError('unsupported control value')
 
 
-def generate_run(scenario, output: Path, *, emit_from=None):
+def generate_run(scenario, output: Path, *, emit_from=None, samples=generate_samples):
     """Stream one cycle of all measured channels at a time and freeze its evidence.
 
     emit_from optionally emits an interval-only suffix while retaining the daily deterministic seed/index.
+    samples lets a trusted caller derive one channel from others; it must stay deterministic per scenario.
     Validate unsupported anomalies and name collisions before reserving output.
     Failures preserve a failed journal and never present partial data as generated.
     """
@@ -55,7 +56,7 @@ def generate_run(scenario, output: Path, *, emit_from=None):
     counts = {c.category_id: {'state': 'measured' if c.has_meter else 'not_configured', 'expected': 0} for c in scenario.categories}
     try:
         atomic_json(output / 'control/scenario.safe.json', scenario.model_dump(mode='json'))
-        iterators = [generate_samples(scenario.model_copy(update={'categories': [c]})) for c in measured]
+        iterators = [samples(scenario.model_copy(update={'categories': [c]})) for c in measured]
         grouped = {}
         cycle = 0
         shifts = {c.category_id: Decimal(0) for c in measured}

@@ -72,6 +72,16 @@ def bill_for(calculation, timezone, now):
         demand_read=None, demand_billed=None, declared_tax=decimal_text(tax), total_payable=decimal_text(net+tax), lines=lines)
 
 
+async def closed_month(consumption, building_id, now, timezone, uow):
+    """Return the last closed local month only when its general meter covers every quarter hour."""
+    from zoneinfo import ZoneInfo
+    from ecs_ec.costs.calendar import month_bounds, shift_month
+    local=now.astimezone(ZoneInfo(timezone))
+    start,end=month_bounds('{:04}-{:02}'.format(*shift_month(local.year,local.month,-1)),timezone)
+    snapshot=await consumption.read_general_snapshot(building_id,start,end,now,uow)
+    return (start,end) if snapshot.reason_code is None else None
+
+
 async def prepare_financial_demo(database, clock, settings, building_id):
     """Trusted local process orchestrates the existing owners; never impersonates a human session."""
     from ecs_ec.consumption.models import instant
@@ -117,8 +127,11 @@ async def prepare_financial_demo(database, clock, settings, building_id):
         await lock_configuration(uow,building_id)
         now=clock.now()
         # A previous explicit demo cycle survives reruns; no recalculation or duplicate document.
-        cycle=await uow.session.scalar(select(BillingCycle).where(BillingCycle.supply_id==supply.id,
-            BillingCycle.data['boundary_criterion'].astext==REFERENCE).order_by(BillingCycle.created_at).limit(1))
+        query=select(BillingCycle).where(BillingCycle.supply_id==supply.id,BillingCycle.data['boundary_criterion'].astext==REFERENCE)
+        month=await closed_month(consumption,building_id,now,settings.building_timezone,uow)
+        if month:
+            query=query.where(BillingCycle.start_at==month[0],BillingCycle.end_at==month[1])
+        cycle=await uow.session.scalar(query.order_by(BillingCycle.created_at).limit(1))
         existing=await uow.session.scalar(select(Calculation).where(Calculation.cycle_id==cycle.id).order_by(Calculation.revision.desc()).limit(1)) if cycle else None
         if existing:
             if existing.actor_ref!=ACTOR:
@@ -132,16 +145,20 @@ async def prepare_financial_demo(database, clock, settings, building_id):
         else:
             async with UnitOfWork(database.sessions) as read:
                 await read.session.execute(text('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY'))
-                snapshot=await consumption.read_general_snapshot(building_id,instant(marker['effective_from']),now,now,read)
-                rows=sorted(snapshot.rows,key=lambda r:r.start)
-                if not rows:
-                    print(json.dumps(dict(status='waiting_for_physical_interval',configuration_revision=marker['configuration_revision'])),flush=True)
-                    return
-                consecutive=[rows[0]]
-                for row in rows[1:]:
-                    if row.start!=consecutive[-1].end:break
-                    consecutive.append(row)
-                request=CalculateRequest(start=consecutive[0].start,end=consecutive[-1].end,supply_id=supply.id,
+                if month:
+                    start,end=month
+                else:
+                    snapshot=await consumption.read_general_snapshot(building_id,instant(marker['effective_from']),now,now,read)
+                    rows=sorted(snapshot.rows,key=lambda r:r.start)
+                    if not rows:
+                        print(json.dumps(dict(status='waiting_for_physical_interval',configuration_revision=marker['configuration_revision'])),flush=True)
+                        return
+                    consecutive=[rows[0]]
+                    for row in rows[1:]:
+                        if row.start!=consecutive[-1].end:break
+                        consecutive.append(row)
+                    start,end=consecutive[0].start,consecutive[-1].end
+                request=CalculateRequest(start=start,end=end,supply_id=supply.id,
                     timezone=settings.building_timezone,boundary_criterion=REFERENCE)
                 inputs=await capture(read,consumption=consumption,supply_id=supply.id,request=request,cutoff_at=now)
                 consumption_capture=await consumption.read_report_snapshot(building_id,request.start,request.end,

@@ -102,6 +102,14 @@ class MeasurementStore:
             IncorporatedRecord.building_id == building_id, IncorporatedRecord.category_id == category_id,
             IncorporatedRecord.start < period.end, IncorporatedRecord.end > period.start,
             IncorporatedRecord.first_incorporated_at <= cutoff_at).order_by(IncorporatedRecord.start))).all()
+        # Load original payloads with the same filter; one query per reading does not scale to a year of history.
+        selected = select(IncorporatedRecord.id).where(IncorporatedRecord.building_id == building_id,
+            IncorporatedRecord.category_id == category_id, IncorporatedRecord.start < period.end,
+            IncorporatedRecord.end > period.start, IncorporatedRecord.first_incorporated_at <= cutoff_at)
+        originals = {r.record_id: r for r in (await unit_of_work.session.scalars(
+            select(AcceptedMeasurement).where(AcceptedMeasurement.record_id.in_(selected)))).all()}
+        totals = set((await unit_of_work.session.scalars(
+            select(IncorporatedTotal.record_id).where(IncorporatedTotal.record_id.in_(selected)))).all()) if category_id == 'CAT-01' else set()
         details, crossings, withdrawn = [], [], []
         for row in rows:
             if row.start < period.start or row.end > period.end:
@@ -110,9 +118,9 @@ class MeasurementStore:
             if row.detail_state == 'withdrawn':
                 withdrawn.append(row.id)
                 continue
-            original = await unit_of_work.session.get(AcceptedMeasurement, row.id) if row.kind == 'measured' else None
+            original = originals.get(row.id) if row.kind == 'measured' else None
             if row.kind == 'measured' and original is None: raise ValueError('retained_payload_unavailable')
-            if row.kind == 'calculated' and await unit_of_work.session.get(IncorporatedTotal, row.id) is None:
+            if row.kind == 'calculated' and row.id not in totals:
                 raise ValueError('retained_payload_unavailable')
             details.append(StoredDetail(record_id=row.id, revision=row.revision, category_id=row.category_id, kind=row.kind,
                 start=row.start, end=row.end, energy_kwh=row.energy_kwh,

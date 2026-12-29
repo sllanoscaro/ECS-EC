@@ -1,5 +1,7 @@
 """001 read facade over002 storage: coherent captures and explicit absence, without incorporation."""
 
+from bisect import bisect_left, bisect_right
+from datetime import timedelta
 from uuid import uuid4
 
 from sqlalchemy import text
@@ -87,7 +89,6 @@ class Consumption:
         current = visible[-1] if visible else None
         entry = current.entry(category_id) if current else None
         # A microsecond projection describes the current source, not a measurement interval.
-        from datetime import timedelta
         segment = current.segment(category_id, cutoff, cutoff + timedelta(microseconds=1)) if current else None
         update = await self.store.read_update_state(self.building_id, category_id, cutoff, unit_of_work)
         return dict(category_id=category_id, cutoff_at=cutoff, configuration_revision=current.revision if current else None,
@@ -143,23 +144,29 @@ class Consumption:
             ConsumptionAggregate.start >= selection.start, ConsumptionAggregate.end <= selection.end,
             ConsumptionAggregate.created_at <= cutoff))).all()
         by_bounds = {(r.start, r.end): r for r in stored}
+        stored = sorted(stored, key=lambda r: r.start)
         records = (await unit_of_work.session.scalars(select(IncorporatedRecord).where(
             IncorporatedRecord.building_id == self.building_id, IncorporatedRecord.category_id == selection.category_id,
             IncorporatedRecord.start < selection.end, IncorporatedRecord.end > selection.start,
-            IncorporatedRecord.first_incorporated_at <= cutoff))).all()
+            IncorporatedRecord.first_incorporated_at <= cutoff).order_by(IncorporatedRecord.start))).all()
+        # Records and stored blocks are disjoint, so each block only inspects its own ordered slice.
+        def within(rows, starts, ends, block):
+            return rows[bisect_right(ends, block.start):bisect_left(starts, block.end)]
+        stored_bounds = [r.start for r in stored], [r.end for r in stored]
+        record_bounds = [r.start for r in records], [r.end for r in records]
         projected, warnings = [], []
         for block in blocks(selection.start, selection.end, selection.granularity, selection.timezone):
             aggregate = by_bounds.get((block.start, block.end))
-            if any(r.start < block.end and r.end > block.start for r in stored) and aggregate is None:
+            local = within(records, *record_bounds, block)
+            if aggregate is None and within(stored, *stored_bounds, block):
                 raise ValueError('tzdata_reconciliation_required')
             provenance = configuration_segments(revisions, selection.category_id, block.start, block.end)
             local_warnings = []
-            crossing = tuple(r.id for r in records if r.start < block.end and r.end > block.start
-                and not (r.start >= block.start and r.end <= block.end))
+            crossing = tuple(r.id for r in local if not (r.start >= block.start and r.end <= block.end))
             if crossing:
                 local_warnings.append(HistoryWarning(code='measurement_crosses_block', start=block.start, end=block.end,
                     record_refs=crossing, detail='Mediciones que cruzan límites excluidas; no se reparte su energía.'))
-            withdrawn = tuple(r.id for r in records if r.start >= block.start and r.end <= block.end and r.detail_state == 'withdrawn')
+            withdrawn = tuple(r.id for r in local if r.start >= block.start and r.end <= block.end and r.detail_state == 'withdrawn')
             if withdrawn:
                 local_warnings.append(HistoryWarning(code='detail_withdrawn', record_refs=withdrawn,
                     detail='Detalle retirado; el agregado conserva sus aportes históricos.'))

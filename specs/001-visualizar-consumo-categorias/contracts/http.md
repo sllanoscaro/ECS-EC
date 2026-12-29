@@ -35,7 +35,8 @@ modo/fuente lógica y base actuales; no contiene correspondencias nativas ni cre
 Incluye `category_revision` positiva por categoría o null antes de la primera configuración.
 El período inicial es común a todas: extensión de mediciones conservadas del edificio,
 o día actual del edificio sin datos. La lectura de extensión/configuración comparte captura.
-La UI lo usa una sola vez si no tiene selección previa; cambiar categoría no lo reinicia.
+La UI lo usa una sola vez si no tiene selección previa y abre su último día con lecturas más
+los siete anteriores; el resto se consulta eligiendo el período. Cambiar categoría no lo reinicia.
 Sin configuración inicial, mostrar categorías ausentes y no inferir orígenes; la zona del
 contexto del edificio ya debe estar provisionada.
 

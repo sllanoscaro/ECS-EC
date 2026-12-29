@@ -1,8 +1,10 @@
 """Demo scenarios must append stable past-only intervals, including local midnight."""
 from datetime import datetime, UTC
+from decimal import Decimal
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from demo_profile import channels
 from runner import scenario
 from pas600_simulator.generator import generate_samples
 
@@ -59,7 +61,6 @@ def test_startup_1820_and_incremental_1830_keep_exact_energy(tmp_path):
     import json
     from runner import next_boundary
     from pas600_simulator.report import generate_run
-    from demo_profile import channels
     config = {'categories': [dict(c, has_meter=c['category_id'] != 'CAT-01') for c in channels()]}
     now = datetime(2026, 11, 3, 21, 20, tzinfo=UTC)
     first = scenario(now, 'America/Santiago', config)
@@ -88,17 +89,29 @@ def test_calendar_transport_is_local_only(monkeypatch, tmp_path):
     assert TransportSettings(**settings).local_calendar
 
 
-def test_measured_general_is_independent_above_partial_bounds_and_preserves_partial_signals():
-    from demo_profile import channels
+def test_measured_general_adds_a_small_remainder_and_preserves_partial_signals():
+    """The general meter follows the six building loads even when a category meter is disabled."""
+    from runner import demo_samples
     now=datetime(2026,11,4,2,45,tzinfo=UTC)
-    calculated={'categories':[dict(c,has_meter=c['category_id']!='CAT-01') for c in channels()]}
-    measured={'categories':[dict(c,has_meter=True) for c in channels()],'costs_demo':True}
-    before={r.key:r.energy for r in generate_samples(scenario(now,'America/Santiago',calculated))}
-    after=list(generate_samples(scenario(now,'America/Santiago',measured)))
-    assert all(before[r.key]==r.energy for r in after if r.category_id!='CAT-01')
+    measured={'categories':[dict(c,has_meter=True) for c in channels()]}
+    disabled={'categories':[dict(c,has_meter=c['category_id']!='CAT-07') for c in channels()]}
+    before={r.key:r.energy for r in generate_samples(scenario(now,'America/Santiago')) if r.category_id!='CAT-01'}
+    after=list(demo_samples(scenario(now,'America/Santiago',measured)))
+    assert before=={r.key:r.energy for r in after if r.category_id!='CAT-01'}
     totals={r.start:r.energy for r in after if r.category_id=='CAT-01'}
+    assert totals
     for start,total in totals.items():
-        assert total>sum(r.energy for r in after if r.start==start and r.category_id!='CAT-01')
+        loads=sum(r.energy for r in after if r.start==start and r.category_id!='CAT-01')
+        assert Decimal('0.5')<=total-loads<=Decimal('1.5')
+    assert totals=={r.start:r.energy for r in demo_samples(scenario(now,'America/Santiago',disabled)) if r.category_id=='CAT-01'}
+
+
+def test_day_with_skipped_midnight_starts_at_its_first_instant():
+    """Santiago skips00:00 on2026-09-06; that day has92 quarters from01:00."""
+    now=datetime(2026,9,6,5,0,tzinfo=UTC)
+    data=scenario(now,'America/Santiago')
+    assert data.start==datetime(2026,9,6,4,0,tzinfo=UTC)
+    assert data.end==now
 
 
 def test_source_switch_skips_crossing_intervals_without_backdating_history():

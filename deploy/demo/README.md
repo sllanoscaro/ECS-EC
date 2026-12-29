@@ -10,6 +10,31 @@ Compose carga `compose.override.yaml`: PostgreSQL, migraciones, provisión sint�
 aplicación y simulador. Solo admite ENVIRONMENT=local. Las cuentas, claves, configuración
 administrativa e historial se conservan. Una instalación ajena se rechaza.
 
+## Registros previos al arranque
+
+En cada arranque, antes de la aplicación y del simulador, `demo-setup` completa con datos
+sintéticos los intervalos que faltan hasta la medianoche local de hoy:
+
+- los últimos siete días de las siete categorías;
+- el período que usa Costos. La potencia suministrada de BT4.3 requiere los doce meses
+  completos que terminan en el mes facturado, y el reparto requiere las seis categorías
+  durante ese mes. Se factura el último mes cerrado.
+
+Para que el historial sea continuo también se incluye el mes en curso. CAT-01 comienza
+el primer día de la ventana de doce meses y CAT-02 a CAT-07, el primer día del último mes
+cerrado (o siete días antes, si fuera anterior). El día de hoy pertenece siempre al simulador.
+
+La carga nunca reemplaza una lectura existente: un arranque posterior solo rellena huecos,
+por ejemplo los días en que el equipo estuvo apagado. Las energías siguen el mismo patrón
+determinista del simulador, sin eventos ni notificaciones retroactivas, y cada registro se
+identifica con `synthetic:ecs-ec-local-demo-history-v1`. El primer arranque inserta unas
+71.000 lecturas y tarda cerca de un minuto. El resultado aparece en
+`docker compose logs demo-setup` como `history_ready`. La implementación está en
+[history.py](history.py).
+
+Consumo abre el último día con lecturas y los siete anteriores; el resto se consulta
+eligiendo el período.
+
 ## Arranque y actualización
 
 Al iniciar a las 18:20 en BUILDING_TIMEZONE, el simulador genera/publica inmediatamente
@@ -42,12 +67,14 @@ no una garantía instantánea. Verificar aceptación funcional además del trans
 
 ## Total calculado o medido
 
-El valor inicial es el total calculado de CAT-02 a CAT-07. Las barras del dashboard
-representan la energía de cada categoría dividida por la energía total del mismo día;
-la categoría de mayor consumo no se usa como escala. En
-`/administracion/consumo/`, elegir «Origen de la energía total»: total calculado o
-medidor propio. Para el segundo, elegir «Demo CAT-01» y guardar. Su canal independiente
-no tiene por qué coincidir con la suma de categorías. Las elecciones sobreviven reinicios.
+El valor inicial es el medidor general propio, «Demo CAT-01», porque Costos necesita el
+suministro medido durante todo su período. Su lectura es la suma de las seis categorías más
+un remanente de 0,5 a 1,5 kWh por cuarto de hora, que Costos muestra como «Sin asignar».
+Las barras del dashboard representan la energía de cada categoría dividida por la energía
+total del mismo día; la categoría de mayor consumo no se usa como escala. En
+`/administracion/consumo/`, «Origen de la energía total» permite elegir el total calculado
+o el medidor propio. Las elecciones sobreviven reinicios, y una instalación creada con total
+calculado lo conserva hasta que se cambie o se reinicie explícitamente su consumo.
 Los cambios son prospectivos: el historial conserva su origen y un intervalo que cruza
 el cambio puede quedar excluido. Reiniciar servicios no reescribe ese historial.
 
@@ -58,7 +85,9 @@ aunque la última lectura disponible sea anterior. Antes del primer cierre muest
 
 ## Preparar la vista de Costos
 
-La preparación es una operación explícita, solo para el edificio sintético local. No se ejecuta al abrir Costos, al consultar ni al reiniciar. Conserva las cuentas, los registros anteriores y las revisiones administrativas. Antes de ejecutarla, guardar un respaldo protegido con `pg_dump` según [la guía de operación](../README.md).
+Con el medidor general vigente desde el inicio, `demo-setup` prepara Costos en cada arranque: calcula el último mes cerrado con el historial sintético y registra una boleta y un contraste ilustrativos. Cada mes cerrado se calcula una sola vez y conserva los anteriores. Si un administrador cambió el suministro, el perfil o el cálculo, no se sobrescriben: el registro muestra `costs_not_prepared` y el arranque continúa. Nada se calcula al abrir Costos ni al consultar.
+
+El resto de esta sección es la operación explícita para una instalación creada con total calculado, solo para el edificio sintético local. Conserva las cuentas, los registros anteriores y las revisiones administrativas. Antes de ejecutarla, guardar un respaldo protegido con `pg_dump` según [la guía de operación](../README.md).
 
 Construir y arrancar app y simulador actualizados; después copiar los dos archivos del preparador y ejecutarlo dentro de la aplicación:
 
@@ -75,11 +104,11 @@ El nombre del contenedor debe comprobarse con `docker compose ps` si el proyecto
 
 1. Activa CAT-01 como medidor simulado propio a partir del instante de configuración. Los totales calculados anteriores conservan su origen. El intervalo que cruza el cambio se omite; el simulador publica desde la primera frontera de cuarto de hora posterior, sin lecturas futuras ni reenvíos incompatibles.
 2. Prepara un suministro y un perfil publicado claramente ilustrativos: energía 100 CLP/kWh, transmisión 8 CLP/kWh, fijo 2000 CLP por ciclo de muestra, potencia 1000 CLP/kW, punta 500 CLP/kW e IVA ilustrativo 0,19 sobre los conceptos declarados. No son tarifas reales ni una política comercial. La muestra de corta duración no prorratea cargos mensuales reales.
-3. Si aún no llegó un intervalo físico completo, responde `waiting_for_physical_interval`. Tras el siguiente cierre válido, repetir el mismo comando. No se insertan intervalos ni históricos ficticios en PostgreSQL para evitar la espera.
-4. Con mediciones, crea un ciclo de muestra, su cálculo, una boleta sintética y el contraste exacto. La boleta usa conceptos disponibles con una diferencia ilustrativa del 1 % y conceptos documentales de demanda; los no calculables quedan excluidos del contraste. La demanda y sus impuestos permanecen incompletos mientras no exista su histórico requerido. El cargo de energía y el gráfico por categoría sí pueden estar disponibles.
+3. Si aún no llegó un intervalo físico completo, responde `waiting_for_physical_interval`. Tras el siguiente cierre válido, repetir el mismo comando. Este comando no inserta intervalos; los registros previos los completa únicamente el arranque.
+4. Con mediciones del último mes cerrado completo, crea su ciclo; si no lo están, usa un tramo reciente como ciclo de muestra. Guarda su cálculo, una boleta sintética y el contraste exacto. La boleta usa conceptos disponibles con una diferencia ilustrativa del 1 % y conceptos documentales de demanda; los no calculables quedan excluidos del contraste. En un ciclo de muestra, la demanda y sus impuestos permanecen incompletos por falta de su histórico. El cargo de energía y el gráfico por categoría sí pueden estar disponibles.
 5. Conserva el primer ciclo al repetir: no duplica cálculos, boletas ni contrastes. Una fuente/perfil modificado posteriormente por el administrador no se sobrescribe. El estado queda en `demo_data`, archivo privado `costs-demo-v1.json`; no contiene credenciales.
 
-El canal general genera una señal sintética independiente, superior a las cotas de las categorías activas; no recalcula ni reetiqueta el historial aceptado. El remanente se muestra honestamente como «Sin asignar». Las energías de las seis categorías no cambian al activar el canal general.
+El canal general publica la suma de las categorías más su remanente; no recalcula ni reetiqueta el historial aceptado. El remanente se muestra como «Sin asignar». Las energías de las seis categorías no cambian al activar el canal general.
 
 Para una revisión visual se puede añadir `--export-preview /acquisition/costs-demo-preview.json`; guarda respuestas del backend real con permiso 0600, sin identidad ni sesiones. Es un artefacto de comprobación, no una ruta pública ni datos incrustados en el frontend. El informe de ejecución está en [costs-demo.md](../../docs/costs-demo.md).
 
@@ -107,8 +136,9 @@ docker compose -f compose.yaml up -d --build --wait app
 Con app y simulador detenidos, realizar un respaldo PostgreSQL completo en formato custom,
 comprobar su lista con pg_restore y conservarlo fuera del repositorio. `reset.py` requiere
 ese archivo, contexto sintético y ausencia de configuración de costos. Conserva cuentas
-y auditoría; reinicia consumo/adquisición y reprovisiona las fuentes elegidas con vigencia
-histórica, para poblar el día completo. Es una acción explícita, nunca parte del arranque.
+y auditoría; reinicia consumo/adquisición y reprovisiona las fuentes elegidas, con el medidor
+general propio y vigencia desde el inicio del período de Costos. El arranque siguiente carga
+los registros previos. Es una acción explícita, nunca parte del arranque.
 
 ```sh
 docker compose stop simulator app

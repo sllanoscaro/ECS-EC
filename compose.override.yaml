@@ -11,9 +11,15 @@ services:
       BUILDING_TIMEZONE: ${BUILDING_TIMEZONE:-America/Santiago}
       IDENTITY_BUILDING_ID: ${IDENTITY_BUILDING_ID:-00000000-0000-0000-0000-000000000001}
       PAS600_MAINTENANCE_PROCESSES: process:pas600-demo
+      PYTHONPATH: /simulator-src
+      IDENTITY_CSRF_KEY: ${IDENTITY_CSRF_KEY:-}
+      IDENTITY_LOGIN_BUCKET_KEY: ${IDENTITY_LOGIN_BUCKET_KEY:-}
+      IDENTITY_PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
+      IDENTITY_DEVELOPMENT_HTTP: "${IDENTITY_DEVELOPMENT_HTTP:-false}"
     volumes:
       - demo_data:/demo
       - ./deploy/demo:/runner:ro
+      - ./tools/pas600_simulator/src:/simulator-src:ro
     command: [/app/.venv/bin/python, /runner/setup.py]
     depends_on:
       migrate:

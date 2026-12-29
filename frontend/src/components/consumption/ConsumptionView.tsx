@@ -11,6 +11,7 @@ import { QueryState } from "./QueryState";
 import { useConsumptionQuery } from "./useConsumptionQuery";
 import { PeriodMetrics } from './PeriodMetrics';
 import { Icon } from '../identity/Icon';
+import { recentPeriod } from './wallTime';
 
 /** Load catalog only at runtime; the guard unmounts all private state when the session changes. */
 export function ConsumptionView() {
@@ -32,7 +33,7 @@ function ConsumptionContent() {
     const controller = new AbortController();
     setCatalogError(false);
     void consumptionApi.catalog(controller.signal).then(value => {
-      if (active) { setCatalog(value); setPeriod(previous => previous ?? value.default_period); }
+      if (active) { setCatalog(value); setPeriod(previous => previous ?? recentPeriod(value.default_period)); }
     }).catch(() => { if (active) setCatalogError(true); });
     return () => { active = false; controller.abort(); };
   }, [catalogAttempt]);
