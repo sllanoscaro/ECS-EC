@@ -1,5 +1,6 @@
 """005 uses actual002 calendar buckets and prints both local occurrences at a DST fold."""
 
+from collections import Counter
 from io import BytesIO
 from uuid import UUID
 import pytest
@@ -77,5 +78,5 @@ async def test_dst_day_has_twenty_five_blocks_and_two_offsets(
     content = (await costs_client.get(status["download_path"])).content
     reader = PdfReader(BytesIO(content))
     operations = ContentStream(reader.pages[0]["/Contents"], reader).operations
-    assert sum(op == b"re" for _, op in operations) == 25
-    assert "01:00 -0400" in text and "01:00 -0500" in text and "Horas repetidas" in text
+    assert max(Counter(float(args[1]) for args, op in operations if op == b"re").values()) == 25
+    assert "01:00 UTC-04:00" in text and "01:00 UTC-05:00" in text and "Horas repetidas" in text

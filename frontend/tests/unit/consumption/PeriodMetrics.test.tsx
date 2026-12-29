@@ -1,7 +1,7 @@
 /** Period statistics use the same available values as the table, preserving exact arithmetic. */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { periodMetrics } from '../../../src/components/consumption/periodMetrics';
+import { periodMetrics } from '../../../src/components/consumption/periodStatistics';
 import { PeriodMetrics } from '../../../src/components/consumption/PeriodMetrics';
 import type { AggregateQueryResult } from '../../../src/lib/api/consumption';
 import { blocks } from './history-fixtures';

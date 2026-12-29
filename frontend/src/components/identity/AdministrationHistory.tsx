@@ -8,16 +8,25 @@ import { Instant } from "../Instant";
 import { actionLabel, resultLabels } from "./auditLabels";
 import { SessionGuard, useSession } from "./SessionProvider";
 
+const resultTones: Record<string, string> = { denied: "status--error", rejected: "status--warning" };
+
 /** Render stable trusted actors and safe target/result references; never original payloads or edit/delete controls. */
 export function HistoryTable({ items }: { items: AdministrationEntry[] }) {
   if (!items.length) return <p className="empty-state">No hay registros en este período.</p>;
-  return <div className="table-scroll"><table className="record-table record-table--top"><caption>Historial administrativo · UTC</caption><thead><tr><th>Fecha (UTC)</th><th>Actor</th><th>Acción</th><th>Destino</th><th>Resultado</th><th>Referencia</th></tr></thead><tbody>{items.map((entry) => <tr key={entry.id}>
-    <td><Instant value={entry.occurred_at} timezone="UTC" /></td>
-    <td>{entry.actor.kind === "process" ? `Proceso: ${entry.actor.process_code}` : entry.actor.kind === "account" ? <>Cuenta<span className="reference">{entry.actor.account_id}</span></> : "No autenticado"}</td>
-    <td>{actionLabel(entry.action)}<span className="reference nowrap">{entry.action}</span></td>
-    <td>{entry.target.revision === null ? "Sin revisión" : `Revisión ${entry.target.revision}`}<span className="reference">{entry.target.module} / {entry.target.entity_type} / {entry.target.id ?? "Sin objeto"}</span></td>
-    <td><span className={`status ${entry.result === "allowed" ? "" : "status--error"}`}>{resultLabels[entry.result] ?? entry.result}</span><span className="reference">{entry.reason_code}</span></td><td><span className="reference">{entry.operation_ref}</span></td>
-  </tr>)}</tbody></table></div>;
+  return <>
+    <p className="history-scroll-hint section-description">Desplaza la tabla para ver el actor, el destino y la referencia.</p>
+    <div className="table-scroll" role="region" aria-labelledby="history-caption" tabIndex={0}><table className="record-table record-table--top history-table"><caption id="history-caption" className="sr-only">Historial administrativo · UTC</caption>
+      <thead><tr><th scope="col">Fecha (UTC)</th><th scope="col">Acción</th><th scope="col">Resultado</th><th scope="col">Actor</th><th scope="col">Destino</th><th scope="col">Referencia</th></tr></thead>
+      <tbody>{items.map((entry) => <tr key={entry.id}>
+        <td><Instant value={entry.occurred_at} timezone="UTC" /></td>
+        <td>{actionLabel(entry.action)}<span className="reference nowrap">{entry.action}</span></td>
+        <td><span className={`status ${resultTones[entry.result] ?? ""}`}>{resultLabels[entry.result] ?? entry.result}</span><span className="reference">{entry.reason_code}</span></td>
+        <td>{entry.actor.kind === "process" ? `Proceso: ${entry.actor.process_code}` : entry.actor.kind === "account" ? <>Cuenta<span className="reference">{entry.actor.account_id}</span></> : "No autenticado"}</td>
+        <td>{entry.target.module} / {entry.target.entity_type}<span className="reference">{entry.target.id ?? "Sin objeto"}</span><span className="reference">{entry.target.revision === null ? "Sin revisión" : `Revisión ${entry.target.revision}`}</span></td>
+        <td><span className="reference">{entry.operation_ref}</span></td>
+      </tr>)}</tbody>
+    </table></div>
+  </>;
 }
 
 /** Fetch only after current admin permission; stale or invalidated responses cannot refill private history. */
@@ -70,17 +79,20 @@ export function AdministrationHistory() {
     setApplied(values); void load(values);
   }
   return <SessionGuard permission="administration.history.read">
-    <form className="panel admin-form" onSubmit={submit}>
+    <form className="panel admin-form admin-form--filters" aria-labelledby="history-filters-title" onSubmit={submit}>
+      <h2 id="history-filters-title">Filtros de consulta</h2>
       <fieldset>
         <label>Desde (UTC)<input type="datetime-local" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value })} /></label><label>Hasta (UTC)<input type="datetime-local" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value })} /></label>
-        <label>Acción<input placeholder="identity.account.created" value={filters.action} onChange={(event) => setFilters({ ...filters, action: event.target.value })} /></label><label>Resultado<select value={filters.result} onChange={(event) => setFilters({ ...filters, result: event.target.value })}><option value="">Todos</option><option value="allowed">Permitido</option><option value="denied">Denegado</option><option value="rejected">Rechazado</option></select></label>
+        <label>Acción<input placeholder="identity.account.created" value={filters.action} onChange={(event) => setFilters({ ...filters, action: event.target.value })} /></label><label>Resultado<select id="history-result" value={filters.result} onChange={(event) => setFilters({ ...filters, result: event.target.value })}><option value="">Todos</option>{Object.entries(resultLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>UUID del actor<input value={filters.actor_id} onChange={(event) => setFilters({ ...filters, actor_id: event.target.value })} /></label><label>UUID del destino<input value={filters.target_id} onChange={(event) => setFilters({ ...filters, target_id: event.target.value })} /></label>
       </fieldset>
-      <div className="actions"><button className="primary-button" disabled={busy}>Consultar historial</button></div>
+      <div className="actions"><button id="history-submit" className="primary-button" disabled={busy}>Consultar historial</button></div>
     </form>
-    <section className="panel" aria-label="Registros">
-      {busy ? <p role="status">Cargando historial…</p> : error ? <p role="alert">{error}</p> : <HistoryTable items={items} />}
-      {cutoff && <p className="cost-footnote">Corte de consulta: <Instant value={cutoff} /></p>}
+    <section className="panel history-results" aria-labelledby="history-entries-title">
+      <div className="admin-toolbar"><h2 id="history-entries-title">Registro de acciones</h2>
+        {cutoff && <p className="admin-meta">Corte de consulta: <Instant value={cutoff} /></p>}
+      </div>
+      {busy ? <p className="loading-state" role="status">Cargando historial…</p> : error ? <p className="notice notice--error" role="alert">{error}</p> : <HistoryTable items={items} />}
       {cursor && <div className="pager"><button onClick={() => void load(applied, cursor)}>Página siguiente</button></div>}
     </section>
   </SessionGuard>;

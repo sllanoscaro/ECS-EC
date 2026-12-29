@@ -1,6 +1,7 @@
 /** Calendar refresh regressions: no polling, stable visible readings, manual recovery and timer cleanup. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import '@testing-library/jest-dom/vitest';
 import { Dashboard } from '../../../src/components/consumption/Dashboard';
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../../../src/lib/api/session', () => ({ apiRequest: request, sessionActivityHeaders: (kind: string) => ({ activity: kind }) }));
@@ -86,14 +87,15 @@ it.each(['0', null])('does not display a full bar when the daily total is %s', a
   expect(container.querySelector<HTMLElement>('.category-track > span')?.style.width).toBe('0%');
 });
 
-it('uses the requested coverage description and shows100% without an incomplete warning', async () => {
+it('exposes the time-based coverage formula and shows100% without an incomplete warning', async () => {
   /** A fully covered closed period must not be labelled incomplete because a new quarter is open. */
   request.mockResolvedValue({ ...snapshot, coverage_end_at: '2026-11-03T18:15:00-03:00', categories: [
     { ...snapshot.categories[0], coverage_percent: '100.00', state: 'available' },
   ] });
   render(<Dashboard />); await settle();
   expect(screen.getByText(/^100,0 %$/)).toBeTruthy();
-  expect(screen.getByText('Porcentaje de intervalos registrados correctamente')).toBeTruthy();
+  const formula = screen.getByRole('button', { name: 'Ver fórmula · Porcentaje de cobertura' });
+  expect(formula).toHaveAccessibleDescription(/duración cubierta ÷ tiempo desde medianoche/);
   expect(screen.queryByText(/Datos incompletos: la cobertura/)).toBeNull();
 });
 

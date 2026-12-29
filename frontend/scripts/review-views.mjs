@@ -282,7 +282,7 @@ async function capture(path, viewport, role, scenario) {
         if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(await page.getByLabel(label,{exact:true}).inputValue())) throw new Error('Filter still shows seconds.');
       }
       if (await page.locator('.values-panel .section-description').textContent().then(text => text.includes('Corte:'))) throw new Error('Cutoff text remains.');
-      const metricLabels = await page.locator('.period-metrics dt').allTextContents();
+      const metricLabels = await page.locator('.period-metrics dt').evaluateAll(items => items.map(item => item.firstChild.textContent));
       if (JSON.stringify(metricLabels) !== JSON.stringify(['Consumo máximo','Consumo mínimo','Media por intervalo','Consumo acumulado','Intervalos con datos'])) throw new Error('Period metric order mismatch.');
       if (await page.locator('.period-metrics>p').count()) throw new Error('Metric explanatory text remains.');
       await page.getByRole('heading',{name:'Consumo energético',exact:true}).waitFor();

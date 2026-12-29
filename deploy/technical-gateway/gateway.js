@@ -108,8 +108,8 @@ async function read(r) {
                 Object.keys(args).forEach(key => { if (!['start', 'end', 'query'].includes(key)) throw Error(); });
                 timeRange(args);
                 target = '/_loki' + path.slice('/logs'.length);
-            } else if (/^\/jaeger\/api\/(?:v3\/)?(?:services|operations|traces)$/.test(path) || /^\/jaeger\/api\/(?:v3\/)?traces\/[0-9a-f]{32}$/.test(path) || path === '/jaeger/api/services/ecs-ec/operations') {
-                if (path === '/jaeger/api/v3/traces') {
+            } else if (/^\/jaeger\/api\/(?:v3\/)?(?:services|operations|traces)$/.test(path) || /^\/jaeger\/api\/(?:v3\/)?traces\/[0-9a-f]{32}$/.test(path) || path === '/jaeger/api/v3/trace-summaries' || path === '/jaeger/api/services/ecs-ec/operations') {
+                if (path === '/jaeger/api/v3/traces' || path === '/jaeger/api/v3/trace-summaries') {
                     const allowed = ['query.serviceName', 'query.operationName', 'query.startTimeMin', 'query.startTimeMax',
                         'query.durationMin', 'query.durationMax', 'query.searchDepth', 'query.rawTraces',
                         'query.filter'];

@@ -1,6 +1,30 @@
 """Measured005 text layout: fixed10pt floor, explicit boxes, wrapping and functional overflow errors."""
 
 from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.lib.colors import HexColor
+from typing import TypedDict
+
+BRAND = HexColor("#0D4A37")
+INK = HexColor("#111817")
+MUTED = HexColor("#4B5750")
+RULE = HexColor("#DCE2DF")
+TINT = HexColor("#EEF4F0")
+
+
+class TextBox(TypedDict):
+    text: str
+    x: float
+    y: float
+    width: float
+    height: float
+    font_size: float
+    section: str
+
+
+class LayoutManifest(TypedDict):
+    version: int
+    boxes: list[TextBox]
+    sections: list[str]
 
 
 class CompositionError(ValueError):

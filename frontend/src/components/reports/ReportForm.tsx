@@ -1,8 +1,9 @@
 /**005 calendar selection and race-safe private state, integrated with006 cleanup and background polling. */
 'use client';
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {createReport,reportStatus,type Report,type Selection} from '../../lib/api/reports';
 import {Problem,subscribePrivateCleanup} from '../../lib/api/session';
+import {ReportPreview} from './ReportPreview';
 import {ReportStatus} from './ReportStatus';
 import {consumptionApi} from '../../lib/api/consumption';
 
@@ -11,15 +12,24 @@ export function ReportForm() {
  const edited=useRef(false);
  const [scale,setScale]=useState<Selection['scale']>('mensual');
  const [date,setDate]=useState('');const [year,setYear]=useState('');const [month,setMonth]=useState('');
- const [zone,setZone]=useState('');
+ const [calendar,setCalendar]=useState<{timezone:string; latestYear:number}|null>(null);
  const [report,setReport]=useState<Report|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
  const [refresh,setRefresh]=useState(0);const generation=useRef(0);const key=useRef<{body:string;value:string}|null>(null);
- useEffect(()=>subscribePrivateCleanup(()=>{generation.current++;setReport(null);setZone('');setError('');setBusy(false);key.current=null;}),[]);
  useEffect(()=>{
-  /** Read the authoritative building timezone without inventing one from the browser or build host. */
-  const controller=new AbortController();const epoch=generation.current;
-  void consumptionApi.catalog(controller.signal).then(value=>{if(epoch===generation.current)setZone(value.timezone);}).catch(()=>{});
-  return ()=>controller.abort();
+  /** The building calendar defines the latest selectable year. */
+  const controller=new AbortController();
+  const unsubscribe=subscribePrivateCleanup(()=>{
+   controller.abort();generation.current++;setReport(null);setCalendar(null);setError('');setBusy(false);key.current=null;
+  });
+  void consumptionApi.catalog(controller.signal).then(value=>{
+   if(controller.signal.aborted)return;
+   if(typeof value.timezone!=='string'||!value.timezone||typeof value.cutoff_at!=='string')throw new TypeError('Building calendar requires a timezone and cutoff timestamp.');
+   const year=Number(new Intl.DateTimeFormat('en',{timeZone:value.timezone,year:'numeric'}).format(new Date(value.cutoff_at)));
+   setCalendar({timezone:value.timezone,latestYear:Math.min(year,9998)});
+  }).catch(failure=>{
+   if(!controller.signal.aborted)setError(failure instanceof Problem?failure.message:'No se pudo cargar el calendario del edificio. Recargue la página.');
+  });
+  return ()=>{unsubscribe();controller.abort();};
  },[]);
  useEffect(()=>{
   /** A static query parameter selects a private server result without embedding it in the exported page. */
@@ -47,18 +57,29 @@ export function ReportForm() {
   finally{if(epoch===generation.current)setBusy(false);}
  }
  const pending=report&&['pendiente','generando'].includes(report.state);
+ const latestYear=calendar?.latestYear??0;
+ const yearOptions=useMemo(()=>Array.from({length:latestYear},(_,index)=>{
+  const option=latestYear-index;
+  return <option key={option} value={option}>{option}</option>;
+ }),[latestYear]);
  return <>
   <p className="account-description">Elija un día, mes o año. El PDF reúne consumo, cobertura y costos en una página A4, con el corte de datos indicado.</p>
-  <section className="panel" aria-labelledby="report-period-title"><h2 id="report-period-title">Período del reporte</h2>{zone&&<p className="report-help">Zona horaria del edificio: {zone}</p>}
-   <form className="report-form" onSubmit={submit}>
-    <label>Tipo de reporte<select value={scale} onChange={e=>{edited.current=true;setScale(e.target.value as Selection['scale']);}}><option value="diario">Diario</option><option value="mensual">Mensual</option><option value="anual">Anual</option></select></label>
-    {scale==='diario'?<label>Fecha<input required type="date" value={date} onChange={e=>{edited.current=true;setDate(e.target.value);}}/></label>:<label>Año<input required type="number" min="1" max="9998" value={year} onChange={e=>{edited.current=true;setYear(e.target.value);}}/></label>}
-    {scale==='mensual'&&<label>Mes<select required value={month} onChange={e=>{edited.current=true;setMonth(e.target.value);}}><option value="">Seleccione un mes</option>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2024,i,1)))}</option>)}</select></label>}
-    <button className="primary-button" type="submit" disabled={busy||!!pending}>{busy?'Confirmando solicitud…':'Generar PDF'}</button>
-   </form>
-   <p className="report-help">Los períodos en curso incluyen información provisional. Los períodos futuros no están disponibles.</p>
-   {error&&<p role="alert" className="notice notice--error">{error}</p>}
-  </section>
-  {report&&<ReportStatus report={report} onRefresh={()=>setRefresh(n=>n+1)}/>}
+  <div className="report-workspace">
+   <div>
+    <section className="panel" aria-labelledby="report-period-title">
+     <h2 id="report-period-title">Período del reporte</h2>
+     {calendar&&<p className="report-help">Zona horaria del edificio: {calendar.timezone}</p>}
+     <form className="report-form" onSubmit={submit}>
+      <label>Tipo de reporte<select value={scale} onChange={e=>{edited.current=true;setScale(e.target.value as Selection['scale']);}}><option value="diario">Diario</option><option value="mensual">Mensual</option><option value="anual">Anual</option></select></label>
+      {scale==='diario'?<label>Fecha<input required type="date" value={date} onChange={e=>{edited.current=true;setDate(e.target.value);}}/></label>:<label>Año<select required disabled={!calendar} value={year} onChange={e=>{edited.current=true;setYear(e.target.value);}}><option value="">Seleccione un año</option>{yearOptions}</select></label>}
+      {scale==='mensual'&&<label>Mes<select required value={month} onChange={e=>{edited.current=true;setMonth(e.target.value);}}><option value="">Seleccione un mes</option>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2024,i,1)))}</option>)}</select></label>}
+      <button type="submit" className="primary-button" disabled={busy||!!pending||(!calendar&&scale!=='diario')}>{busy?'Confirmando solicitud…':'Generar PDF'}</button>
+     </form>
+     {error&&<p role="alert" className="notice notice--error">{error}</p>}
+    </section>
+    {report&&<ReportStatus key={report.id} report={report} onRefresh={()=>setRefresh(n=>n+1)}/>}
+   </div>
+   <ReportPreview report={report} preparing={busy||!!pending}/>
+  </div>
  </>;
 }

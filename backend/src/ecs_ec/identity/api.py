@@ -27,7 +27,7 @@ def route_action(method, path):
     if path == "/api/v1/reports" or path.startswith("/api/v1/reports/"):
         return "reports.generate" if method == "POST" else "reports.read"
     if path.startswith("/api/v1/costs/"):
-        if path in {"/api/v1/costs/supply", "/api/v1/costs/profiles"}:
+        if path in {"/api/v1/costs/supply", "/api/v1/costs/profiles", "/api/v1/costs/demand-periods"}:
             return "costs.configuration.read" if method == "GET" else "costs.configuration.manage"
         if method == "GET":
             return "costs.read"

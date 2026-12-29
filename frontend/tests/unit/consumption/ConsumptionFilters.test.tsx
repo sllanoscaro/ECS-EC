@@ -16,14 +16,14 @@ it('shows minutes and leaves category edits unapplied until Consultar, retaining
   fireEvent.change(screen.getByLabelText('Categoría'), {target:{value:'CAT-05'}});
   expect(apply).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'Consultar'}));
-  expect(apply).toHaveBeenCalledExactlyOnceWith('CAT-05',period);
+  expect(apply).toHaveBeenCalledExactlyOnceWith('CAT-05',period,'range');
 });
 it('edits a minute boundary with zero seconds while preserving the untouched end', () => {
   const apply = vi.fn();
   render(<ConsumptionFilters catalog={catalog} category="CAT-01" period={period} apply={apply} />);
   fireEvent.change(screen.getByLabelText('Desde'), {target:{value:'2026-01-01T01:15'}});
   fireEvent.click(screen.getByRole('button',{name:'Consultar'}));
-  expect(apply).toHaveBeenCalledWith('CAT-01',{...period,start:'2026-01-01T01:15:00-03:00'});
+  expect(apply).toHaveBeenCalledWith('CAT-01',{...period,start:'2026-01-01T01:15:00-03:00'},'range');
 });
 it('requires an explicit offset after editing a repeated minute and rejects a missing local hour', () => {
   const apply = vi.fn();
@@ -38,4 +38,16 @@ it('requires an explicit offset after editing a repeated minute and rejects a mi
   fireEvent.change(screen.getByLabelText('Desde'), {target:{value:'2026-09-06T00:30'}});
   fireEvent.click(screen.getByRole('button',{name:'Consultar'}));
   expect(apply).not.toHaveBeenCalled();
+});
+it.each([
+  ['2026-11-30', '2026-11-30T00:00:00-03:00', '2026-12-01T00:00:00-03:00'],
+  ['2026-04-04', '2026-04-04T00:00:00-03:00', '2026-04-05T00:00:00-04:00'],
+  ['2026-09-06', '2026-09-06T01:00:00-03:00', '2026-09-07T00:00:00-03:00'],
+])('queries the entire local day %s, including its last reading', (date, start, end) => {
+  const apply = vi.fn();
+  const { container } = render(<ConsumptionFilters catalog={catalog} category="CAT-01" period={period} apply={apply} />);
+  fireEvent.change(container.querySelector('#consumption-day')!, {target:{value:date}});
+  expect(apply).not.toHaveBeenCalled();
+  fireEvent.click(container.querySelector('#consult-consumption')!);
+  expect(apply).toHaveBeenCalledExactlyOnceWith('CAT-01', {start, end, timezone:period.timezone}, 'day');
 });

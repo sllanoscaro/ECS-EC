@@ -1,5 +1,6 @@
 """005 formatting consumes producer subtotals/pairs as supplied, keeping incompatible bases separate."""
 
+from datetime import UTC, datetime
 from types import SimpleNamespace as N
 from ecs_ec.reports.financial_summary import costs_lines, comparison_lines
 from ecs_ec.reports.formatting import money
@@ -9,10 +10,8 @@ def test_available_sixty_and_exact_paired_forty_thirty_eight_two():
     """Presentation does not substitute the larger available scope for the producer's two-pair subset."""
     cycles = [
         N(
-            start_at=N(date=lambda: "2026-01-01"),
-            end_at=N(
-                date=lambda: "2026-01-02", isoformat=lambda: "2026-01-02T00:00:00Z"
-            ),
+            start_at=datetime(2026, 1, 1, 3, tzinfo=UTC),
+            end_at=datetime(2026, 1, 2, 3, tzinfo=UTC),
             comparison_status="available" if i != 1 else "no_bill",
             comparison=None,
             bill=None,
@@ -22,6 +21,7 @@ def test_available_sixty_and_exact_paired_forty_thirty_eight_two():
     source = N(
         financial_snapshot=N(
             cycles=cycles,
+            timezone="America/Santiago",
             complete_cycle_count=3,
             partial_cycle_count=0,
             uncalculable_cycle_count=0,
@@ -44,6 +44,7 @@ def test_available_sixty_and_exact_paired_forty_thirty_eight_two():
         )
     )
     assert "60 CLP (neto)" in " ".join(costs_lines(source))
+    assert "1 ene 2026 a 2 ene 2026" in " ".join(costs_lines(source))
     text = " ".join(comparison_lines(source))
     assert (
         "2 pares" in text

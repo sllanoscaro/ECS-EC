@@ -3,7 +3,7 @@
   "title": "ECS-EC — notificaciones: operaciones e intentos",
   "editable": false,
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "timezone": "utc",
   "refresh": "15s",
   "time": {
@@ -16,12 +16,102 @@
   ],
   "panels": [
     {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Tiempo de los intentos de envío SMTP",
+      "description": "La mediana muestra el intento típico. El p95 permite ver cuánto tardan los intentos más lentos de cada tramo de cinco minutos. Se mide hasta el resultado del transporte SMTP. Los intervalos sin intentos observados quedan vacíos.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "ecs-loki"
+      },
+      "interval": "5m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "axisLabel": "Duración",
+            "spanNulls": false,
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 5,
+            "insertNulls": 300000
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mediana"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.5, {service_name=\"ecs-ec\",environment=\"$environment\",operation=\"notification.smtp\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |= \"${operation_ref:percentencode}\" | json terminal=\"event\", duration=\"duration_ms\" | terminal=\"notification.delivery.attempt.completed\" | duration!=\"\" | unwrap duration | __error__=\"\" [5m]) by (operation)",
+          "legendFormat": "Mediana",
+          "queryType": "range",
+          "step": "5m"
+        },
+        {
+          "refId": "B",
+          "expr": "quantile_over_time(0.95, {service_name=\"ecs-ec\",environment=\"$environment\",operation=\"notification.smtp\",operation=~\"$operation\",outcome=~\"$outcome\",severity=~\"$severity\"} |= \"${operation_ref:percentencode}\" | json terminal=\"event\", duration=\"duration_ms\" | terminal=\"notification.delivery.attempt.completed\" | duration!=\"\" | unwrap duration | __error__=\"\" [5m]) by (operation)",
+          "legendFormat": "p95",
+          "queryType": "range",
+          "step": "5m"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 1,
       "type": "text",
       "title": "Política y cobertura esperadas",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 9,
         "w": 24,
         "h": 3
       },
@@ -36,7 +126,7 @@
       "title": "Continuidad, métricas y diagnóstico · UTC",
       "gridPos": {
         "x": 0,
-        "y": 3,
+        "y": 12,
         "w": 24,
         "h": 20
       },
@@ -51,7 +141,7 @@
       "title": "Registros de intentos SMTP · referencias opacas, aceptación y rechazos",
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 32,
         "w": 24,
         "h": 12
       },
@@ -112,8 +202,8 @@
         "type": "custom",
         "query": "notification.configure,notification.query,notification.plan,notification.evaluate,notification.dispatch,notification.smtp",
         "current": {
-          "text": "notification.evaluate",
-          "value": "notification.evaluate"
+          "text": "notification.smtp",
+          "value": "notification.smtp"
         },
         "includeAll": false,
         "allValue": null,
@@ -152,10 +242,10 @@
         "name": "operation_ref",
         "label": "Operación/publicación opaca",
         "type": "textbox",
-        "query": ".*",
+        "query": "",
         "current": {
-          "text": ".*",
-          "value": ".*"
+          "text": "",
+          "value": ""
         }
       }
     ]

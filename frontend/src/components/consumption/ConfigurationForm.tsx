@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { categoryColors } from "../../lib/visual";
 import { consumptionApi, type Category, type CategoryId, type Configuration, type ConfigurationInput, type SourceEntry, type AvailableSource } from "../../lib/api/consumption";
 import { Problem } from "../../lib/api/session";
 
@@ -65,40 +66,55 @@ export function ConfigurationForm({ configuration, timezone, categories, availab
     catch { setError("No se pudo recargar la configuración."); }
     finally { setBusy(false); }
   }
-  return <form className="panel admin-form" onSubmit={submit}>
-    <h2>Configuración de consumo</h2>
-    {current && <p>Revisión actual: {current.revision}. Los cambios rigen al aplicar; se conserva la historia.</p>}
-    <fieldset disabled={busy}>
-      <legend>Contexto y fuentes</legend>
-      <label>Zona IANA del edificio<input required value={zone} onChange={event => { setZone(event.target.value); }} /></label>
-      {!current && <label>Vigencia inicial (ISO 8601 con offset)<input required value={effective} onChange={event => { setEffective(event.target.value); }} placeholder="2026-01-01T00:00:00-03:00" /></label>}
-      {categories.map(category => {
-        /** Keep every category configurable, including an absent total and an entirely empty basis. */
-        const entry = entries.find(item => item.category_id === category.id)!;
-        return <fieldset key={category.id}><legend>{category.id} · {category.name}</legend>
-          {category.id === "CAT-01" ? <label>Origen de la energía total
-            <select value={entry.has_meter ? "measured" : "calculated"} onChange={event => {
-              edit(category.id, event.target.value === "measured" ? { has_meter: true } : { has_meter: false, source_id: null, source_label: null });
-            }}><option value="calculated">Total calculado de las categorías</option><option value="measured">Medidor propio del total</option></select>
-          </label> : <label><input type="checkbox" checked={entry.has_meter} onChange={event => { edit(category.id, event.target.checked ? { has_meter: true } : { has_meter: false, source_id: null, source_label: null }); }} />Con medidor {category.id}</label>}
-          {category.id === "CAT-01" && entry.has_meter && availableSources.length > 0 && <label>Medidor del total
-            <select value={entry.source_id ?? ""} onChange={event => {
-              const source = availableSources.find(item => item.source_id === event.target.value);
-              if (source) edit(category.id, source);
-            }}><option value="">Seleccionar fuente existente</option>{availableSources.map(source => <option key={source.source_id} value={source.source_id}>{source.source_label}</option>)}</select>
-          </label>}
-          {entry.has_meter && <>
-            <label>Fuente UUID {category.id}<input required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" value={entry.source_id ?? ""} onChange={event => { edit(category.id, { source_id: event.target.value }); }} /></label>
-            <label>Etiqueta {category.id}<input required maxLength={200} value={entry.source_label ?? ""} onChange={event => { edit(category.id, { source_label: event.target.value }); }} /></label>
-          </>}
-        </fieldset>;
-      })}
-      <p>{entries.find(entry => entry.category_id === "CAT-01")?.has_meter ? "Total medido: se usa exclusivamente su fuente." : basis.length ? `Total calculado de las categorías presentes. Base: ${basis.join(", ")}` : "Sin datos: no hay categorías presentes para calcular el total."}</p>
-      <p>{changed.length ? `Cambios de fuente previstos: ${changed.join(", ")}` : "Sin cambios de fuente previstos."}</p>
-      <p>Las revisiones de categoría y la base efectiva las confirma el servidor. Una etiqueta no cambia la fuente.</p>
-      <button className="primary-button" type="submit">Guardar configuración</button>
+  return <form className="panel admin-form" aria-labelledby="sources-title" onSubmit={submit}>
+    <div className="admin-toolbar">
+      <h2 id="sources-title">Configuración de consumo</h2>
+      <p className="admin-meta">{current ? `Revisión actual ${current.revision}` : "Configuración inicial"}</p>
+    </div>
+    {current && <p className="section-description">Los cambios rigen al aplicar y se conserva el historial.</p>}
+    <fieldset className="admin-source-settings" disabled={busy}>
+      <legend className="sr-only">Contexto y fuentes</legend>
+      <div className="admin-fields">
+        <label>Zona IANA del edificio<input required value={zone} onChange={event => { setZone(event.target.value); }} /></label>
+        {!current && <label>Vigencia inicial (ISO 8601 con offset)<input required value={effective} onChange={event => { setEffective(event.target.value); }} placeholder="2026-01-01T00:00:00-03:00" /></label>}
+      </div>
+      <div className="admin-source-list">
+        {categories.map(category => {
+          /** Keep every category configurable, including an absent total and an entirely empty basis. */
+          const entry = entries.find(item => item.category_id === category.id)!;
+          return <fieldset className="admin-source" key={category.id}>
+            <legend><span className="admin-category-dot" aria-hidden="true" style={{ backgroundColor: categoryColors[category.id] }} />
+              <span className="admin-meta">{category.id}</span> {category.name}
+            </legend>
+            <div className="admin-source-fields">
+              {category.id === "CAT-01" ? <label>Origen de la energía total
+                <select id="total-source-mode" value={entry.has_meter ? "measured" : "calculated"} onChange={event => {
+                  edit(category.id, event.target.value === "measured" ? { has_meter: true } : { has_meter: false, source_id: null, source_label: null });
+                }}><option value="calculated">Total calculado de las categorías</option><option value="measured">Medidor propio del total</option></select>
+              </label> : <label><input id={`source-meter-${category.id}`} type="checkbox" checked={entry.has_meter} onChange={event => { edit(category.id, event.target.checked ? { has_meter: true } : { has_meter: false, source_id: null, source_label: null }); }} />Con medidor <span className="sr-only">{category.id}</span></label>}
+              {category.id === "CAT-01" && entry.has_meter && availableSources.length > 0 && <label>Medidor del total
+                <select value={entry.source_id ?? ""} onChange={event => {
+                  const source = availableSources.find(item => item.source_id === event.target.value);
+                  if (source) edit(category.id, source);
+                }}><option value="">Seleccionar fuente existente</option>{availableSources.map(source => <option key={source.source_id} value={source.source_id}>{source.source_label}</option>)}</select>
+              </label>}
+              {entry.has_meter && <>
+                <label>Fuente UUID {category.id}<input required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" value={entry.source_id ?? ""} onChange={event => { edit(category.id, { source_id: event.target.value }); }} /></label>
+                <label>Etiqueta {category.id}<input required maxLength={200} value={entry.source_label ?? ""} onChange={event => { edit(category.id, { source_label: event.target.value }); }} /></label>
+              </>}
+            </div>
+          </fieldset>;
+        })}
+      </div>
+      <div className="admin-source-summary">
+        <h3>Vista previa de fuentes</h3>
+        <p>{entries.find(entry => entry.category_id === "CAT-01")?.has_meter ? "Total medido: se usa exclusivamente su fuente." : basis.length ? `Total calculado de las categorías presentes. Base: ${basis.join(", ")}` : "Sin datos: no hay categorías presentes para calcular el total."}</p>
+        <p>{changed.length ? `Cambios de fuente previstos: ${changed.join(", ")}` : "Sin cambios de fuente previstos."}</p>
+        <p className="section-description">Las revisiones de categoría y la base efectiva las confirma el servidor. Una etiqueta no cambia la fuente.</p>
+      </div>
+      <div className="actions"><button className="primary-button" type="submit">{busy ? "Guardando…" : "Guardar configuración"}</button></div>
     </fieldset>
-    {message && <p role="status" className="notice notice--quiet">{message}</p>}{error && <p role="alert">{error}</p>}
+    {message && <p className="notice notice--quiet" role="status">{message}</p>}{error && <p className="notice notice--error" role="alert">{error}</p>}
     {conflict && <button type="button" disabled={busy} onClick={() => { void refresh(); }}>Recargar configuración actual</button>}
   </form>;
 }
