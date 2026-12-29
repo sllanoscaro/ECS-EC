@@ -27,9 +27,9 @@ export function PeriodForm({ period, onSubmit }: { period: Period; onSubmit: (pe
     }
     setError(null); onSubmit({ start, end, timezone: period.timezone });
   }
-  return <form onSubmit={submit}><fieldset><legend>Período · {period.timezone} · [inicio, fin)</legend>
+  return <form className="panel admin-form" onSubmit={submit}><fieldset><legend>Período · {period.timezone} · [inicio, fin)</legend>
     <label>Inicio con offset<input required value={start} onChange={event => { setStart(event.target.value); }} /></label>
     <label>Fin con offset<input required value={end} onChange={event => { setEnd(event.target.value); }} /></label>
     <p>Use ISO 8601, por ejemplo 2026-01-01T00:00:00-03:00. En una hora repetida indique el offset elegido.</p>
-    <button type="submit">Consultar período</button></fieldset>{error && <p role="alert">{error}</p>}</form>;
+    <button className="primary-button" type="submit">Consultar período</button></fieldset>{error && <p role="alert">{error}</p>}</form>;
 }

@@ -6,7 +6,8 @@ El usuario aprobó integrar las referencias [dashboard versión 5](../.impeccabl
 
 - Panel lateral compartido con permisos actuales, ruta activa en verde `#4F9A17` e icono/texto blancos, plegado de escritorio y menú móvil accesible por teclado. Login sin retorno explícito abre el dashboard; la renovación obligatoria sigue abriendo cuenta.
 - Logos SVG originales en `frontend/public/brand/`, copiados de `docs/Identidad Visual Electro Conforma/`. No se rasterizan controles ni texto de la interfaz.
-- Tipografía Geist regular autoalojada, distribuida en el paquete Next instalado; licencia SIL OFL y copyright de sus metadatos en `frontend/public/fonts/LICENSE-Geist.txt`. La negrita utiliza síntesis del navegador.
+- Tipografía IBM Plex Sans variable autoalojada (latín y latín extendido); licencia SIL OFL en `frontend/public/fonts/LICENSE-IBM-Plex-Sans.txt`. Sustituye a Geist.
+- Modo claro, oscuro o según el sistema, con los criterios de [DESIGN.md](../DESIGN.md). `scripts/review-views.mjs` revisa el oscuro con `UI_REVIEW_THEME=dark`.
 - Dashboard diario autenticado con resumen, serie de quince minutos, categorías y reloj del edificio. El servidor calcula energía y cobertura con cantidades exactas; el navegador utiliza los decimales únicamente para etiquetas y proporciones gráficas. El [contrato de dashboard001](../specs/001-visualizar-consumo-categorias/contracts/dashboard.md) explica límites, fórmulas y errores.
 - Refresco cada 60 segundos tras terminar una consulta; el próximo horario no promete llegada de lecturas. Las consultas automáticas llevan actividad de sesión `background`.
 - Consumo con controles nativos de fecha/hora, gráfico y tabla simultáneos, datos incompletos en ámbar sin negrita y errores en rojo. El panel «Procedencia y configuración» se retiró. La evidencia exacta de origen, unidad, instante, revisión y base calculada permanece en los detalles de fila.

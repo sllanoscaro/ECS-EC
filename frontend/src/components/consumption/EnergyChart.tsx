@@ -50,8 +50,8 @@ export function EnergyChart({ rows: detailRows, blocks, points, timezone, catego
     <div className="chart-plot">
     <svg role="img" aria-label={blocks ? 'Energía eléctrica por bloque (kWh)' : 'Energía eléctrica por intervalo (kWh)'} aria-describedby={description} viewBox={`0 0 ${width} 288`} style={{ width: '100%', display: 'block' }}>
       <desc id={description}>{smooth ? 'Línea suavizada entre lecturas contiguas, sin unir huecos. Los puntos conservan las lecturas exactas; la curva es una interpolación visual.' : 'Barras independientes. Círculo: cero medido. Rombo: positivo inferior a un píxel. No se unen huecos.'} Cada dato admite foco y conserva su cifra exacta.</desc>
-      {[0, 1, 2, 3, 4].map(i => <g key={i}><line x1={left} x2={right} y1={baseline - i * 50} y2={baseline - i * 50} stroke="var(--rule)" /><text x={left - 10} y={baseline - i * 50 + 5} textAnchor="end" fontSize="13" fill="var(--muted)">{ticks[i]}</text></g>)}
-      <text x={left} y="14" fontSize="13" fill="var(--muted)">kWh</text>
+      {[0, 1, 2, 3, 4].map(i => <g key={i}><line x1={left} x2={right} y1={baseline - i * 50} y2={baseline - i * 50} stroke="var(--rule)" /><text x={left - 10} y={baseline - i * 50 + 5} textAnchor="end" fill="var(--muted)">{ticks[i]}</text></g>)}
+      <text x={left} y="14" fill="var(--muted)">kWh</text>
       <g key={categoryId} className={compact ? "dashboard-series" : undefined}>
       {smooth && segments.map((segment, index) => <path key={index} data-series="smooth" d={smoothLine(segment)} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" />)}
       {rows.map((row, index) => {
@@ -64,13 +64,13 @@ export function EnergyChart({ rows: detailRows, blocks, points, timezone, catego
         const label = blocks ? blockLabel(blocks[index], timezone) : row.energy_kwh === null ? `${row.start} → ${row.end}: Sin datos` : intervalLabel(row.start, row.end, row.energy_kwh, timezone);
         const hint = { categoryId, label, text: compact ? dashboardPointLabel(row.energy_kwh, row.end, timezone) : label, x: (x + end) / 2, y: baseline - height };
         return <g key={row.record_id} role="graphics-symbol" tabIndex={0} aria-label={label} aria-describedby={active?.label === label ? tooltip : undefined} data-kind={kind} data-x={x} data-x-end={end} onFocus={() => setActive(hint)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(hint)} onMouseLeave={() => setActive(null)}>
-          {!compact && <title>{label}</title>}{smooth && kind !== 'gap' ? <circle cx={(x + end) / 2} cy={baseline - height} r="3" fill={zero ? 'white' : color} stroke={color} strokeWidth="2" /> : kind === 'bar' ? <rect x={x + .5} y={baseline - height} width={Math.max(.5, end - x - 1)} height={height} fill={color} /> : kind === 'zero' ? <circle cx={(x + end) / 2} cy={baseline} r="4" fill="white" stroke={color} strokeWidth="2" /> : kind === 'subpixel-positive' ? <polygon points={`${(x+end)/2},${baseline-7} ${(x+end)/2+4},${baseline-3} ${(x+end)/2},${baseline+1} ${(x+end)/2-4},${baseline-3}`} fill={color} /> : <line x1={x} x2={end} y1={baseline+7} y2={baseline+7} stroke="var(--muted)" strokeDasharray="2 3" />}
+          {!compact && <title>{label}</title>}{smooth && kind !== 'gap' ? <circle cx={(x + end) / 2} cy={baseline - height} r="3" fill={zero ? 'var(--surface)' : color} stroke={color} strokeWidth="2" /> : kind === 'bar' ? <rect x={x + .5} y={baseline - height} width={Math.max(.5, end - x - 1)} height={height} fill={color} /> : kind === 'zero' ? <circle cx={(x + end) / 2} cy={baseline} r="4" fill="var(--surface)" stroke={color} strokeWidth="2" /> : kind === 'subpixel-positive' ? <polygon points={`${(x+end)/2},${baseline-7} ${(x+end)/2+4},${baseline-3} ${(x+end)/2},${baseline+1} ${(x+end)/2-4},${baseline-3}`} fill={color} /> : <line x1={x} x2={end} y1={baseline+7} y2={baseline+7} stroke="var(--muted)" strokeDasharray="2 3" />}
         </g>;
       })}
       </g>
       {[0, 1, 2, 3, 4].filter(i => width >= 500 || i % 2 === 0).map(i => {
         const instant = new Date(Number(lower / 1000n) + Number((upper - lower) / 1000n) * i / 4).toISOString();
-        return <text key={i} x={left + plot * i / 4} y="253" textAnchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'} fontSize="13" fill="var(--muted)">{shortInstant(instant, timezone, upper - lower <= 86400000000n)}</text>;
+        return <text key={i} x={left + plot * i / 4} y="253" textAnchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'} fill="var(--muted)">{shortInstant(instant, timezone, upper - lower <= 86400000000n)}</text>;
       })}
     </svg>
     {compact && active && <div id={tooltip} role="tooltip" className="chart-tooltip chart-tooltip--floating" style={{ left: `${Math.max(25, Math.min(75, active.x / width * 100))}%`, top: `${(active.y < 55 ? active.y + 16 : active.y - 12) / 288 * 100}%`, transform: active.y < 55 ? 'translateX(-50%)' : 'translate(-50%, -100%)' }}>{active.text}</div>}

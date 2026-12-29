@@ -34,7 +34,7 @@ export function CalculationForm({ supply, previous, onSaved, save = costsApi.cal
     catch (failure) { setError(failure instanceof Problem ? failure.message : "No se pudo calcular. Puede reintentar la misma operación."); }
     finally { active.current = false; setBusy(false); }
   }
-  return <form onSubmit={submit}><h2>{previous ? `Recalcular desde revisión ${previous.revision}` : "Nuevo cálculo"}</h2>
+  return <form className="panel admin-form" onSubmit={submit}><h2>{previous ? `Recalcular desde revisión ${previous.revision}` : "Nuevo cálculo"}</h2>
     <p>Suministro {supply.id}, revisión {supply.revision}. Solo CAT-01 física.</p><fieldset disabled={busy}>
     <label>Inicio del ciclo con offset<input required value={start} onChange={event => { setStart(event.target.value); }} /></label>
     <label>Fin del ciclo con offset<input required value={end} onChange={event => { setEnd(event.target.value); }} /></label>
@@ -45,6 +45,6 @@ export function CalculationForm({ supply, previous, onSaved, save = costsApi.cal
     <label>Referencia documental del mes<input required={Boolean(month)} value={document} onChange={event => { setDocument(event.target.value); }} /></label>
     <p>Declare el mes solo si la política del perfil exige evidencia explícita y el documento respalda este suministro y ciclo. Sin evidencia, los cargos dependientes quedan limitados.</p>
     <label>Motivo del recálculo<input required={Boolean(previous)} value={reason} onChange={event => { setReason(event.target.value); }} /></label>
-    <button type="submit">Confirmar cálculo</button></fieldset>{error && <p role="alert">{error}</p>}
+    <button className="primary-button" type="submit">Confirmar cálculo</button></fieldset>{error && <p role="alert">{error}</p>}
   </form>;
 }

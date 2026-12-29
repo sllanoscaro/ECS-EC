@@ -65,7 +65,7 @@ export function ConfigurationForm({ configuration, timezone, categories, availab
     catch { setError("No se pudo recargar la configuración."); }
     finally { setBusy(false); }
   }
-  return <form onSubmit={submit}>
+  return <form className="panel admin-form" onSubmit={submit}>
     <h2>Configuración de consumo</h2>
     {current && <p>Revisión actual: {current.revision}. Los cambios rigen al aplicar; se conserva la historia.</p>}
     <fieldset disabled={busy}>
@@ -96,9 +96,9 @@ export function ConfigurationForm({ configuration, timezone, categories, availab
       <p>{entries.find(entry => entry.category_id === "CAT-01")?.has_meter ? "Total medido: se usa exclusivamente su fuente." : basis.length ? `Total calculado de las categorías presentes. Base: ${basis.join(", ")}` : "Sin datos: no hay categorías presentes para calcular el total."}</p>
       <p>{changed.length ? `Cambios de fuente previstos: ${changed.join(", ")}` : "Sin cambios de fuente previstos."}</p>
       <p>Las revisiones de categoría y la base efectiva las confirma el servidor. Una etiqueta no cambia la fuente.</p>
-      <button type="submit">Guardar configuración</button>
+      <button className="primary-button" type="submit">Guardar configuración</button>
     </fieldset>
-    {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
+    {message && <p role="status" className="notice notice--quiet">{message}</p>}{error && <p role="alert">{error}</p>}
     {conflict && <button type="button" disabled={busy} onClick={() => { void refresh(); }}>Recargar configuración actual</button>}
   </form>;
 }

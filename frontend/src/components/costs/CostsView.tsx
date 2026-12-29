@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { costsApi, type CalculationDetail, type SupplyDetail, type CyclePage } from "../../lib/api/costs";
 import { Problem } from "../../lib/api/session";
 import { SessionGuard } from "../identity/SessionProvider";
+import { cycleBoundary } from './presentation';
+import { Icon } from '../identity/Icon';
+import { Instant } from '../Instant';
 import { CostBreakdown } from "./CostBreakdown";
 import { CalculationForm } from "./CalculationForm";
 import { FinancialPanel } from "./FinancialPanel";
@@ -53,21 +56,23 @@ function CostsContent({ administrative }: { administrative: boolean }) {
   if (!administrative) return <CostsConsultation page={page} selected={selected} busy={busy} error={error} refresh={() => setAttempt(value => value + 1)} choose={choose} />;
   if (busy) return <p role="status">Consultando costos…</p>;
   return <>
-    <button onClick={() => { setAttempt(value => value + 1); }}>Actualizar costos</button>
     {error && <p role="alert">{error}<button onClick={() => { setAttempt(value => value + 1); }}>Reintentar</button></p>}
-    {page && <><p>Corte: {page.cutoff_at}</p>{!page.items.length && <p>Sin ciclos registrados.</p>}
-      <ul>{page.items.map(cycle => <li key={cycle.id}>{cycle.start_at} → {cycle.end_at} · {cycle.timezone}
-        {cycle.calculation && <button onClick={() => { choose(cycle.calculation!); }}>Abrir revisión {cycle.calculation.revision}</button>}</li>)}</ul>
-      {page.next_cursor && <p>Hay más ciclos; consulte el historial.</p>}
-    </>}
-    {administrative && <button onClick={() => {
-      /** Start an explicitly new cycle without accidentally treating the selected historical cycle as its predecessor. */
-      setSelected(null); const url = new URL(window.location.href); url.searchParams.delete("calculation"); window.history.replaceState(null, "", url);
-    }}>Calcular otro ciclo</button>}
+    <section className="panel" aria-label="Ciclos registrados"><h2>Ciclos registrados</h2>
+      {page && <p className="section-description">Corte: <Instant value={page.cutoff_at} /></p>}
+      {page && !page.items.length && <p className="empty-state">Sin ciclos registrados.</p>}
+      {page && page.items.length > 0 && <ul className="record-list">{page.items.map(cycle => <li key={cycle.id}><span title={`${cycle.start_at} — ${cycle.end_at}`}>{cycleBoundary(cycle.start_at, cycle.end_at, cycle.timezone)} — {cycleBoundary(cycle.end_at, cycle.start_at, cycle.timezone)}<span className="reference">{cycle.timezone}</span></span>
+        {cycle.calculation && <button onClick={() => { choose(cycle.calculation!); }}>Abrir revisión {cycle.calculation.revision}</button>}</li>)}</ul>}
+      {page?.next_cursor && <p>Hay más ciclos; consulte el historial.</p>}
+      <div className="pager"><button onClick={() => { setAttempt(value => value + 1); }}><Icon name="refresh" />Actualizar costos</button>
+        <button onClick={() => {
+          /** Start an explicitly new cycle without accidentally treating the selected historical cycle as its predecessor. */
+          setSelected(null); const url = new URL(window.location.href); url.searchParams.delete("calculation"); window.history.replaceState(null, "", url);
+        }}>Calcular otro ciclo</button></div>
+    </section>
     {administrative && <SupplyEditor key={supply ? `${supply.id}:${supply.revision}` : "initial-supply"} current={supply} onSaved={value => { setSupply(value); }} />}
     {administrative && supply && <ProfileEditor supply={supply} />}
-    {administrative && (supply ? <CalculationForm key={selected?.id ?? "new"} supply={supply} previous={selected} onSaved={saved} /> : <p>Configure el suministro general antes de calcular.</p>)}
-    <CostHistory onSelect={choose} />
+    {administrative && (supply ? <CalculationForm key={selected?.id ?? "new"} supply={supply} previous={selected} onSaved={saved} /> : <p className="notice notice--warning">Configure el suministro general antes de calcular.</p>)}
+    <div className="panel"><CostHistory onSelect={choose} /></div>
     {selected && <><CostBreakdown calculation={selected} /><FinancialPanel key={selected.id} calculation={selected} administrative={administrative} /></>}
   </>;
 }

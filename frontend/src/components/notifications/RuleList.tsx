@@ -6,6 +6,7 @@ import {useBuildingTimezone} from '../identity/ApplicationFrame';
 import {notificationsApi,type Rule,type RulePage,type Catalog,type RecipientPage} from '../../lib/api/notifications';
 import {consumptionApi} from '../../lib/api/consumption';
 import type {Catalog as ConsumptionCatalog} from '../../lib/api/consumption-types';
+import {Instant} from '../Instant';
 import {RuleEditor} from './RuleEditor';
 
 /**Never mount administrative data access before the current006 management grant is known. */
@@ -35,6 +36,6 @@ function Workspace(){
  if(busy)return <p role="status">Consultando reglas y cuentas…</p>;
  if(error&&!catalog)return <section role="alert"><p>{error}</p><button onClick={()=>setRefresh(r=>r+1)}>Reintentar consulta</button></section>;
  return <><div className="notification-toolbar"><a href="/notificaciones/">Ver entregas</a><button onClick={()=>void choose()}>Nueva regla</button><button onClick={()=>setRefresh(r=>r+1)}>Actualizar reglas</button></div>{error&&<p role="alert">{error}<button onClick={()=>setRefresh(r=>r+1)}>Reintentar consulta</button></p>}
- <div className="notification-workspace"><section className="notification-rule-list" aria-label="Reglas configuradas"><h2>Reglas configuradas</h2>{page&&!page.items.length?<p>No hay reglas configuradas. Cree la primera; se guardará desactivada.</p>:<ul>{page?.items.map(rule=><li key={rule.id} data-selected={selected?.id===rule.id}><button onClick={()=>void choose(rule)} aria-pressed={selected?.id===rule.id}><strong>{rule.config.name}</strong><span>{rule.status} · versión {rule.version_number}</span><span>{rule.next_due_at??'Sin fecha programada'}</span></button></li>)}</ul>}{page?.next_cursor&&<button onClick={()=>void more()}>Cargar más reglas</button>}</section>
+ <div className="notification-workspace"><section className="notification-rule-list" aria-label="Reglas configuradas"><h2>Reglas configuradas</h2>{page&&!page.items.length?<p>No hay reglas configuradas. Cree la primera; se guardará desactivada.</p>:<ul>{page?.items.map(rule=><li key={rule.id} data-selected={selected?.id===rule.id}><button onClick={()=>void choose(rule)} aria-pressed={selected?.id===rule.id}><strong>{rule.config.name}</strong><span>{rule.status} · versión {rule.version_number}</span><span>{rule.next_due_at?<Instant value={rule.next_due_at}/>:'Sin fecha programada'}</span></button></li>)}</ul>}{page?.next_cursor&&<button onClick={()=>void more()}>Cargar más reglas</button>}</section>
  {catalog&&recipients&&sources&&<RuleEditor key={selected?`${selected.id}:${selected.revision}`:'new'} current={selected} catalog={catalog} recipients={recipients.items} categories={sources.categories} timezone={sources.timezone} onSaved={saved} onReload={()=>void choose(selected)}/>}</div></>;
 }

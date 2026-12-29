@@ -6,6 +6,7 @@ import { identityApi, type AccountDraft, type AccountMode, type AccountView } fr
 import { subscribePrivateCleanup, type Activity } from "../../lib/api/session";
 import { AccountForm } from "./AccountForm";
 import { AccountTable } from "./AccountTable";
+import { Icon } from "./Icon";
 import { SessionGuard, useSession } from "./SessionProvider";
 
 /** Fetch/list/edit only while current normal permissions permit it; never populate static HTML. */
@@ -60,11 +61,20 @@ export function AccountAdministration() {
     if (selected) { try { setSelected(await identityApi.get(selected.id)); } catch (failure) { setError(failure instanceof Error ? failure.message : "No se pudo recargar."); } }
   }
   return <SessionGuard permission="identity.accounts.read">
-    <p><label>Filtrar perfil<select value={role} onChange={(event) => setRole(event.target.value)}><option value="">Todos</option><option value="operador">Operador</option><option value="administrador_tecnico">Administrador técnico</option></select></label></p>
-    <p><label>Filtrar estado<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">Todos</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label></p>
-    <AccountTable items={items} busy={busy} error={error} selfId={session?.account.id ?? ""} select={(account, reset) => { setSelected(account); setMode(reset ? "reset" : "edit"); }} />
-    {next && <button onClick={() => void load(next)}>Página siguiente</button>}
-    <p><button onClick={() => { setSelected(undefined); setMode("create"); }}>Nueva cuenta</button>{selected && <button onClick={reloadSelected}>Recargar cuenta</button>}</p>
-    <AccountForm key={`${selected?.id ?? "new"}:${selected?.revision ?? 0}:${mode}`} account={selected} mode={mode} save={save} />
+    <div className="toolbar">
+      <label>Filtrar perfil<select value={role} onChange={(event) => setRole(event.target.value)}><option value="">Todos</option><option value="operador">Operador</option><option value="administrador_tecnico">Administrador técnico</option></select></label>
+      <label>Filtrar estado<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">Todos</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
+      <button onClick={() => { setSelected(undefined); setMode("create"); }}><Icon name="plus" />Nueva cuenta</button>
+    </div>
+    <div className="admin-split">
+      <section className="panel" aria-label="Cuentas">
+        <AccountTable items={items} busy={busy} error={error} selfId={session?.account.id ?? ""} selectedId={selected?.id} select={(account, reset) => { setSelected(account); setMode(reset ? "reset" : "edit"); }} />
+        {next && <div className="pager"><button onClick={() => void load(next)}>Página siguiente</button></div>}
+      </section>
+      <section className="panel" aria-label="Datos de la cuenta">
+        <AccountForm key={`${selected?.id ?? "new"}:${selected?.revision ?? 0}:${mode}`} account={selected} mode={mode} save={save} />
+        {selected && <div className="pager"><button onClick={reloadSelected}><Icon name="refresh" />Recargar cuenta</button></div>}
+      </section>
+    </div>
   </SessionGuard>;
 }

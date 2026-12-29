@@ -28,6 +28,24 @@ Los valores originales son confirmados; los roles de interfaz de la última colu
 
 Comprobar contraste en la implementación. Conservar los colores del logo no obliga a usar el verde o el lima como texto pequeño sobre fondos claros.
 
+## Tipografía
+
+IBM Plex Sans, aprobada por el usuario en sustitución de Geist. Autoalojada en `frontend/public/fonts/` (latín y latín extendido, licencia SIL OFL incluida). Pesos 400, 500 y 600; cifras tabulares en tablas y resúmenes.
+
+## Modo claro y modo oscuro
+
+El usuario pidió ambos modos conservando los verdes existentes y aprobó la lima `#A6E04B` como acento del oscuro. Neutros sin tinte dominante; el verde se reserva para acciones principales, sección activa y datos.
+
+| Función | Modo claro | Modo oscuro |
+| --- | --- | --- |
+| Acción principal, enlaces y serie total | `#0D4A37` con texto blanco | `#A6E04B` con texto oscuro |
+| Sección activa | `#4F9A17` con texto blanco | `#4F9A17` con texto blanco |
+| Logo | Versión color | Versión blanca oficial |
+
+El selector Claro / Oscuro / Sistema está en el pie del panel lateral. «Sistema» es el valor inicial; una elección explícita se recuerda en el navegador y se aplica antes del primer dibujo. Los tokens viven en `frontend/src/app/globals.css`: no escribir colores fijos en los componentes.
+
+El blanco sobre `#4F9A17` alcanza 3,5:1, menos que el 4,5:1 recomendado para texto de este tamaño. Se conserva por instrucción expresa del usuario; la sección activa se expone además con peso y `aria-current`.
+
 ## Continuidad entre superficies
 
 Mantener la misma identidad en navegación, dashboard, ingreso, cuenta, consumo, costos y administración. Mostrar Electro Conforma como identidad de presentación y conservar ECS-EC como identificador del sistema. La variante compacta debe pertenecer a la misma familia que la marca expandida.
@@ -38,15 +56,17 @@ La sección activa usa fondo sólido `#4F9A17`, texto e icono blancos, por instr
 
 El usuario solicita que cada categoría tenga un color fijo en todos los gráficos. La correspondencia propuesta abajo se conserva por identificador, con independencia de orden, filtros, agrupación, representación, fuente medida/calculada o vista. Es una paleta de datos; los controles y la identidad mantienen los colores oficiales. Este criterio sustituye el verde único para todas las categorías de las primeras referencias.
 
-| Identificador | Categoría | Color propuesto |
-| --- | --- | --- |
-| CAT-01 | Energía eléctrica total | Verde profundo `#0D4A37` |
-| CAT-02 | HVAC y agua caliente sanitaria | Cobre `#A65E2E` |
-| CAT-03 | Iluminación exterior | Violeta `#7A6EAB` |
-| CAT-04 | Iluminación interior | Azul `#2876B7` |
-| CAT-05 | Circuitos de enchufes | Magenta `#B54979` |
-| CAT-06 | Sistema sanitario | Turquesa `#16857C` |
-| CAT-07 | Ascensores | Gris azulado `#596579` |
+| Identificador | Categoría | Modo claro | Modo oscuro |
+| --- | --- | --- | --- |
+| CAT-01 | Energía eléctrica total | Verde profundo `#0D4A37` | `#A6E04B` |
+| CAT-02 | HVAC y agua caliente sanitaria | Cobre `#A65E2E` | `#D98C5B` |
+| CAT-03 | Iluminación exterior | Violeta `#7A6EAB` | `#A99DDB` |
+| CAT-04 | Iluminación interior | Azul `#2876B7` | `#5FA8E6` |
+| CAT-05 | Circuitos de enchufes | Magenta `#B54979` | `#E085AF` |
+| CAT-06 | Sistema sanitario | Turquesa `#16857C` | `#3DB8AC` |
+| CAT-07 | Ascensores | Gris azulado `#596579` | `#9AA7BB` |
+
+El modo oscuro aclara cada tono para que se distinga sobre el fondo; la asociación por categoría es la misma en ambos modos. El total usa la lima oficial en modo oscuro.
 
 Una sola categoría usa un único color en todas sus barras; no asignar colores diferentes a cada intervalo. El desglose del dashboard muestra el color de cada categoría junto a su nombre. El total conserva su color sin sumarlo de nuevo a las categorías parciales. Las magnitudes financieras no se convierten implícitamente en categorías de consumo por compartir nombres de conceptos.
 
@@ -74,4 +94,4 @@ En Consumo, el usuario solicita el aviso amarillo con todo su texto en peso regu
 
 El pie del panel lateral muestra el correo de la sesión y debajo su rol, a la derecha del icono de usuario. El acceso conserva su destino «Mi cuenta» y nombre accesible. El cierre se presenta como icono gris a la derecha, con acento rojo al pasar el puntero o enfocar. Los correos largos se truncan visualmente y conservan su valor completo en el título.
 
-El panel plegado de escritorio no muestra hamburguesa: activar un icono de sección despliega primero el panel. El botón de plegado solo aparece expandido y usa fondo verde activo con icono blanco. El menú móvil conserva su control de apertura.
+El panel plegado de escritorio no muestra hamburguesa: activar un icono de sección despliega primero el panel. El botón de plegado solo aparece expandido, en gris discreto, para que el único verde del panel sea la sección activa. El menú móvil conserva su control de apertura.

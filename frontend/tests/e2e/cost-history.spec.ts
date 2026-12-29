@@ -53,7 +53,7 @@ test("historical comparison stays historical after recalculation; demand and cur
   const currentResponse = page.waitForResponse(r => r.url().endsWith("/costs/calculations") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Confirmar cálculo", exact: true }).click();
   expect((await (await currentResponse).json()).temporal_state).toBe("en_curso");
-  await expect(result.getByText(/en_curso/)).toBeVisible();
+  await expect(result.getByText(/Ciclo en curso/)).toBeVisible();
   await page.goto(`/costos/?calculation=${original!.id}`);
   await expect(page.locator('.cost-summary>div').first()).toContainText('$100.000');
   const currentProfiles = await (await page.request.get("/api/v1/costs/profiles")).json();

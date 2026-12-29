@@ -2,6 +2,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { financialApi, type SupplyDetail, type ProfileInput, type ProfileSegment, type Charge, type ProfilePage, type ProfileDetail } from "../../lib/api/costs";
+import { chargeNames, roundingNames, taxNames, unitNames } from './presentation';
 import { useFinancialOperation } from "./useFinancialOperation";
 
 const kinds: Charge['kind'][] = ["energia", "transmision", "servicio_publico", "fijo", "potencia_suministrada", "demanda_punta", "impuesto", "otro_documentado"];
@@ -75,17 +76,17 @@ export function ProfileEditor({ supply }: { supply: SupplyDetail }) {
     void operation.run(input, key => financialApi.saveProfile(input, key), () => { void reload(); });
   }
   if (!page) return <p role={error ? "alert" : "status"}>{error ? "No se pudo cargar el perfil." : "Cargando perfiles…"}<button onClick={() => { void reload(); }}>Reintentar perfiles</button></p>;
-  return <form onSubmit={submit}><h2>Perfil BT4.3 · Nueva revisión completa</h2>
+  return <form className="panel admin-form" onSubmit={submit}><h2>Perfil BT4.3 · Nueva revisión completa</h2>
     <p>Última guardada: {page.latest_version_id ?? "Ninguna"} · Publicada seleccionada: {page.selected_published_version_id ?? "Ninguna"}</p>
     <p>Cerrar vigencias abiertas o corregir el pasado exige copiar y guardar el calendario completo. Los cálculos previos no cambian.</p>
-    <ul aria-label="Calendarios guardados">{page.items.map(value => <li key={value.id}>Revisión {value.revision} · {value.publication_state === "published" ? "Publicada" : "Borrador"} <button type="button" onClick={() => { copy(value); }}>Copiar calendario revisión {value.revision}</button></li>)}</ul>
-    {page.next_cursor && <button type="button" onClick={() => { void moreProfiles(); }}>Más calendarios</button>}
+    <ul className="record-list" aria-label="Calendarios guardados">{page.items.map(value => <li key={value.id}><span className={`status ${value.publication_state === "published" ? "" : "status--off"}`}>Revisión {value.revision} · {value.publication_state === "published" ? "Publicada" : "Borrador"}</span><button type="button" onClick={() => { copy(value); }}>Copiar calendario revisión {value.revision}</button></li>)}</ul>
+    {page.next_cursor && <div className="pager"><button type="button" onClick={() => { void moreProfiles(); }}>Más calendarios</button></div>}
     <fieldset disabled={operation.busy}>
       <label>Estado de la nueva revisión<select value={body.publication_state} onChange={e => { patch({ publication_state: e.target.value as ProfileInput['publication_state'] }); }}><option value="draft">Borrador</option><option value="published">Publicada</option></select></label>
       <label>Zona IANA del perfil<input required value={body.timezone} onChange={e => { patch({ timezone: e.target.value }); }} /></label>
       <label>Condiciones territoriales<input required value={body.territory_conditions} onChange={e => { patch({ territory_conditions: e.target.value }); }} /></label>
       <label>Fuentes del perfil<textarea value={body.source_refs.join("\n")} onChange={e => { patch({ source_refs: references(e.target.value) }); }} /></label>
-      <fieldset><legend>Cargos aplicables según el pliego documentado</legend>{kinds.map(kind => <label key={kind}><input type="checkbox" checked={body.required_kinds.includes(kind)} onChange={e => { patch({ required_kinds: e.target.checked ? [...body.required_kinds, kind] : body.required_kinds.filter(value => value !== kind) }); }} />{kind}</label>)}</fieldset>
+      <fieldset className="choice-grid"><legend>Cargos aplicables según el pliego documentado</legend>{kinds.map(kind => <label key={kind}><input type="checkbox" checked={body.required_kinds.includes(kind)} onChange={e => { patch({ required_kinds: e.target.checked ? [...body.required_kinds, kind] : body.required_kinds.filter(value => value !== kind) }); }} />{chargeNames[kind]}</label>)}</fieldset>
       {body.segments.map((item, si) => <fieldset key={si}><legend>Segmento {si + 1}</legend>
         <label>Inicio de vigencia {si + 1}<input required value={item.valid_from} onChange={e => { segment(si, { valid_from: e.target.value }); }} /></label>
         <label>Fin de vigencia {si + 1} (vacío significa abierto)<input value={item.valid_to ?? ""} onChange={e => { segment(si, { valid_to: e.target.value || null }); }} /></label>
@@ -103,25 +104,25 @@ export function ProfileEditor({ supply }: { supply: SupplyDetail }) {
         <p>Histórico soportado: promedio de dos máximos mensuales distintos en doce meses.</p>
         <label>Quantum CLP {si + 1}<input required value={item.rounding_policy.quantum} onChange={e => { segment(si, { rounding_policy: { ...item.rounding_policy, quantum: e.target.value } }); }} /></label>
         <label>Precisión {si + 1}<input required type="number" min="50" max="128" value={item.rounding_policy.precision} onChange={e => { segment(si, { rounding_policy: { ...item.rounding_policy, precision: Number(e.target.value) } }); }} /></label>
-        <label>Modo de redondeo {si + 1}<select value={item.rounding_policy.mode} onChange={e => { segment(si, { rounding_policy: { ...item.rounding_policy, mode: e.target.value as ProfileSegment['rounding_policy']['mode'] } }); }}>{["ROUND_HALF_UP", "ROUND_HALF_EVEN", "ROUND_DOWN", "ROUND_UP"].map(mode => <option key={mode}>{mode}</option>)}</select></label>
+        <label>Modo de redondeo {si + 1}<select value={item.rounding_policy.mode} onChange={e => { segment(si, { rounding_policy: { ...item.rounding_policy, mode: e.target.value as ProfileSegment['rounding_policy']['mode'] } }); }}>{["ROUND_HALF_UP", "ROUND_HALF_EVEN", "ROUND_DOWN", "ROUND_UP"].map(mode => <option key={mode} value={mode}>{roundingNames[mode]}</option>)}</select></label>
         <label>Etapa de redondeo {si + 1}<select value={item.rounding_policy.stage} onChange={e => { segment(si, { rounding_policy: { ...item.rounding_policy, stage: e.target.value as "component" | "total" } }); }}><option value="component">Por componente</option><option value="total">Al total, con ajuste visible</option></select></label>
         {item.charges.map((fee, ci) => <fieldset key={ci}><legend>Cargo {si + 1}.{ci + 1}</legend>
           <label>Código cargo {si + 1}.{ci + 1}<input required value={fee.code} onChange={e => { charge(si, ci, { code: e.target.value }); }} /></label>
-          <label>Tipo cargo {si + 1}.{ci + 1}<select value={fee.kind} onChange={e => { charge(si, ci, { kind: e.target.value as Charge['kind'] }); }}>{kinds.map(kind => <option key={kind}>{kind}</option>)}</select></label>
-          <label>Unidad cargo {si + 1}.{ci + 1}<select value={fee.quantity_unit} onChange={e => { charge(si, ci, { quantity_unit: e.target.value as Charge['quantity_unit'] }); }}>{["kWh", "kW", "cycle", "CLP"].map(unit => <option key={unit}>{unit}</option>)}</select></label>
+          <label>Tipo cargo {si + 1}.{ci + 1}<select value={fee.kind} onChange={e => { charge(si, ci, { kind: e.target.value as Charge['kind'] }); }}>{kinds.map(kind => <option key={kind} value={kind}>{chargeNames[kind]}</option>)}</select></label>
+          <label>Unidad cargo {si + 1}.{ci + 1}<select value={fee.quantity_unit} onChange={e => { charge(si, ci, { quantity_unit: e.target.value as Charge['quantity_unit'] }); }}>{(["kWh", "kW", "cycle", "CLP"] as const).map(unit => <option key={unit} value={unit}>{unitNames[unit]}</option>)}</select></label>
           <label>Precio cargo {si + 1}.{ci + 1}<input value={fee.unit_price ?? ""} onChange={e => { charge(si, ci, { unit_price: e.target.value || null }); }} /></label>
-          <label>Tributación cargo {si + 1}.{ci + 1}<select value={fee.tax_basis} onChange={e => { charge(si, ci, { tax_basis: e.target.value as Charge['tax_basis'] }); }}>{["neto", "impuesto_incluido", "impuesto_separado"].map(basis => <option key={basis}>{basis}</option>)}</select></label>
+          <label>Tributación cargo {si + 1}.{ci + 1}<select value={fee.tax_basis} onChange={e => { charge(si, ci, { tax_basis: e.target.value as Charge['tax_basis'] }); }}>{(["neto", "impuesto_incluido", "impuesto_separado"] as const).map(basis => <option key={basis} value={basis}>{taxNames[basis]}</option>)}</select></label>
           <label>Vigencia cargo {si + 1}.{ci + 1}<select value={fee.vigency_strategy} onChange={e => { charge(si, ci, { vigency_strategy: e.target.value }); }}><option value="exact_intervals">Intervalos exactos</option><option value="cycle_once">Una vez por ciclo documentado</option></select></label>
           <label>Fuentes cargo {si + 1}.{ci + 1}<textarea value={fee.source_refs.join("\n")} onChange={e => { charge(si, ci, { source_refs: references(e.target.value) }); }} /></label>
           {fee.kind === "impuesto" && <label>Códigos netos gravados {si + 1}.{ci + 1}<input value={fee.tax_codes.join(",")} onChange={e => { charge(si, ci, { tax_codes: e.target.value.split(",").filter(Boolean) }); }} /></label>}
           <button type="button" onClick={() => { segment(si, { charges: item.charges.filter((_, i) => i !== ci) }); }}>Quitar cargo {si + 1}.{ci + 1}</button>
         </fieldset>)}
-        <button type="button" onClick={() => { segment(si, { charges: [...item.charges, { code: "", kind: "energia", quantity_unit: "kWh", unit_price: null, tax_basis: "neto", applicability: "always", vigency_strategy: "exact_intervals", source_refs: [], tax_codes: [] }] }); }}>Añadir cargo al segmento {si + 1}</button>
+        <div className="actions"><button type="button" onClick={() => { segment(si, { charges: [...item.charges, { code: "", kind: "energia", quantity_unit: "kWh", unit_price: null, tax_basis: "neto", applicability: "always", vigency_strategy: "exact_intervals", source_refs: [], tax_codes: [] }] }); }}>Añadir cargo al segmento {si + 1}</button>
         <button type="button" onClick={() => { patch({ segments: [...body.segments, structuredClone(item)] }); }}>Copiar segmento {si + 1}</button>
-        <button type="button" onClick={() => { patch({ segments: body.segments.filter((_, i) => i !== si) }); }}>Quitar segmento {si + 1}</button>
+        <button type="button" onClick={() => { patch({ segments: body.segments.filter((_, i) => i !== si) }); }}>Quitar segmento {si + 1}</button></div>
       </fieldset>)}
-      <button type="button" onClick={() => { patch({ segments: [...body.segments, emptySegment()] }); }}>Añadir segmento</button>
-      <button type="submit">Confirmar nueva revisión de perfil</button>
+      <div className="actions"><button type="button" onClick={() => { patch({ segments: [...body.segments, emptySegment()] }); }}>Añadir segmento</button>
+      <button className="primary-button" type="submit">Confirmar nueva revisión de perfil</button></div>
     </fieldset>
     {operation.error && <p role="alert">{operation.error}</p>}
     {operation.conflict && <button type="button" onClick={() => { void reload(); }}>Revisar último calendario</button>}

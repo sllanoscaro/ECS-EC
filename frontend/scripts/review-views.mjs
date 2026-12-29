@@ -1,5 +1,6 @@
 /** Capture the existing UI with browser-only synthetic API responses; never contact a business backend.
  * Run against Next dev: node scripts/review-views.mjs [output-directory].
+ * UI_REVIEW_THEME=dark reviews the dark scheme; UI_REVIEW_CHANNEL=msedge uses an installed browser.
  * Writes PNGs and JSON diagnostics. Exits nonzero for browser errors or unhandled fixture requests.
  * This is a visual review aid, not evidence of backend integration or authorization enforcement.
  */
@@ -9,6 +10,9 @@ import { resolve } from 'node:path';
 
 const baseURL = process.env.UI_REVIEW_URL ?? 'http://127.0.0.1:3000';
 if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname)) throw new Error('Use a local preview server.');
+const theme = process.env.UI_REVIEW_THEME === 'dark' ? 'dark' : 'light';
+const palette = theme === 'dark'
+  ? { ink: 'rgb(236, 239, 237)', muted: 'rgb(155, 163, 160)' } : { ink: 'rgb(22, 25, 24)', muted: 'rgb(92, 99, 97)' };
 const output = resolve(process.argv[2] ?? 'test-results/ui-review');
 await mkdir(output, { recursive: true });
 const now = '2026-01-02T12:00:00Z';
@@ -23,10 +27,19 @@ const calculation = { id: 'synthetic-calculation', cycle_id: 'synthetic-cycle', 
 const bill = { id: 'synthetic-bill', bill_revision_id: 'synthetic-bill-revision', revision: 1, supply_id: source, external_identifier: 'BOLETA-SINTETICA', issued_at: now, start: period.start, end: period.end, timezone: period.timezone, declared_start: null, declared_end: null, boundary_criterion: 'Período sintético de revisión', boundary_limited: false, document_reference: 'Documento de prueba', currency: 'CLP', energy_read: '1000', demand_read: null, demand_billed: null, declared_tax: null, total_payable: '100000', lines: [{ code: 'energy', description: 'Energía de prueba', quantity: '1000', unit: 'kWh', amount: '100000', tax_basis: 'neto', tax_amount: null, cycle_relation: 'current_cycle', document_reference: 'Documento de prueba' }] };
 const comparison = { id: 'synthetic-comparison', revision: 1, calculation_id: calculation.id, bill_revision_id: bill.bill_revision_id, currency: 'CLP', comparable_calculated: '100000', comparable_billed: '100000', total_payable: '100000', delta_amount: '0', delta_percent: '0', pairs: [{ code: 'energy', tax_basis: 'neto', unit: 'kWh', calculated_amount: '100000', billed_amount: '100000', delta_amount: '0' }], excluded_lines: [], limitation_codes: [] };
 const cycle = { id: calculation.cycle_id, start_at: period.start, end_at: period.end, timezone: period.timezone, calculation, comparison, comparison_status: 'available', historical_comparisons: [], delta_amount: '0', delta_percent: '0' };
+const distribution = { calculation_id: calculation.id, cutoff_at: now, state: 'available', reason_code: null, energy_amount: '100000', other_amount: null, unassigned_amount: '8000', unassigned_percent: '8',
+  categories: categories.slice(1).map((c, i) => ({ id: c.id, name: c.name, state: c.has_meter ? 'available' : 'no_meter', energy_kwh: c.has_meter ? '100' : null, percent: [40, 12, 16, 24][i]?.toString() ?? null, estimated_amount: [40000, 12000, 16000, 24000][i]?.toString() ?? null })) };
+const windowOf = { start: '2026-01-01T03:00:00Z', end: '2026-01-02T03:00:00Z' };
+const rule = { id: source, status: 'activa', revision: 2, current_version_id: source, version_number: 2, effective_content_types: ['recepcion', 'calidad'], next_due_at: '2026-01-03T09:00:00Z', created_at: now, updated_at: now,
+  config: { name: 'Resumen diario de recepción', timezone: period.timezone, recipient_ids: [source], mode: 'periodica', content_types: ['recepcion', 'calidad'], schedule: { kind: 'diaria', starts_at: now, local_time: '06:00' } } };
+const delivery = { id: source, rule_id: source, rule_name: rule.config.name, rule_version: 2, state: 'fallida', created_at: now, transport_kind: 'local_prueba', parent_delivery_id: null, recovery_delivery_id: null };
+const deliveryDetail = { delivery, cancellation_reason: null, attempts: [{ id: source, number: 1, effective_email: 'admin-ui@example.test', authorized_at: now, started_at: now, finished_at: now, outcome: 'no_aceptada_definitiva', functional_reason_code: 'servicio_rechazo_entrega', transport_kind: 'local_prueba' }],
+  content: { building_name: 'Edificio sintético', type: 'resumen_periodico', priority: 'normal', rule_id: source, rule_version: 2, headline: 'Resumen diario de recepción', timezone: period.timezone, window: windowOf, recovered_periods: [], cutoff_at: now, is_late: false, data_status: 'disponible', evidence: [], protected_paths: ['/consumption/'],
+    summary_items: [{ kind: 'recepcion', count: 96, coverage: 'completa', source_refs: [], covered_periods: [windowOf], known_gaps: [], limitation_code: null }, { kind: 'calidad', count: null, coverage: 'desconocida', source_refs: [], covered_periods: [], known_gaps: [], limitation_code: 'fuente_no_consultable' }] } };
 const pageOf = items => ({ items, next_cursor: null, cutoff_at: now });
 const account = { id: source, email: 'admin-ui@example.test', role: 'administrador_tecnico', status: 'active', must_change_password: false, revision: 1, created_at: now, updated_at: now };
 const readPermissions = ['consumption.read', 'costs.read', 'reports.generate'];
-const permissions = [...readPermissions, 'consumption.configuration.manage', 'costs.configuration.read', 'costs.configuration.manage', 'costs.calculations.create', 'costs.bills.manage', 'costs.comparisons.create', 'identity.accounts.read', 'administration.history.read'];
+const permissions = [...readPermissions, 'consumption.configuration.manage', 'costs.configuration.read', 'costs.configuration.manage', 'costs.calculations.create', 'costs.bills.manage', 'costs.comparisons.create', 'identity.accounts.read', 'administration.history.read', 'notifications.deliveries.read', 'notifications.rules.manage'];
 
 /** Return deterministic intervals, including a real measured zero; no fixture pretends to be installation data. */
 function detail(url, scenario) {
@@ -68,6 +81,14 @@ async function fixtures(context, role, scenario, unknown) {
     if (path === '/consumption/catalog') return reply(scenario === 'days' ? {...catalog, default_period: {...period, end: '2026-01-03T00:00:00-03:00'}} : catalog);
     if (path === '/consumption/configuration') return reply(configuration);
     if (/\/consumption\/categories\//.test(path)) return reply(detail(url, scenario));
+    if (path === '/consumption/configuration/sources') return reply([{ source_id: source, source_label: 'Medidor de prueba CAT-01' }]);
+    if (path === '/notifications/catalog') return reply({ periodic_content_types: ['recepcion', 'calidad', 'cambios_administrativos'], urgent_event_types: ['recepcion_rechazada', 'calculo_fallido', 'pdf_fallido'], categories: categories.map(c => c.id), required_permissions: [] });
+    if (path === '/notifications/recipients') return reply(pageOf([{ id: source, display_name: 'Administración', current_email: account.email, role: account.role, eligible: true, reason_code: null }]));
+    if (path === '/notifications/rules') return reply(pageOf(scenario === 'empty' ? [] : [rule]));
+    if (path.startsWith('/notifications/rules/')) return reply(rule);
+    if (path === '/notifications/deliveries') return reply(pageOf(scenario === 'empty' ? [] : [delivery]));
+    if (path.startsWith('/notifications/deliveries/')) return reply(deliveryDetail);
+    if (path.endsWith('/distribution')) return reply(distribution);
     if (path === '/costs/supply') return reply(supply);
     if (path === '/costs/readiness') return reply({physical_general:false,supply_configured:false,profile_published:false});
     if (path === '/costs/profiles') return reply({ ...pageOf([]), latest_version_id: null, selected_published_version_id: null, latest_version: null });
@@ -82,9 +103,9 @@ async function fixtures(context, role, scenario, unknown) {
   });
 }
 
-const routes = ['/', '/ingreso/', '/cuenta/', '/consumption/', '/costos/', '/administracion/consumo/', '/administracion/costos/', '/administracion/usuarios/', '/administracion/historial/', '/reportes/'];
+const routes = ['/', '/ingreso/', '/cuenta/', '/consumption/', '/costos/', '/administracion/consumo/', '/administracion/costos/', '/administracion/usuarios/', '/administracion/historial/', '/reportes/', '/notificaciones/', '/notificaciones/reglas/'];
 const results = [];
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: process.env.UI_REVIEW_CHANNEL });
 try {
   for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
     for (const path of routes) {
@@ -96,11 +117,28 @@ try {
     ['/consumption/', 'admin', 'days'], ['/consumption/', 'admin', 'large'], ['/consumption/', 'admin', 'hour'], ['/consumption/', 'admin', 'empty'], ['/consumption/', 'admin', 'incomplete'], ['/consumption/', 'admin', 'no-meter'], ['/consumption/', 'admin', 'error'],
     ['/costos/', 'admin', 'empty'], ['/costos/', 'admin', 'error'], ['/administracion/consumo/', 'admin', 'error'], ['/administracion/usuarios/', 'admin', 'empty'], ['/administracion/historial/', 'admin', 'empty'],
     ['/cuenta/', 'admin', 'renewal'], ['/administracion/costos/', 'admin', 'segment'], ['/administracion/costos/', 'admin', 'bill-edit'], ['/administracion/usuarios/', 'admin', 'edit'], ['/administracion/usuarios/', 'admin', 'reset'],
-    ['/costos/', 'admin', 'evidence'], ['/consumption/', 'operator', 'populated'], ['/administracion/usuarios/', 'operator', 'denied'], ['/cuenta/', 'anonymous', 'anonymous'],
+    ['/costos/', 'admin', 'evidence'], ['/notificaciones/', 'admin', 'delivery'], ['/notificaciones/reglas/', 'admin', 'rule'], ['/consumption/', 'operator', 'populated'], ['/administracion/usuarios/', 'operator', 'denied'], ['/cuenta/', 'anonymous', 'anonymous'],
   ]) await capture(path, { width: 1440, height: 1000 }, role, scenario);
 } finally {
   await browser.close();
   await writeFile(resolve(output, 'results.json'), JSON.stringify({ baseURL, data: 'browser-only synthetic fixtures; no backend integration tested', results }, null, 2));
+}
+
+/** List visible texts under 4.5:1 against their nearest opaque background, except the approved active link. */
+function measureContrast() {
+  const parse = value => value.match(/[\d.]+/g).map(Number);
+  const luminance = rgb => rgb.slice(0, 3).map(c => (c /= 255) <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
+  const found = new Set();
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('svg, [aria-current="page"], .sr-only, .skip-link, option') || !el.checkVisibility({ visibilityProperty: true }) || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+    let parent = el, background;
+    while (parent && ((background = parse(getComputedStyle(parent).backgroundColor)).length === 4 && background[3] === 0)) parent = parent.parentElement;
+    if (!parent) background = parse(getComputedStyle(document.documentElement).backgroundColor);
+    const [a, b] = [luminance(parse(getComputedStyle(el).color)), luminance(background)].sort((x, y) => y - x);
+    const ratio = (a + .05) / (b + .05);
+    if (ratio < 4.5) found.add(`${el.textContent.trim().slice(0, 30)} ${ratio.toFixed(2)}`);
+  }
+  return [...found];
 }
 
 /** Render a route, apply only local disclosure/filter interactions, capture the full page and measure overflow. */
@@ -108,7 +146,7 @@ async function capture(path, viewport, role, scenario) {
   const slug = `${path === '/' ? 'inicio' : path.replaceAll('/', '-').replace(/^-|-$/g, '')}-${viewport.width}-${role}-${scenario}`;
   if (process.env.UI_REVIEW_FILTER && !new RegExp(process.env.UI_REVIEW_FILTER).test(slug)) return;
   const errors = [], unknown = [], sockets = [], consoleErrors = [];
-  const context = await browser.newContext({ viewport, colorScheme: 'light', reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: 'reduce' });
   await fixtures(context, role, scenario, unknown);
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
@@ -179,12 +217,12 @@ async function capture(path, viewport, role, scenario) {
       await category.focus();
       await page.keyboard.press('Enter');
       if (await category.getAttribute('aria-pressed') !== 'true') throw new Error('Category selection missing.');
-      if (await page.locator('[data-series="smooth"]').first().getAttribute('stroke') !== '#7A6EAB') throw new Error('Incorrect category color.');
+      if (await page.locator('[data-series="smooth"]').first().getAttribute('stroke') !== 'var(--cat-03)') throw new Error('Incorrect category color.');
       const reset = page.getByRole('button', { name: 'Ver consumo total' });
       if (await page.locator('.dashboard-series').evaluate(el => getComputedStyle(el).animationName) !== 'dashboard-series-fade') throw new Error('Reduced motion alternative missing.');
       const amount = category.locator('.category-energy');
       const amountStyle = await amount.evaluate(el => ({ color: getComputedStyle(el).color, weight: getComputedStyle(el).fontWeight, text: el.textContent }));
-      if (amountStyle.color !== 'rgb(122, 110, 171)' || amountStyle.weight !== '700' || !amountStyle.text.endsWith(' kWh')) throw new Error('Category energy must be bold, colored and include kWh.');
+      if (amountStyle.color !== palette.ink || amountStyle.weight !== '500' || !amountStyle.text.endsWith(' kWh')) throw new Error('Category energy must use the text color, medium weight and include kWh.');
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await reset.click();
       if (await page.locator('.dashboard-series').evaluate(el => getComputedStyle(el).animationName) !== 'dashboard-series-reveal') throw new Error('Total transition missing.');
@@ -192,7 +230,7 @@ async function capture(path, viewport, role, scenario) {
       if (await page.locator('.dashboard-series').evaluate(el => getComputedStyle(el).animationName) !== 'dashboard-series-reveal') throw new Error('Category transition missing.');
       await page.locator('.dashboard-series').evaluate(async el => { await Promise.all(el.getAnimations().map(animation => animation.finished)); });
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      if (await reset.evaluate(el => getComputedStyle(el).color) !== 'rgb(93, 101, 99)') throw new Error('Reset button must be gray.');
+      if (await reset.evaluate(el => getComputedStyle(el).color) !== palette.muted) throw new Error('Reset button must be gray.');
       if (viewport.width >= 900) {
         const legendTop = await page.locator('.chart-legend>span').evaluateAll(spans => spans.map(el => el.getBoundingClientRect().top));
         if (Math.max(...legendTop) - Math.min(...legendTop) > 2) throw new Error('Refresh note is not aligned with the legend.');
@@ -210,13 +248,13 @@ async function capture(path, viewport, role, scenario) {
         });
         if (hvacLines !== 1) throw new Error('HVAC category name must occupy one line on desktop.');
         if (chartBox.width <= categoryBox.width) throw new Error('Chart must remain wider than category panel.');
-        if (chartBox.height >= categoryBox.height) throw new Error('Chart panel still stretches to category panel height.');
+        if (await page.locator('.dashboard-grid').evaluate(el => getComputedStyle(el).alignItems) !== 'start') throw new Error('Chart panel still stretches to category panel height.');
       }
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: resolve(output, `${slug}-selected.png`), fullPage: true });
       await page.getByRole('button', { name: /Iluminación interior/ }).click();
       if (await category.getAttribute('aria-pressed') !== 'false') throw new Error('Old category stays selected.');
-      if (await page.locator('[data-series="smooth"]').first().getAttribute('stroke') !== '#2876B7') throw new Error('Second category color missing.');
+      if (await page.locator('[data-series="smooth"]').first().getAttribute('stroke') !== 'var(--cat-04)') throw new Error('Second category color missing.');
       await page.getByRole('button', { name: /Ascensores/ }).click();
       if (await page.locator('[data-series="smooth"]').count()) throw new Error('Missing meter must have no curve.');
       await reset.click();
@@ -272,13 +310,16 @@ async function capture(path, viewport, role, scenario) {
     if (scenario === 'segment') { await page.getByRole('button', { name: 'Añadir segmento', exact: true }).click(); await page.getByRole('button', { name: 'Añadir cargo al segmento 1' }).click(); }
     if (scenario === 'evidence') await page.getByText('Revisar bases de reproducción', { exact: true }).click();
     if (scenario === 'bill-edit') await page.getByRole('button', { name: 'Corregir boleta revisión 1' }).click();
+    if (scenario === 'delivery') { await page.getByRole('button', { name: /Resumen diario/ }).click(); await page.getByRole('article').waitFor(); }
+    if (scenario === 'rule') { await page.getByRole('button', { name: /Resumen diario/ }).click(); await page.getByRole('region', { name: 'Estado de la regla' }).waitFor(); }
     if (scenario === 'edit') await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
     if (scenario === 'reset') await page.getByRole('button', { name: /Restablecer/ }).first().click();
     await page.waitForLoadState('networkidle');
     await page.screenshot({ path: resolve(output, `${slug}.png`), fullPage: true });
+    const lowContrast = await page.evaluate(measureContrast);
     const metrics = await page.evaluate(() => ({ title: document.querySelector('h1')?.textContent, width: innerWidth, scrollWidth: document.documentElement.scrollWidth, headings: [...document.querySelectorAll('h2,h3')].map(el => el.textContent), alerts: [...document.querySelectorAll('[role="alert"]')].map(el => el.textContent) }));
-    results.push({ path, role, scenario, viewport, status: response.status(), screenshot: `${slug}.png`, ...metrics, hmrConnected: sockets.some(path => path.includes('hmr')), consoleErrors, errors, unknown });
-    console.log(`${slug}: HTTP ${response.status()}, overflow ${metrics.scrollWidth - metrics.width}px, errors ${errors.length}`);
+    results.push({ path, role, scenario, viewport, status: response.status(), screenshot: `${slug}.png`, ...metrics, lowContrast, hmrConnected: sockets.some(path => path.includes('hmr')), consoleErrors, errors, unknown });
+    console.log(`${slug}: HTTP ${response.status()}, overflow ${metrics.scrollWidth - metrics.width}px, errors ${errors.length}, low contrast ${lowContrast.length ? JSON.stringify(lowContrast) : 0}`);
   } catch (error) {
     results.push({ path, role, scenario, viewport, errors: [...errors, error.message], unknown });
     console.error(`${slug}: ${error.message}`);

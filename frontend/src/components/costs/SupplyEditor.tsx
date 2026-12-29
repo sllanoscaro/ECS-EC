@@ -28,7 +28,7 @@ export function SupplyEditor({ current, onSaved }: { current: SupplyDetail | nul
     try { const value = await costsApi.supply(); setReference(value); setBody(writable(value)); }
     catch { setReloadError(true); }
   }
-  return <form onSubmit={submit}><h2>Suministro general · {reference ? `Revisión ${reference.revision}` : "Alta inicial"}</h2>
+  return <form className="panel admin-form" onSubmit={submit}><h2>Suministro general · {reference ? `Revisión ${reference.revision}` : "Alta inicial"}</h2>
     <p>La fuente debe ser la CAT-01 física configurada en consumo. No se inventan precios ni condiciones del suministro.</p>
     <fieldset disabled={operation.busy}>
       <label>Tablero general<input required value={body.general_board_ref} onChange={e => { patch({ general_board_ref: e.target.value }); }} /></label>
@@ -38,7 +38,7 @@ export function SupplyEditor({ current, onSaved }: { current: SupplyDetail | nul
       <label>Condiciones de conexión<input value={body.connection_conditions ?? ""} onChange={e => { patch({ connection_conditions: e.target.value || null }); }} /></label>
       <label>Fuentes documentales del suministro (una por línea)<textarea value={body.document_refs.join("\n")} onChange={e => { patch({ document_refs: e.target.value.split("\n").filter(Boolean) }); }} /></label>
       <label>Diferencias del punto de medición (una por línea)<textarea value={body.measurement_point_differences.join("\n")} onChange={e => { patch({ measurement_point_differences: e.target.value.split("\n").filter(Boolean) }); }} /></label>
-      <button type="submit">Confirmar suministro</button>
+      <button className="primary-button" type="submit">Confirmar suministro</button>
     </fieldset>
     {operation.error && <p role="alert">{operation.error}</p>}
     {operation.conflict && <button type="button" onClick={() => { void reload(); }}>Revisar suministro actual</button>}

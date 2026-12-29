@@ -54,10 +54,10 @@ export function ReportForm() {
     <label>Tipo de reporte<select value={scale} onChange={e=>{edited.current=true;setScale(e.target.value as Selection['scale']);}}><option value="diario">Diario</option><option value="mensual">Mensual</option><option value="anual">Anual</option></select></label>
     {scale==='diario'?<label>Fecha<input required type="date" value={date} onChange={e=>{edited.current=true;setDate(e.target.value);}}/></label>:<label>Año<input required type="number" min="1" max="9998" value={year} onChange={e=>{edited.current=true;setYear(e.target.value);}}/></label>}
     {scale==='mensual'&&<label>Mes<select required value={month} onChange={e=>{edited.current=true;setMonth(e.target.value);}}><option value="">Seleccione un mes</option>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2024,i,1)))}</option>)}</select></label>}
-    <button type="submit" disabled={busy||!!pending}>{busy?'Confirmando solicitud…':'Generar PDF'}</button>
+    <button className="primary-button" type="submit" disabled={busy||!!pending}>{busy?'Confirmando solicitud…':'Generar PDF'}</button>
    </form>
    <p className="report-help">Los períodos en curso incluyen información provisional. Los períodos futuros no están disponibles.</p>
-   {error&&<p role="alert" className="notice">{error}</p>}
+   {error&&<p role="alert" className="notice notice--error">{error}</p>}
   </section>
   {report&&<ReportStatus report={report} onRefresh={()=>setRefresh(n=>n+1)}/>}
  </>;

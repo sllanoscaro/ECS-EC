@@ -4,15 +4,20 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { identityApi, type AdministrationEntry } from "../../lib/api/identity";
 import { subscribePrivateCleanup, type Activity } from "../../lib/api/session";
+import { Instant } from "../Instant";
+import { actionLabel, resultLabels } from "./auditLabels";
 import { SessionGuard, useSession } from "./SessionProvider";
 
 /** Render stable trusted actors and safe target/result references; never original payloads or edit/delete controls. */
 export function HistoryTable({ items }: { items: AdministrationEntry[] }) {
-  if (!items.length) return <p>No hay registros en este período.</p>;
-  return <table><caption>Historial administrativo · UTC</caption><thead><tr><th>Fecha (UTC)</th><th>Actor</th><th>Acción</th><th>Destino</th><th>Resultado</th><th>Referencia</th></tr></thead><tbody>{items.map((entry) => <tr key={entry.id}>
-    <td>{new Date(entry.occurred_at).toISOString()}</td><td>{entry.actor.kind === "process" ? `Proceso: ${entry.actor.process_code}` : entry.actor.kind === "account" ? `Cuenta: ${entry.actor.account_id}` : "No autenticado"}</td>
-    <td>{entry.action}</td><td>{entry.target.module} / {entry.target.entity_type} / {entry.target.id ?? "Sin objeto"} · revisión {entry.target.revision ?? "No aplica"}</td><td>{entry.result} · {entry.reason_code}</td><td>{entry.operation_ref}</td>
-  </tr>)}</tbody></table>;
+  if (!items.length) return <p className="empty-state">No hay registros en este período.</p>;
+  return <div className="table-scroll"><table className="record-table record-table--top"><caption>Historial administrativo · UTC</caption><thead><tr><th>Fecha (UTC)</th><th>Actor</th><th>Acción</th><th>Destino</th><th>Resultado</th><th>Referencia</th></tr></thead><tbody>{items.map((entry) => <tr key={entry.id}>
+    <td><Instant value={entry.occurred_at} timezone="UTC" /></td>
+    <td>{entry.actor.kind === "process" ? `Proceso: ${entry.actor.process_code}` : entry.actor.kind === "account" ? <>Cuenta<span className="reference">{entry.actor.account_id}</span></> : "No autenticado"}</td>
+    <td>{actionLabel(entry.action)}<span className="reference nowrap">{entry.action}</span></td>
+    <td>{entry.target.revision === null ? "Sin revisión" : `Revisión ${entry.target.revision}`}<span className="reference">{entry.target.module} / {entry.target.entity_type} / {entry.target.id ?? "Sin objeto"}</span></td>
+    <td><span className={`status ${entry.result === "allowed" ? "" : "status--error"}`}>{resultLabels[entry.result] ?? entry.result}</span><span className="reference">{entry.reason_code}</span></td><td><span className="reference">{entry.operation_ref}</span></td>
+  </tr>)}</tbody></table></div>;
 }
 
 /** Fetch only after current admin permission; stale or invalidated responses cannot refill private history. */
@@ -65,14 +70,18 @@ export function AdministrationHistory() {
     setApplied(values); void load(values);
   }
   return <SessionGuard permission="administration.history.read">
-    <form onSubmit={submit}>
-      <p><label>Desde (UTC)<input type="datetime-local" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value })} /></label><label>Hasta (UTC)<input type="datetime-local" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value })} /></label></p>
-      <p><label>Acción<input value={filters.action} onChange={(event) => setFilters({ ...filters, action: event.target.value })} /></label><label>Resultado<select value={filters.result} onChange={(event) => setFilters({ ...filters, result: event.target.value })}><option value="">Todos</option><option value="allowed">Permitido</option><option value="denied">Denegado</option><option value="rejected">Rechazado</option></select></label></p>
-      <p><label>UUID del actor<input value={filters.actor_id} onChange={(event) => setFilters({ ...filters, actor_id: event.target.value })} /></label><label>UUID del destino<input value={filters.target_id} onChange={(event) => setFilters({ ...filters, target_id: event.target.value })} /></label></p>
-      <button disabled={busy}>Consultar historial</button>
+    <form className="panel admin-form" onSubmit={submit}>
+      <fieldset>
+        <label>Desde (UTC)<input type="datetime-local" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value })} /></label><label>Hasta (UTC)<input type="datetime-local" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value })} /></label>
+        <label>Acción<input placeholder="identity.account.created" value={filters.action} onChange={(event) => setFilters({ ...filters, action: event.target.value })} /></label><label>Resultado<select value={filters.result} onChange={(event) => setFilters({ ...filters, result: event.target.value })}><option value="">Todos</option><option value="allowed">Permitido</option><option value="denied">Denegado</option><option value="rejected">Rechazado</option></select></label>
+        <label>UUID del actor<input value={filters.actor_id} onChange={(event) => setFilters({ ...filters, actor_id: event.target.value })} /></label><label>UUID del destino<input value={filters.target_id} onChange={(event) => setFilters({ ...filters, target_id: event.target.value })} /></label>
+      </fieldset>
+      <div className="actions"><button className="primary-button" disabled={busy}>Consultar historial</button></div>
     </form>
-    {busy ? <p role="status">Cargando historial…</p> : error ? <p role="alert">{error}</p> : <HistoryTable items={items} />}
-    {cutoff && <p>Corte de consulta (UTC): {new Date(cutoff).toISOString()}</p>}
-    {cursor && <button onClick={() => void load(applied, cursor)}>Página siguiente</button>}
+    <section className="panel" aria-label="Registros">
+      {busy ? <p role="status">Cargando historial…</p> : error ? <p role="alert">{error}</p> : <HistoryTable items={items} />}
+      {cutoff && <p className="cost-footnote">Corte de consulta: <Instant value={cutoff} /></p>}
+      {cursor && <div className="pager"><button onClick={() => void load(applied, cursor)}>Página siguiente</button></div>}
+    </section>
   </SessionGuard>;
 }

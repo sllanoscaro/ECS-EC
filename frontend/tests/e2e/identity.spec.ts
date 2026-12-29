@@ -63,7 +63,7 @@ test("both profiles renew, administer accounts, read history and close across ta
       await expect(page.getByRole("heading", { name: "Editar cuenta", exact: true })).toBeVisible();
       await page.locator('a[href="/administracion/historial/"]').click();
       await expect(page.getByRole("table", { name: "Historial administrativo · UTC" })).toBeVisible();
-      await expect(page.getByRole("cell", { name: "identity.account.created", exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("cell", { name: /identity\.account\.created/ }).first()).toBeVisible();
       await page.getByRole("combobox", { name: "Resultado", exact: true }).selectOption("rejected");
       await page.getByRole("button", { name: "Consultar historial", exact: true }).click();
       await expect(page.getByRole("cell", { name: /email_conflict/ }).first()).toBeVisible();

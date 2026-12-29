@@ -15,6 +15,14 @@ export const chargeNames: Record<ComponentDetail['kind'], string> = {
   demanda_punta: 'Demanda en punta', potencia_suministrada: 'Potencia suministrada', impuesto: 'Impuesto', otro_documentado: 'Otro cargo documentado',
 };
 
+export const taxNames: Record<ComponentDetail['tax_basis'], string> = { neto: 'Neto', impuesto_incluido: 'Impuesto incluido', impuesto_separado: 'Impuesto separado' };
+export const unitNames: Record<ComponentDetail['unit'], string> = { kWh: 'kWh', kW: 'kW', cycle: 'Ciclo', CLP: 'CLP' };
+export const roundingNames: Record<string, string> = { ROUND_HALF_UP: 'Mitad hacia arriba', ROUND_HALF_EVEN: 'Mitad al par', ROUND_DOWN: 'Hacia cero', ROUND_UP: 'Alejándose de cero' };
+export const relationNames: Record<string, string> = { current_cycle: 'Del ciclo', outside_cycle: 'Fuera del ciclo', unknown: 'Sin determinar' };
+export const executionNames = { completado: 'Ejecución completada', fallido: 'Ejecución fallida' };
+export const temporalNames = { en_curso: 'Ciclo en curso', cerrado: 'Ciclo cerrado' };
+export const sufficiencyNames = { completo: 'Evidencia completa', parcial: 'Evidencia parcial', no_calculable: 'No calculable' };
+
 export function cycleDate(value: string, timezone: string, includeTime = false): string {
   return new Intl.DateTimeFormat('es-CL', { timeZone: timezone, day: '2-digit', month: 'short', year: 'numeric',
     ...(includeTime ? {hour:'2-digit',minute:'2-digit',hourCycle:'h23' as const} : {}) }).format(new Date(value));

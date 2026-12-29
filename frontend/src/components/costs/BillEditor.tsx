@@ -2,6 +2,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { financialApi, type BillInput, type BillDetail, type CalculationDetail, type BillLine } from "../../lib/api/costs";
+import { relationNames, taxNames, unitNames } from './presentation';
 import { useFinancialOperation } from "./useFinancialOperation";
 
 /** Keep only writable document fields from a returned immutable revision. */
@@ -35,7 +36,7 @@ export function BillEditor({ calculation, previous = null, onSaved }: { calculat
     try { const latest = await financialApi.bill(current.id); setCurrent(latest); setBody(writable(latest)); setReloadError(false); }
     catch { setReloadError(true); }
   }
-  return <form onSubmit={submit}><h2>{current ? `Corregir boleta · revisión ${current.revision}` : "Registrar boleta manual"}</h2>
+  return <form className="panel admin-form" onSubmit={submit}><h2>{current ? `Corregir boleta · revisión ${current.revision}` : "Registrar boleta manual"}</h2>
     <p>Confirme el período y los valores del documento; no se ajustan mediciones ni tarifas para igualarlos.</p><fieldset disabled={operation.busy}>
     <label>Identificador de boleta<input required readOnly={Boolean(current)} value={body.external_identifier} onChange={e => { patch({ external_identifier: e.target.value }); }} /></label>
     <label>Emisión con offset<input required value={body.issued_at} onChange={e => { patch({ issued_at: e.target.value }); }} /></label>
@@ -55,16 +56,16 @@ export function BillEditor({ calculation, previous = null, onSaved }: { calculat
       <label>Código de concepto {index + 1}<input required value={line.code} onChange={e => { editLine(index, { code: e.target.value }); }} /></label>
       <label>Descripción {index + 1}<input required value={line.description} onChange={e => { editLine(index, { description: e.target.value }); }} /></label>
       <label>Cantidad {index + 1}<input value={line.quantity ?? ""} onChange={e => { editLine(index, { quantity: e.target.value || null }); }} /></label>
-      <label>Unidad {index + 1}<select value={line.unit} onChange={e => { editLine(index, { unit: e.target.value as BillLine['unit'] }); }}>{["kWh", "kW", "cycle", "CLP"].map(unit => <option key={unit}>{unit}</option>)}</select></label>
+      <label>Unidad {index + 1}<select value={line.unit} onChange={e => { editLine(index, { unit: e.target.value as BillLine['unit'] }); }}>{(["kWh", "kW", "cycle", "CLP"] as const).map(unit => <option key={unit} value={unit}>{unitNames[unit]}</option>)}</select></label>
       <label>Importe CLP {index + 1}<input required value={line.amount} onChange={e => { editLine(index, { amount: e.target.value }); }} /></label>
-      <label>Base tributaria {index + 1}<select value={line.tax_basis} onChange={e => { editLine(index, { tax_basis: e.target.value as BillLine['tax_basis'] }); }}>{["neto", "impuesto_incluido", "impuesto_separado"].map(basis => <option key={basis}>{basis}</option>)}</select></label>
+      <label>Base tributaria {index + 1}<select value={line.tax_basis} onChange={e => { editLine(index, { tax_basis: e.target.value as BillLine['tax_basis'] }); }}>{(["neto", "impuesto_incluido", "impuesto_separado"] as const).map(basis => <option key={basis} value={basis}>{taxNames[basis]}</option>)}</select></label>
       <label>Impuesto del concepto {index + 1}<input value={line.tax_amount ?? ""} onChange={e => { editLine(index, { tax_amount: e.target.value || null }); }} /></label>
-      <label>Relación con ciclo {index + 1}<select value={line.cycle_relation} onChange={e => { editLine(index, { cycle_relation: e.target.value as BillLine['cycle_relation'] }); }}>{["current_cycle", "outside_cycle", "unknown"].map(value => <option key={value}>{value}</option>)}</select></label>
+      <label>Relación con ciclo {index + 1}<select value={line.cycle_relation} onChange={e => { editLine(index, { cycle_relation: e.target.value as BillLine['cycle_relation'] }); }}>{["current_cycle", "outside_cycle", "unknown"].map(value => <option key={value} value={value}>{relationNames[value]}</option>)}</select></label>
       <label>Referencia del concepto {index + 1}<input required value={line.document_reference} onChange={e => { editLine(index, { document_reference: e.target.value }); }} /></label>
       <button type="button" onClick={() => { patch({ lines: body.lines.filter((_, i) => i !== index) }); }}>Quitar concepto {index + 1}</button>
     </fieldset>)}
-    <button type="button" onClick={() => { patch({ lines: [...body.lines, { code: "", description: "", quantity: null, unit: "kWh", amount: "", tax_basis: "neto", tax_amount: null, cycle_relation: "current_cycle", document_reference: body.document_reference }] }); }}>Añadir concepto</button>
-    <button type="submit">Confirmar boleta</button></fieldset>
+    <div className="actions"><button type="button" onClick={() => { patch({ lines: [...body.lines, { code: "", description: "", quantity: null, unit: "kWh", amount: "", tax_basis: "neto", tax_amount: null, cycle_relation: "current_cycle", document_reference: body.document_reference }] }); }}>Añadir concepto</button>
+    <button className="primary-button" type="submit">Confirmar boleta</button></div></fieldset>
     {operation.error && <p role="alert">{operation.error}</p>}{reloadError && <p role="alert">No se pudo revisar la boleta actual; se conserva el borrador.</p>}
     {operation.conflict && current && <button type="button" onClick={() => { void reload().catch(() => undefined); }}>Revisar boleta actual</button>}
   </form>;

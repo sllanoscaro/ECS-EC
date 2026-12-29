@@ -54,20 +54,21 @@ export function FinancialPanel({ calculation, administrative }: { calculation: C
   </section>;
   if (busy) return <p role="status">Consultando boletas y contraste…</p>;
   if (error) return <p role="alert">No se pudieron consultar las boletas.<button onClick={() => { setAttempt(old => old + 1); }}>Reintentar boletas</button></p>;
-  return <section aria-label="Boleta y comparación">
+  return <><section className="panel cost-evidence" aria-label="Boleta y comparación"><h2>Boletas y contraste</h2>
     {!bills.length && <p>Sin boleta registrada</p>}
     {cycle?.comparison_status === "missing_for_selected_revisions" && <p>Contraste pendiente para estas revisiones</p>}
     {cycle?.calculation && cycle.calculation.id !== calculation.id && <p>Está consultando un cálculo histórico. El par actual usa la revisión {cycle.calculation.revision}.</p>}
-    <ul>{bills.map(bill => <li key={bill.bill_revision_id}>{bill.external_identifier} · Revisión {bill.revision} · Total a pagar: {bill.total_payable} CLP · Energía leída: {bill.energy_read ?? "No consta"} kWh · Demanda leída: {bill.demand_read ?? "No consta"} kW · Base facturada: {bill.demand_billed ?? "No consta"} kW
+    <ul className="record-list">{bills.map(bill => <li key={bill.bill_revision_id}><span>{bill.external_identifier} · Revisión {bill.revision} · Total a pagar: {money(bill.total_payable)} · Energía leída: {bill.energy_read ?? "No consta"} kWh · Demanda leída: {bill.demand_read ?? "No consta"} kW · Base facturada: {bill.demand_billed ?? "No consta"} kW</span>
       {administrative && <button onClick={() => { setEdit(bill); }}>Corregir boleta revisión {bill.revision}</button>}
     </li>)}</ul>
     {more && <button onClick={() => { void moreBills(); }}>Más revisiones de boleta</button>}
     {current && <ComparisonTable comparison={current} />}
     {explicit && explicit.id !== current?.id && <><p>Contraste confirmado para la selección explícita. Sus referencias pueden ser históricas.</p><ComparisonTable comparison={explicit} /></>}
+    {administrative && <div className="pager"><button onClick={() => { setEdit(null); }}>Nueva boleta</button></div>}
+  </section>
     {administrative && <>
-      <button onClick={() => { setEdit(null); }}>Nueva boleta</button>
       <BillEditor key={edit?.bill_revision_id ?? "new"} calculation={calculation} previous={edit} onSaved={savedBill} />
       <ComparisonActions calculation={calculation} bills={bills} onSaved={value => { setExplicit(value); setAttempt(old => old + 1); }} />
     </>}
-  </section>;
+  </>;
 }
