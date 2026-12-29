@@ -28,7 +28,10 @@ durante US1 y envuelve las páginas de ingreso y cuenta, conservando la exportac
 estática. Consulta `/auth/session` al entrar/recargar y antes de habilitar vistas privadas.
 Estado inicial de carga sin mostrar datos previos ni asumir permisos desde localStorage.
 El cliente conserva CSRF únicamente en memoria, cookie de sesión solo HttpOnly. Reactivar
-una pestaña revalida; toda API mantiene control vigente en servidor. La navegación de
+una pestaña revalida; toda API mantiene control vigente en servidor. Al recuperar el foco
+de la ventana o alcanzar el vencimiento conocido, la comprobación ocurre en segundo plano
+y conserva la vista, sus filtros y formularios si cuenta, perfil y permisos no cambiaron;
+ante un cambio, 401 o fallo de red se vacían los datos privados. La navegación de
 US2 reutiliza ese proveedor ya montado; el acceso local de US1 no depende de incorporarla.
 
 Los clientes de consulta usan `sessionActivityHeaders(activity)` de
