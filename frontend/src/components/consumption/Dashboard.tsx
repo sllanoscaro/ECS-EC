@@ -59,6 +59,8 @@ function DailyDashboard() {
   const excludedCount = selected ? selected.chart_excluded_count : data?.chart_excluded_count;
   // Category shares use the same daily total and period as the summary, not the largest partial.
   const totalEnergy = total?.energy_kwh ?? '0';
+  /** State the same share the bar draws; without a daily total there is no share to state. */
+  const share = (energy: string) => Number(totalEnergy) > 0 ? ` · ${dashboardDecimal((projectRatio(energy, totalEnergy) * 100).toFixed(6))} %` : '';
   const date = data ? new Intl.DateTimeFormat('es-CL', { timeZone: data.timezone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(data.cutoff_at)) : '';
   return <>
     <div className="consumption-toolbar"><p>En esta sección, puedes consultar el consumo energético diario del edificio {date && ` · ${date}`}</p><button disabled={busy} onClick={() => { background.current = false; setAttempt(value => value + 1); }}><Icon name="refresh" />Actualizar</button></div>
@@ -83,7 +85,7 @@ function DailyDashboard() {
         <section className="panel category-panel"><h2 aria-label="Consumo por categoría">Consumo por categoría<FormulaInfo label="Consumo por categoría" formula={consumptionFormulas.dailyShare} /></h2><p className="section-description">Barras respecto a la energía total acumulada</p>
           <ul>{partials.map(category => <li key={category.id}>
             <button className="category-choice" aria-pressed={selected?.id === category.id} aria-controls="dashboard-evolution" onClick={() => setSelectedCategory(category.id)} style={{ '--category-color': categoryColors[category.id] } as CSSProperties}>
-              <span className="category-label"><span>{category.name}</span><strong className={category.energy_kwh === null ? undefined : "category-energy"}>{category.energy_kwh === null ? (category.state === 'no_meter' ? 'Sin medidor' : 'Sin datos') : `${dashboardDecimal(category.energy_kwh)} kWh`}</strong></span>
+              <span className="category-label"><span>{category.name}</span><strong className={category.energy_kwh === null ? undefined : "category-energy"}>{category.energy_kwh === null ? (category.state === 'no_meter' ? 'Sin medidor' : 'Sin datos') : `${dashboardDecimal(category.energy_kwh)} kWh${share(category.energy_kwh)}`}</strong></span>
               {category.energy_kwh !== null && <span className="category-track"><span style={{ width: `${projectRatio(category.energy_kwh, totalEnergy) * 100}%`, background: categoryColors[category.id] }} /></span>}
               {category.state === 'incomplete' && <small>Datos incompletos</small>}
             </button>

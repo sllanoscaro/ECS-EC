@@ -75,6 +75,7 @@ it('scales category bars against the daily total, including the largest partial'
   const bars = container.querySelectorAll<HTMLElement>('.category-track > span');
   expect(bars[0].style.width).toBe('60%');
   expect(bars[1].style.width).toBe('40%');
+  expect([...container.querySelectorAll('.category-energy')].map(item => item.textContent)).toEqual(['60,0 kWh · 60,0 %', '40,0 kWh · 40,0 %']);
 });
 
 it.each(['0', null])('does not display a full bar when the daily total is %s', async energy => {
@@ -85,6 +86,7 @@ it.each(['0', null])('does not display a full bar when the daily total is %s', a
   ] });
   const { container } = render(<Dashboard />); await settle();
   expect(container.querySelector<HTMLElement>('.category-track > span')?.style.width).toBe('0%');
+  expect(container.querySelector('.category-energy')?.textContent).toBe('0,0 kWh');
 });
 
 it('exposes the time-based coverage formula and shows100% without an incomplete warning', async () => {

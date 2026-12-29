@@ -223,7 +223,7 @@ async function capture(path, viewport, role, scenario) {
       if (await page.locator('.dashboard-series').evaluate(el => getComputedStyle(el).animationName) !== 'dashboard-series-fade') throw new Error('Reduced motion alternative missing.');
       const amount = category.locator('.category-energy');
       const amountStyle = await amount.evaluate(el => ({ color: getComputedStyle(el).color, weight: getComputedStyle(el).fontWeight, text: el.textContent }));
-      if (amountStyle.color !== palette.ink || amountStyle.weight !== '500' || !amountStyle.text.endsWith(' kWh')) throw new Error('Category energy must use the text color, medium weight and include kWh.');
+      if (amountStyle.color !== palette.ink || amountStyle.weight !== '500' || !/ kWh · [\d.]+,\d %$/.test(amountStyle.text)) throw new Error('Category energy must use the text color, medium weight and include kWh and share.');
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await reset.click();
       if (await page.locator('.dashboard-series').evaluate(el => getComputedStyle(el).animationName) !== 'dashboard-series-reveal') throw new Error('Total transition missing.');
