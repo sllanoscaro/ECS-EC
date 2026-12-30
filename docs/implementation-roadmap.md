@@ -1,6 +1,6 @@
 # Hoja de ruta de implementación
 
-Estado revisado el 2026-12-29: 582/605 tareas completas y 23 pendientes. Plataforma009,
+Estado revisado el 2026-12-30: 583/605 tareas completas y 22 pendientes. Plataforma009,
 identidad006, consumo001/002, costos004 y receptor003 tienen implementación local;
 007 es parcial;005 tiene entrega técnica real con pendientes físicos/humanos;008 tiene
 entrega técnica local verificada,90/92 tareas. El punto6.1/001:T056 está verificado;
@@ -13,14 +13,14 @@ La [arquitectura](architecture.md) es la referencia compartida, no el plan de la
 001:T056 ya verificó la integración con003/007/008 en [dos recorridos reales](../specs/001-visualizar-consumo-categorias/validation/local-integrations.md).
 La continuación es conservar/revisar el ensayo007:T059 en su plazo real. Después sigue
 007:T060 y su cadena final. La [secuencia pendiente](implementation-priority-plan-2026-11-03.md)
-enumera las 23 tareas y sus condiciones; la [revisión documental](documentation-review-2026-11-25.md)
+enumera las 22 tareas y sus condiciones; la [revisión documental](documentation-review-2026-11-25.md)
 registra el recorrido por las nueve specs, sin cambiar marcas ni acreditar suites nuevas.
 
 ## Propiedad y estado documental
 
 | Funcionalidad | Responsabilidad | Estado del plan y tareas |
 | --- | --- | --- |
-| [009 Plataforma](../specs/009-fundaciones-plataforma/spec.md) | Scaffold, herramientas, DB/UoW, reloj, retención común, auditoría/eventos, ciclo de vida y operación común. | Implementación y validación local realizadas; [aceptación](../specs/009-fundaciones-plataforma/validation/acceptance.md). [Tareas](../specs/009-fundaciones-plataforma/tasks.md): T022 pendiente de VPS real por decisión del usuario. |
+| [009 Plataforma](../specs/009-fundaciones-plataforma/spec.md) | Scaffold, herramientas, DB/UoW, reloj, retención común, auditoría/eventos, ciclo de vida y operación común. | Implementación y validación local realizadas; [aceptación](../specs/009-fundaciones-plataforma/validation/acceptance.md). [Tareas](../specs/009-fundaciones-plataforma/tasks.md): 23/23; T022 verificada en el [servidor real](../specs/009-fundaciones-plataforma/validation/vps.md). |
 | [006 Acceso](../specs/006-acceso-usuarios-rbac/spec.md) | Cuentas, sesiones, CSRF, permisos, UI de acceso/administración y participante de coordinación de identidad. | 84/87 [tareas](../specs/006-acceso-usuarios-rbac/tasks.md) completas: integración de PDF real005, matrices de ambos perfiles, actividad/limpieza, administración y auditoría con001/002/004, e instrumentación propia verificadas. [Regresión](../specs/006-acceso-usuarios-rbac/validation/regression.md):672 backend/91 frontend y recorridos reales. Solo T085/personas, T086/VPS y T087/aceptación integral pendientes. |
 | [001 Consumo](../specs/001-visualizar-consumo-categorias/spec.md) | Catálogo/fuentes, validación de mediciones, detalle, CAT-01 y visualización. | 58/61 tareas completas: consulta/API y administración web integradas con almacenamiento/recepción 002 e identidad 006 reales; validación local física/calculada y persistencia tras reinicio. [Evidencia vigente](../specs/001-visualizar-consumo-categorias/validation/acceptance.md). Casos ampliados de períodos/estados e instrumentación propia con emisor007 verificados localmente; integración transversal003/007/008 verificada en001:T056; personas,VPS ycierre integral pendientes. |
 | [002 Historial](../specs/002-registro-retencion-consumo/spec.md) | Límite de recepción, persistencia, agregaciones, cobertura y conservación de consumo. | 70/71 [tareas](../specs/002-registro-retencion-consumo/tasks.md) completas: US1–US4 integradas con001/006 reales; consulta/API/UI de cuatro agrupaciones, proveedores, resumen funcional y retirada protegida. [Evidencia](../specs/002-registro-retencion-consumo/validation/acceptance.md):recorridos físicos/calculados/estados e instrumentación durable verificada. T064/verificación consumidora SFTP003 completada; T065/instrumentación propia con007 verificada; T068/personas pendiente; no aceptación integral. Se conserva el traslado. |

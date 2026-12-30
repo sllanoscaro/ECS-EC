@@ -6,7 +6,7 @@ description: "Tareas de la infraestructura común trasladadas de spec-008"
 
 **Input**: [spec](spec.md), [plan](plan.md), [modelo](data-model.md), [contrato](contracts/integrations.md), [quickstart](quickstart.md).
 **Contexto**: [arquitectura](../../docs/architecture.md), [hoja de ruta](../../docs/implementation-roadmap.md).
-**Estado**: 22 tareas completadas y verificadas localmente. T022 pendiente de VPS real por decisión del usuario; preparación documentada y validación externa sin acreditar. Documentar cada archivo y elemento propio según constitución.
+**Estado**: 23 tareas completadas. T022 se verificó el 2026-12-30 en el [servidor real](validation/vps.md); las demás, localmente. Documentar cada archivo y elemento propio según constitución.
 **Tests**: Pruebas con resultados conocidos para integridad, datos y calendario.
 **Rutas**: Relativas a la raíz del repositorio. IDs locales; no ejecutar otras specs automáticamente.
 
@@ -51,7 +51,7 @@ description: "Tareas de la infraestructura común trasladadas de spec-008"
 
 - [X] T020 [US3] Documentar construcción, pruebas y arranque común en `README.md`, `deploy/README.md` y `specs/009-fundaciones-plataforma/quickstart.md`, con configuración local sintética y requisitos por funcionalidad.
 - [X] T021 [US3] Implementar y documentar respaldo/restauración PostgreSQL en `deploy/backup.sh`, `deploy/restore.sh` y `deploy/README.md`; verificar restauración en base local separada, conservar revisión de esquema y registrar evidencia protegida en `specs/009-fundaciones-plataforma/validation/restore.md`.
-- [ ] T022 [US3] Documentar HTTPS, URL pública, secretos externos, recursos y zona real en `deploy/README.md`; validar entorno VPS solo con configuración real y registrar resultados en `specs/009-fundaciones-plataforma/validation/vps.md`; SMTP se verifica en 008 y acceso técnico en 007.
+- [x] T022 [US3] Documentar HTTPS, URL pública, secretos externos, recursos y zona real en `deploy/README.md`; validar entorno VPS solo con configuración real y registrar resultados en `specs/009-fundaciones-plataforma/validation/vps.md`; SMTP se verifica en 008 y acceso técnico en 007.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 

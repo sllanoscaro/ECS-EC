@@ -150,8 +150,8 @@ aprobado. Reservar disco para DB, imagen y respaldo separados. Antes de publicar
 salud desde HTTPS, puertos internos cerrados, persistencia tras reinicio, secretos externos,
 permisos del volumen y restauración independiente. No registrar claves ni filas personales.
 
-La [validación VPS](../specs/009-fundaciones-plataforma/validation/vps.md) permanece pendiente
-por falta de entorno real, según la decisión del usuario. La ejecución local no la acredita.
+La [validación del servidor real](../specs/009-fundaciones-plataforma/validation/vps.md) registra la
+instalación del 2026-12-30: dirección, zona, permisos, recursos medidos y límites.
 
 ## Identidad humana (spec-006)
 
