@@ -1,8 +1,11 @@
 # Aceptación parcial de spec-001
 
-## Estado vigente — punto6.1,2026-11-25
+## Estado vigente — 2026-12-30
 
-**58/61 tareas completas.**001:T056 verificada sobre SFTP003,series001/002,identidad006,
+**59/61 tareas completas.** FR-017/018, SC-007 y T060 verificados en el
+[servidor real](vps.md) el 2026-12-30.
+
+Corte del punto6.1,2026-11-25: 001:T056 verificada sobre SFTP003,series001/002,identidad006,
 Mailpit008 yAlloy/Loki/Jaeger/Grafana007 reales. Dos recorridos CSV/JSON y dos escenarios
 Playwright,con4+4=8kWh por formato,coincidencia API/gráfico/tabla,resumen yalerta en
 correo,cobertura ypermisos actuales. [Evidencia yreproducción](local-integrations.md).
@@ -11,7 +14,7 @@ Regresión de consumo: **209 aprobadas,0 fallos,0 omisiones en118,83s**,incluido
 dos recorridos; [JUnit](artifacts/local-integrations-regression.xml). TypeScript,Ruff y
 format/docstrings de los archivos nuevos correctos. Se reutilizó la exportación real
 construida en el paso5,sin cambios de interfaz de producto ni otra construcción aquí.
-FR-019/SC-006 verificados localmente; T059/personas,T060/VPS yT061/aceptación integral
+FR-019/SC-006 verificados localmente; T059/personas yT061/aceptación integral
 siguen pendientes. No se acredita referenciaPAS600-19,medidores físicos,relay externo,
 TTL/GC007 ni tareas ajenas. La selección persistida003 ylas checklists siguen intactas.
 
