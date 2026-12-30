@@ -7,17 +7,18 @@ import {ReportPreview} from './ReportPreview';
 import {ReportStatus} from './ReportStatus';
 import {consumptionApi} from '../../lib/api/consumption';
 import {timezoneLabel} from '../fields/timezone';
+import {availableDates} from '../consumption/periods';
 
 /** Select a full calendar period and preserve inputs during errors, generation and session revalidation. */
 export function ReportForm() {
  const edited=useRef(false);
  const [scale,setScale]=useState<Selection['scale']>('mensual');
  const [date,setDate]=useState('');const [year,setYear]=useState('');const [month,setMonth]=useState('');
- const [calendar,setCalendar]=useState<{timezone:string; latestYear:number}|null>(null);
+ const [calendar,setCalendar]=useState<{timezone:string; firstYear:number; latestYear:number}|null>(null);
  const [report,setReport]=useState<Report|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
  const [refresh,setRefresh]=useState(0);const generation=useRef(0);const key=useRef<{body:string;value:string}|null>(null);
  useEffect(()=>{
-  /** The building calendar defines the latest selectable year. */
+  /** The first reading and the building calendar define the selectable years. */
   const controller=new AbortController();
   const unsubscribe=subscribePrivateCleanup(()=>{
    controller.abort();generation.current++;setReport(null);setCalendar(null);setError('');setBusy(false);key.current=null;
@@ -26,7 +27,7 @@ export function ReportForm() {
    if(controller.signal.aborted)return;
    if(typeof value.timezone!=='string'||!value.timezone||typeof value.cutoff_at!=='string')throw new TypeError('Building calendar requires a timezone and cutoff timestamp.');
    const year=Number(new Intl.DateTimeFormat('en',{timeZone:value.timezone,year:'numeric'}).format(new Date(value.cutoff_at)));
-   setCalendar({timezone:value.timezone,latestYear:Math.min(year,9998)});
+   setCalendar({timezone:value.timezone,firstYear:Math.min(Number(availableDates(value).first.slice(0,4)),year),latestYear:Math.min(year,9998)});
   }).catch(failure=>{
    if(!controller.signal.aborted)setError(failure instanceof Problem?failure.message:'No se pudo cargar el calendario del edificio. Recargue la página.');
   });
@@ -59,10 +60,12 @@ export function ReportForm() {
  }
  const pending=report&&['pendiente','generando'].includes(report.state);
  const latestYear=calendar?.latestYear??0;
- const yearOptions=useMemo(()=>Array.from({length:latestYear},(_,index)=>{
+ /** A restored report keeps its own year selectable even when it precedes the current history. */
+ const firstYear=Math.min(calendar?.firstYear??1,Number(year)||9999);
+ const yearOptions=useMemo(()=>Array.from({length:Math.max(0,latestYear-firstYear+1)},(_,index)=>{
   const option=latestYear-index;
   return <option key={option} value={option}>{option}</option>;
- }),[latestYear]);
+ }),[firstYear,latestYear]);
  return <>
   <p className="account-description">Elija un día, mes o año. El PDF reúne consumo, cobertura y costos en una página A4, con el corte de datos indicado.</p>
   <div className="report-workspace">
