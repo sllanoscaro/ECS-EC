@@ -2,12 +2,13 @@
 
 ## Estado vigente — paso3,2026-11-24
 
-**84/87 completas; T085/T086/T087 pendientes.** Integración real de lectura/PDF,
+**85/87 completas; T085/T087 pendientes.** T086 se verificó el 2026-12-30 en el
+[servidor real](vps.md). Integración real de lectura/PDF,
 actividad/limpieza, matrices de ambos perfiles, mantenimiento/auditoría y regresión
 verificadas. Se corrigió la proyección de resultados004 en el historial006.
 [Matriz](operator-matrix.md), [UI](operator-ui.md), [administración](system-administration.md),
 [UI administrativa](administration-ui.md) y [regresión](regression.md).
-No se acreditan personas, VPS ni aceptación integral. Los cortes siguientes son históricos.
+No se acreditan personas ni aceptación integral. Los cortes siguientes son históricos.
 
 ## Corte histórico — paso1,2026-11-23
 
@@ -111,7 +112,7 @@ a la cobertura del proceso pytest padre. OpenAPI fue generado/revisado fuera de 
 | FR-021 | Cambios/denegaciones propios en audit009, actor confiable/no autenticado e historial; productores ajenos pendientes. |
 | FR-022 | Atomicidad/revisiones/rollback y deduplicación del intento ante confirmación incierta probados; integraciones ajenas pendientes. |
 | FR-023 | Política humana rechaza Programador/SFTP; publicación técnica real espera003/007. |
-| FR-024 | TLS local, proxy falsificado/origen/CSRF/HTTP público probados. HTTPS público pendiente VPS. |
+| FR-024 | TLS local, proxy falsificado/origen/CSRF/HTTP público probados. HTTPS público verificado en el [servidor real](vps.md). |
 
 | Criterio | Resultado |
 | --- | --- |
@@ -122,9 +123,9 @@ a la cobertura del proceso pytest padre. OpenAPI fue generado/revisado fuera de 
 | SC-005 | Cuentas y carreras PostgreSQL aprobadas; UUID/referencias y unicidad conservados. |
 | SC-006 | Auditoría/historial propios aprobados; cambios administrativos de otros módulos pendientes. |
 | SC-007 | [Personas/vista real pendientes](usability.md), sin tiempos humanos inventados. |
-| SC-008 | [VPS pendiente](vps.md); TLS local no se presenta como prueba externa. |
+| SC-008 | Verificado desde otra red en el [servidor real](vps.md). |
 
-Escenarios: US1.1–7/9 y US3.1–8 tienen evidencia local; US1.8 espera VPS. US2.3/4/6
+Escenarios: US1.1–7/9 y US3.1–8 tienen evidencia local; US1.8 se verificó en el servidor real. US2.3/4/6
 se comprobaron en navegación/política/rutas propias; US2.1/2/5/7 e integración completa
 esperan001/002/004/005. US4.5/6 están comprobados para identidad e historial propio;
 US4.1–4 y4.7 esperan mantenimiento/PDF/SFTP reales, conservando el alcance original.

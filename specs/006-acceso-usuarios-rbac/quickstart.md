@@ -1,6 +1,7 @@
 # Quickstart y validación: Identidad y permisos
 
-**Corte vigente2026-11-24, paso3:** 84/87; T085/T086/T087 pendientes. [Evidencia](validation/regression.md).
+**Corte vigente2026-12-30:** 85/87; T085/T087 pendientes. T086 verificada en el
+[servidor real](validation/vps.md). [Evidencia](validation/regression.md).
 Los cortes fechados anteriores se conservan como registro.
 
 Guía de identidad implementada sobre [plataforma009](../../docs/platform.md).

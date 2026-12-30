@@ -22,11 +22,11 @@ esta entrega marca únicamente001:T056 yconserva las checklists de revisión.
 | [003 PAS600/SFTP](../specs/003-simulador-pas600-sftp/tasks.md) | 74/76 | 003:T070,003:T076 | [Estado y referencia](../specs/003-simulador-pas600-sftp/validation/implementation-status.md) |
 | [004 Costos](../specs/004-costos-tarifa-bt43/tasks.md) | 66/67 | 004:T064 | [Validación local](../specs/004-costos-tarifa-bt43/validation/acceptance.md) |
 | [005 PDF](../specs/005-generar-reportes-pdf/tasks.md) | 60/63 | 005:T037,005:T058,005:T059 | [Entrega técnica](../specs/005-generar-reportes-pdf/validation/acceptance.md) |
-| [006 Acceso](../specs/006-acceso-usuarios-rbac/tasks.md) | 84/87 | 006:T085,006:T086,006:T087 | [Aceptación parcial](../specs/006-acceso-usuarios-rbac/validation/acceptance.md) |
+| [006 Acceso](../specs/006-acceso-usuarios-rbac/tasks.md) | 85/87 | 006:T085,006:T087 | [Aceptación parcial](../specs/006-acceso-usuarios-rbac/validation/acceptance.md) |
 | [007 Observabilidad](../specs/007-observabilidad-externa/tasks.md) | 58/65 | 007:T059–007:T065 | [Paso4 y límites](../specs/007-observabilidad-externa/validation/step4.md) |
 | [008 Notificaciones](../specs/008-notificaciones-programables/tasks.md) | 90/92 | 008:T090,008:T091 | [Aceptación local](../specs/008-notificaciones-programables/validation/acceptance.md) |
 | [009 Plataforma](../specs/009-fundaciones-plataforma/tasks.md) | 23/23 | — | [Base local](../specs/009-fundaciones-plataforma/validation/acceptance.md) y [servidor real](../specs/009-fundaciones-plataforma/validation/vps.md) |
-| **Total** | **583/605 (96,4 %)** | **22 pendientes** | Casillas, no esfuerzo ni aceptación integral. |
+| **Total** | **584/605 (96,5 %)** | **21 pendientes** | Casillas, no esfuerzo ni aceptación integral. |
 
 Los pasos1–3 verificaron integraciones SFTP consumidoras, el productorPDF y el acceso/
 recepción instrumentados. El paso4 entregó cobertura001–006, métricas, aislamiento y
@@ -145,7 +145,7 @@ su componente físico pendiente aunque la apertura sin red ya haya aprobado.
 #### 7.2. VPS: conservar el diferimiento hasta disponer del entorno real
 
 **009:T022, verificada el 2026-12-30** en el [servidor real](../specs/009-fundaciones-plataforma/validation/vps.md), valida el entorno común: dominio/HTTPS, secretos externos, zona/recursos,
-red y persistencia/restauración. Luego **006:T086** verifica desde otra red la frontera
+red y persistencia/restauración. Luego **006:T086**, [verificada](../specs/006-acceso-usuarios-rbac/validation/vps.md) el mismo día, comprueba desde otra red la frontera
 HTTPS/proxy, sesión, cookies, permisos y descargas de ambos perfiles. Sobre esa base,
 **001:T060** contrasta las consultas y **008:T091** comprueba enlaces protegidos y
 relay de producción autenticado587 con STARTTLS/certificado/hostname verificados.

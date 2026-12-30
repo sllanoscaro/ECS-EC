@@ -175,6 +175,24 @@ docker compose run --rm --no-deps -v /ruta/backup.dump:/backup.dump:ro demo-setu
 docker compose up -d --wait
 ```
 
+## Datos simulados en un servidor de prueba
+
+La demo solo admite ENVIRONMENT=local. Para probar consultas y reportes en un servidor
+desplegado que aún no tiene medidores, `load_test_server.py` carga el mismo historial de un año
+sin simulador, SFTP ni cambios en el arranque. Se niega si ya hay un edificio o medidores que no
+sean los sintéticos. El edificio se llama «Edificio de demostración sintético», nombre que
+aparece en los reportes, y sus medidores, «Demo CAT-01» a «Demo CAT-07».
+
+Termina en la medianoche de hoy. Los días siguientes quedan vacíos hasta repetir el comando,
+que solo agrega lo que falta. **Hacer un respaldo antes**: restaurarlo es la forma de quitar estos
+datos. No usarlo en un servidor que vaya a recibir mediciones reales sin restaurar primero.
+
+```sh
+docker compose run --rm --no-deps -v "$PWD/deploy/demo:/runner:ro" \
+  -v "$PWD/tools/pas600_simulator/src:/simulator-src:ro" -e PYTHONPATH=/runner:/simulator-src \
+  app /app/.venv/bin/python /runner/load_test_server.py --synthetic
+```
+
 ## Verificación
 
 ```sh

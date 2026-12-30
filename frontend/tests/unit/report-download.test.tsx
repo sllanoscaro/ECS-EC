@@ -7,7 +7,7 @@ import {ReportForm} from '../../src/components/reports/ReportForm';
 import {createReport} from '../../src/lib/api/reports';
 import type {Report} from '../../src/lib/api/reports';
 vi.mock('../../src/lib/api/reports',()=>({createReport:vi.fn(),reportStatus:vi.fn()}));
-vi.mock('../../src/lib/api/consumption',()=>({consumptionApi:{catalog:vi.fn().mockResolvedValue({timezone:'America/Santiago',cutoff_at:'2027-01-01T01:00:00Z'})}}));
+vi.mock('../../src/lib/api/consumption',()=>({consumptionApi:{catalog:vi.fn().mockResolvedValue({timezone:'America/Santiago',cutoff_at:'2027-01-01T01:00:00Z',default_period:{start:'2024-03-01T00:00:00-03:00',end:'2026-12-31T00:00:00-03:00',timezone:'America/Santiago'}})}}));
 const result:Report={id:'00000000-0000-0000-0000-000000000005',scale:'anual',state:'generado',timezone:'America/Santiago',window:{start:'2024-01-01',end:'2025-01-01'},cutoff_at:'2026-01-01T00:00:00Z',download_path:'/api/v1/reports/00000000-0000-0000-0000-000000000005/download',filename:'Edificio-anual-2024.pdf'};
 afterEach(()=>{cleanup();vi.clearAllMocks();window.history.replaceState(null,'','/');});
 test('only generated output offers the selected protected file',()=>{
@@ -47,4 +47,19 @@ test('a late saved-report lookup cannot replace a selection already edited',asyn
  await screen.findByRole('link',{name:'Descargar PDF'});
  expect((screen.getByLabelText('Tipo de reporte') as HTMLSelectElement).value).toBe('anual');
  expect((screen.getByRole('combobox',{name:'Año'}) as HTMLSelectElement).value).toBe('2024');
+});
+
+test('years go from the first reading to the current one and keep the restored report',async()=>{
+ /**An empty millennium of options hides the useful years; an older saved report still shows its own year. */
+ const {reportStatus}=await import('../../src/lib/api/reports');
+ const years=()=>[...(screen.getByRole('combobox',{name:'Año'}) as HTMLSelectElement).options].map(option=>option.value).filter(Boolean);
+ render(<ReportForm/>);
+ await screen.findByRole('option',{name:'2024'});
+ expect(years()).toEqual(['2026','2025','2024']);
+ cleanup();
+ vi.mocked(reportStatus).mockResolvedValueOnce({...result,window:{start:'2023-01-01T03:00:00Z',end:'2024-01-01T03:00:00Z'}});
+ window.history.replaceState(null,'','/reportes/?reporte='+result.id);
+ render(<ReportForm/>);
+ await screen.findByRole('option',{name:'2023'});
+ expect(years()).toEqual(['2026','2025','2024','2023']);
 });
