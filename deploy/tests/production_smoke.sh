@@ -35,7 +35,13 @@ compose() {
 finish() {
     # Show evidence on failure, then remove only this project's containers and volumes.
     code=$?
-    if [ "$code" -ne 0 ]; then compose ps -a || true; compose logs --tail 60 migrate app proxy backup || true; fi
+    if [ "$code" -ne 0 ]; then
+        compose ps -a || true
+        for service in migrate app proxy backup; do
+            # GitHub shows ::error lines in the run summary; the secrets here are disposable.
+            echo "::error title=$service::$(compose logs --no-log-prefix --tail 15 "$service" 2>&1 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+        done
+    fi
     compose exec -T backup sh -c 'rm -f /backups/ecs-ec-*.dump' > /dev/null 2>&1 || true
     compose down --volumes > /dev/null 2>&1 || true
     rm -rf "$work" || true
@@ -43,7 +49,7 @@ finish() {
 }
 trap finish EXIT
 
-fail() { echo "FAIL: $1" >&2; exit 1; }
+fail() { echo "::error title=production smoke::$1"; exit 1; }
 pass() { echo "ok: $1"; }
 
 retry() {
