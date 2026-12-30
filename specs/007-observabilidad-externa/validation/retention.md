@@ -37,3 +37,24 @@ Después del ensayo, seleccionar explícitamente `-m real_time` con
 `OBS_RETENTION_PROBE_ROOT` para `test_real_retention_probe_query_expiry_evidence`;
 esa prueba valida solo expiración consultable, no GC. Revisar evidencia física y
 retención funcional por sus propios contratos. T060 y cadena final esperanT059.
+
+## Segundo ensayo, en el servidor real
+
+El ensayo de noviembre quedó en un equipo al que hoy no hay acceso y no se revisó. El
+2026-12-30 se inició otro en el [servidor de prueba](../../009-fundaciones-plataforma/validation/vps.md),
+después de reiniciarlo. Usa un proyecto Docker propio, sin base de datos ni datos de la aplicación.
+
+| Elemento | Valor (UTC) |
+| --- | --- |
+| Proyecto y raíz | `ecs007-ensayo`; `~/.local/state/ecs-ec/observability/test`, con cinco cuotas ext4 |
+| Copia del código | `~/ecs-ensayo`, `develop` en 101b973 |
+| Inicio | 2026-12-30T01:03:19Z |
+| Señales antes y después de reiniciar Loki/Jaeger | 10 registros, 10 operaciones y 10 trazas en ambos casos |
+| Lectura previa al vencimiento | 2026-12-31T00:53:24Z |
+| Vencimiento esperado | 2026-12-31T01:03:36Z |
+| Límite de comprobación | 2026-12-31T02:03:24Z |
+
+`ecs007-ensayo-monitor` ejecuta `retention_probe.py run`; `ecs007-ensayo-archivos` anota cada
+5min los archivos físicos en `physical-files.log`. Ambos son unidades transitorias de systemd.
+**No reiniciar el servidor antes del límite**: invalidaría el tiempo medido. T059 sigue
+pendiente hasta revisar el vencimiento y la retirada física de los archivos.

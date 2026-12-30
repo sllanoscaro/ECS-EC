@@ -68,4 +68,4 @@ separada `_restore` y comparar filas completas, restricciones y versión de Alem
 
 Consultar [plataforma](validation/platform.md), [auditoría](validation/audit.md),
 [restauración](validation/restore.md) y [aceptación](validation/acceptance.md) para resultados
-locales. [VPS](validation/vps.md) permanece pendiente hasta disponer de un entorno real.
+locales. El [servidor real](validation/vps.md) se verificó el 2026-12-30.
