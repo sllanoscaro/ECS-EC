@@ -105,7 +105,7 @@ No exponer PostgreSQL a Internet.
 
 `compose.production.yaml` se suma a `compose.yaml` y agrega reinicio automático de la
 base y la aplicación, un proxy HTTPS (Caddy) y un respaldo diario. No carga la demo.
-Requiere Linux con Docker Compose v2, los puertos 80 y 443 abiertos y un dominio cuyo DNS
+Para crear el servidor en Google Cloud, ver [esta guía](gcp.md). Requiere Linux con Docker Compose v2, los puertos 80 y 443 abiertos y un dominio cuyo DNS
 apunte al servidor. Desde la raíz del proyecto en el servidor:
 
 ```sh
