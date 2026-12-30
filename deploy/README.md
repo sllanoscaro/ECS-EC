@@ -101,10 +101,48 @@ Si la contraseña contiene caracteres reservados de URL, codificarlos en `DATABA
 en Compose, adaptar explícitamente ese valor manteniendo la contraseña original de DB.
 No exponer PostgreSQL a Internet.
 
-Un proxy TLS de infraestructura del operador termina HTTPS y reenvía a `127.0.0.1:8000`.
-Configurar certificado/renovación, redirección HTTP→HTTPS y firewall 80/443. Aceptar
-cabeceras proxy solo desde el proxy confiable, con límites/timeouts. El acceso a la red
-técnica de spec-007 no otorga acceso funcional; SMTP se verifica en spec-008.
+### Archivos para el servidor
+
+`compose.production.yaml` se suma a `compose.yaml` y agrega reinicio automático de la
+base y la aplicación, un proxy HTTPS (Caddy) y un respaldo diario. No carga la demo.
+Requiere Linux con Docker Compose v2, los puertos 80 y 443 abiertos y un dominio cuyo DNS
+apunte al servidor. Desde la raíz del proyecto en el servidor:
+
+```sh
+cp deploy/production.env.example .env
+chmod 600 .env
+# Completar SITE_DOMAIN, las tres claves y BACKUP_DIRECTORY antes de seguir.
+docker compose config --quiet
+docker compose build app
+docker compose up -d --wait
+docker compose exec app /app/.venv/bin/ecs-ec identity bootstrap-admin --email admin@example.test
+```
+
+`COMPOSE_FILE` queda en ese `.env`, así que los comandos posteriores usan los mismos
+archivos. Arrancar sin esa línea cargaría la demo de `compose.override.yaml`.
+
+**HTTPS.** Caddy obtiene y renueva el certificado, redirige HTTP y reemplaza las cabeceras
+`X-Forwarded-*` que envíe el cliente. La aplicación confía solo en la IP fija del proxy
+(`EDGE_PROXY_IP`, 172.30.9.2); si esa subred choca con otra del servidor, cambiar juntas
+`EDGE_SUBNET`, `EDGE_DYNAMIC_RANGE` y `EDGE_PROXY_IP`. Si el servidor ya tiene un proxy TLS,
+quitar `COMPOSE_PROFILES=https`, reenviar a `127.0.0.1:8000` conservando `Host`, reemplazar
+las cabeceras del cliente e indicar en `IDENTITY_TRUSTED_PROXIES` la IP desde la que llega.
+
+**Respaldos.** El servicio `backup` crea `ecs-ec-AAAA-MM-DD.dump` cada día desde
+`BACKUP_TIME` y conserva los `BACKUP_KEEP` más recientes (14; 0 conserva todos). Si el
+servidor estaba apagado a esa hora, lo hace al volver. Solo borra archivos con ese nombre y
+después de crear uno válido. `docker compose ps` lo muestra `unhealthy` si pasan 26 horas
+sin respaldo. Quedan a cargo del operador la copia cifrada fuera del servidor, el aviso de
+fallos y, si se habilita PAS600/SFTP, la copia de sus bytes descrita más abajo.
+
+**Reinicio.** Los servicios vuelven solos tras un fallo o al reiniciar el servidor, siempre
+que Docker arranque con el sistema (`systemctl is-enabled docker`). Un servicio detenido a
+mano permanece detenido. El perfil técnico007 no se reinicia solo: sus montajes deben
+verificarse antes.
+
+`deploy/tests/production_smoke.sh` comprueba estos archivos en CI con un dominio
+`.localhost`, claves sintéticas y un reinicio de Docker. No acredita DNS, certificado
+público, acceso desde otra red ni el servidor real: eso corresponde a009:T022 y006:T086.
 
 Registrar CPU, RAM, disco libre, tamaño de volumen/respaldo y duración de construcción y
 restauración en el entorno real antes de dimensionar; no hay SLO ni mínimo de recursos

@@ -86,3 +86,13 @@ jobs:
         run: docker compose down
         env:
           POSTGRES_PASSWORD: synthetic-ci-only
+  # Server files with a private CA: HTTPS, scheduled backup and automatic restart.
+  production:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ecs-ec-platform:local .
+      - run: deploy/tests/production_smoke.sh
+        env:
+          SMOKE_DAEMON_RESTART: "1"
