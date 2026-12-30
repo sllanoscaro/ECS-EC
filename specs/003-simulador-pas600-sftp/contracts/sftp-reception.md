@@ -45,7 +45,7 @@ El servidor no recibe el informe de control ni un manifest del simulador. Su man
 se construye internamente de las operaciones SFTP y nombres/contenidos nativos. La
 completitud del conjunto depende del cliente que cumple la convención. Los índices
 se validan contra huecos observables, pero no revelan cuántos archivos aún no llegaron.
-No es una conducta de firmware demostrada por DOCA0172EN-19. Conectar hardware requiere
+No es una conducta de firmware demostrada por DOCA0172EN-22. Conectar hardware requiere
 captura que pruebe esta frontera; si reutiliza sesiones, desconecta sin EOF o interrumpe
 publicaciones de otro modo, debe acordarse otra frontera verificable antes de habilitarlo.
 El contrato local solicitado queda definido sin modificar el formato del fabricante.

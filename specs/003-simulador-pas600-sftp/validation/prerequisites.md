@@ -13,8 +13,7 @@ La situación anterior (acquisition ausente) queda superada por esta integració
 | 007 | Emisor real y capacidad común disponibles; T072 completa con referencias durables, recuperación, códigos seguros y fallo de destino. [Evidencia003](telemetry.md). La cobertura transversal007 permanece pendiente. |
 
 No son prerrequisitos del recorrido sintético local PDF005, correo008, VPS ni hardware.
-T003 sigue diferida explícitamente por el usuario: permite desarrollo con contratos locales,
-sin acreditar conformidad DOCA0172EN-19 en T008/T009/T021. T070 espera otra persona;
+T003/T008/T009/T021 se completaron el 2026-12-29 con DOCA0172EN-22 ([evidencia](us1.md)). T070 espera otra persona;
 T076 conserva los criterios no ejecutados. La verificación física exige IDs/topología y
 captura CLOSE/EOF del firmware antes de habilitarlo; no se deriva de ejemplos sintéticos.
 

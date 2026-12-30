@@ -1,11 +1,11 @@
 # Tasks: Simulador PAS600 con publicación SFTP
 
 **Fecha**: 2026-11-01. **Funcionalidad**: `003-simulador-pas600-sftp`.
-**Avance**:70/76 tareas completas;6 pendientes.
+**Avance**: 74/76 tareas completas; 2 pendientes (T070 y T076).
+T003/T008/T009/T021 completadas el 2026-12-29 con DOCA0172EN-22, que sustituye a la 19 por decisión del usuario: [evidencia](validation/us1.md).
 T072 completada2026-11-24: [instrumentación y recuperación](validation/telemetry.md). [Estado vigente y continuidad](validation/implementation-status.md).
 **Estado**: recorrido local implementado con SFTP real, recepción001/002, recuperación,
-exportación/contraste y restauración. Referencia19 diferida por el usuario; conformidad,
-reproducción por otra persona, ampliación técnica007 y aceptación integral pendientes.
+exportación/contraste y restauración. Reproducción por otra persona y aceptación integral pendientes.
 [Evidencia del incremento2026-11-03](validation/acceptance.md).
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
@@ -64,7 +64,7 @@ inicializar el monolito/core, identity o consumption corresponde a sus propietar
 
 - [X] T001 Registrar disponibilidad y límites de las capacidades 009/001/002/006/007 en `specs/003-simulador-pas600-sftp/validation/prerequisites.md`, siguiendo la tabla de dependencias de este archivo; distinguir generación local de recepción integrada, mantener pendientes los faltantes y no ejecutar implementación de otras specs como setup de 003.
 - [X] T002 Crear el paquete independiente y su entrypoint `pas600-sim` en `tools/pas600_simulator/pyproject.toml`, `tools/pas600_simulator/uv.lock`, `tools/pas600_simulator/src/pas600_simulator/__init__.py` y `tools/pas600_simulator/README.md`; fijar Python `>=3.14,<3.15`, declarar Pydantic2/AsyncSSH/simplejson en `project.dependencies` y pytest/herramientas de pruebas en `dependency-groups.dev`, verificar instalación bloqueada `--no-dev` y ausencia de imports/dependencias runtime del backend. Documentar propósito/contratos desde el primer archivo.
-- [ ] T003 [P] Preparar referencias independientes CSV/JSON y resultados esperados estáticos en `tools/pas600_simulator/tests/fixtures/reference/README.md` y `tools/pas600_simulator/tests/fixtures/reference/expected.json`: registrar DOCA0172EN-19, páginas, procedencia y SHA-256; contrastar visualmente las filas CSV y las convenciones JSON, separar ejemplos documentales de tensión/IO del caso energético sintético 100/104 y no producir el oráculo con el serializador bajo prueba. Registrar el límite de IDs físicos y de la frontera de sesión.
+- [X] T003 [P] Preparar referencias independientes CSV/JSON y resultados esperados estáticos en `tools/pas600_simulator/tests/fixtures/reference/README.md` y `tools/pas600_simulator/tests/fixtures/reference/expected.json`: registrar DOCA0172EN-22, páginas, procedencia y SHA-256; contrastar visualmente las filas CSV y las convenciones JSON, separar ejemplos documentales de tensión/IO del caso energético sintético 100/104 y no producir el oráculo con el serializador bajo prueba. Registrar el límite de IDs físicos y de la frontera de sesión.
 
 ## Phase 2: Foundational — contratos y utilidades locales
 
@@ -83,8 +83,8 @@ inicializar el monolito/core, identity o consumption corresponde a sus propietar
 
 **Prueba independiente / checkpoint**: Con igual semilla/período, CSV/JSON representan valores e instantes iguales según un lector de pruebas independiente; 100/104 produce 4 kWh sin consumo inicial, siete categorías y >=12 meses se generan sin red. El cálculo integrado de CAT-01 del escenario US1.6 se verifica al disponer de US2 + consumo001/002.
 
-- [ ] T008 [P] [US1] Escribir pruebas de contrato CSV contra referencias revisadas en `tools/pas600_simulator/tests/contract/test_csv_profile.py`: siete filas de preámbulo, campos/UTF-8/comillas/CRLF, filas de tópico con tres celdas iniciales, número real de filas, offset y nombres nativos; valores conocidos y ausencia de columnas privadas. Mantener el lector de verificación en el test independiente de los writers y del backend; deben fallar antes de T014.
-- [ ] T009 [P] [US1] Escribir pruebas de contrato JSON contra referencias revisadas en `tools/pas600_simulator/tests/contract/test_json_profile.py`: CewsMessage, remoteId, series/records, números Decimal finitos, UTC+offset t, nombre y ausencia de propiedades de prueba. Verificar equivalencia energética/temporal con resultados estáticos, sin leer mediante el parser ECS-EC; deben fallar antes de T015.
+- [X] T008 [P] [US1] Escribir pruebas de contrato CSV contra referencias revisadas en `tools/pas600_simulator/tests/contract/test_csv_profile.py`: siete filas de preámbulo, campos/UTF-8/comillas/CRLF, filas de tópico con tres celdas iniciales, número real de filas, offset y nombres nativos; valores conocidos y ausencia de columnas privadas. Mantener el lector de verificación en el test independiente de los writers y del backend; deben fallar antes de T014.
+- [X] T009 [P] [US1] Escribir pruebas de contrato JSON contra referencias revisadas en `tools/pas600_simulator/tests/contract/test_json_profile.py`: CewsMessage, remoteId, series/records, números Decimal finitos, UTC+offset t, nombre y ausencia de propiedades de prueba. Verificar equivalencia energética/temporal con resultados estáticos, sin leer mediante el parser ECS-EC; deben fallar antes de T015.
 - [X] T010 [P] [US1] Escribir casos conocidos de generación en `tools/pas600_simulator/tests/unit/test_generator.py` y `tools/pas600_simulator/tests/contract/test_generation_equivalence.py`: siete medidores distintos, CAT-03/CAT-05 sin CAT-01, cero medidores, CAT-01 medida independiente, rango degenerado representable, energía por intervalo frente a contador N+1 y referencia inicial; añadir repetición con distinto orden de serialización y cortes 24 h/256000 bytes antes de T013/T016.
 - [X] T011 [P] [US1] Escribir pruebas de `validate`/`generate` en `tools/pas600_simulator/tests/contract/test_generation_cli.py`: no red ni backend, configuración inválida sin efectos, formato seleccionable, output existente rechazado, manifiesto/oráculo separado y códigos 0/2/5; deben fallar antes de T018.
 - [X] T012 [US1] Definir `ExpectedSample` y `LocalPublication` en `tools/pas600_simulator/src/pas600_simulator/publication.py`: “Clave lógica determinista categoría/origen/canal/índice”, inicio/fin, energía, contador previo/posterior y estado normal; publicación con clave estable, tiempo simulado, categorías, lista completa nombre/tamaño/hash, perfil y manifiesto canónico. Aplicar “No aparece en los bytes nativos” a claves de control y “Cambiar bytes exige nueva generación, nunca reintento”; documentar identidades distintas de las del servidor.
@@ -96,7 +96,7 @@ inicializar el monolito/core, identity o consumption corresponde a sus propietar
 - [X] T018 [US1] Implementar `validate` y `generate --format` en `tools/pas600_simulator/src/pas600_simulator/cli.py`, integrando escenario/generador/writers/journal/control; resumen humano, JSON local versionado y stderr saneado, códigos 0/2/5; validar configuración completa antes de escribir. Rechazar salida no vacía y mantener generación local independiente del backend; los comandos de transferencia/contraste se incorporan en US2/US4.
 - [X] T019 [P] [US1] Crear ejemplos saneados por defecto y correspondencias sintéticas explícitas en `tools/pas600_simulator/examples/seven-meters.json` y `tools/pas600_simulator/examples/descriptors.synthetic.json`: siete iEM3150 de IDs distintos, total medido propio, muestreo 15 minutos, rangos expresos por categoría/duración/unidad y tasas cero. Validarlos mediante el CLI y explicar que tópicos sintéticos no son IDs certificados del dispositivo.
 - [X] T020 [P] [US1] Crear `tools/pas600_simulator/examples/partial-no-total.json` y `tools/pas600_simulator/examples/historical-12m.json` con CAT-03/CAT-05 sin CAT-01 y, respectivamente, doce meses calendario/siete categorías; añadir prueba de conteo/streaming y generación sin red en `tools/pas600_simulator/tests/contract/test_historical_generation.py`. No inventar rangos físicos de instalación ni reclamar retención temporal ya transcurrida.
-- [ ] T021 [US1] Ejecutar pruebas y validación local US1 de `specs/003-simulador-pas600-sftp/quickstart.md` y registrar comandos/locks, conformidad por referencia independiente, igualdad CSV/JSON, caso 100/104, ausencia de medidores ficticios, conteos y duración/tamaño históricos en `specs/003-simulador-pas600-sftp/validation/us1.md`. Verificar todos los formatos/cortes; no afirmar integración de CAT-01 calculada ni compatibilidad física a partir de estos resultados locales. Tras disponer de CLI/ejemplos, ejecutar uv sync/run del paquete con --locked --no-dev, validar seven-meters.json y generar en output temporal nuevo; comprobar salidas sin pytest ni backend instalado y registrar los comandos.
+- [X] T021 [US1] Ejecutar pruebas y validación local US1 de `specs/003-simulador-pas600-sftp/quickstart.md` y registrar comandos/locks, conformidad por referencia independiente, igualdad CSV/JSON, caso 100/104, ausencia de medidores ficticios, conteos y duración/tamaño históricos en `specs/003-simulador-pas600-sftp/validation/us1.md`. Verificar todos los formatos/cortes; no afirmar integración de CAT-01 calculada ni compatibilidad física a partir de estos resultados locales. Tras disponer de CLI/ejemplos, ejecutar uv sync/run del paquete con --locked --no-dev, validar seven-meters.json y generar en output temporal nuevo; comprobar salidas sin pytest ni backend instalado y registrar los comandos.
 
 ## Phase 4: User Story 2 — Publicar al destino SFTP de ECS-EC (P1)
 
@@ -329,7 +329,7 @@ ni hardware. No añadir esas dependencias a la generación local.
 
 ## Resumen y control de formato
 
-**Total**: 76 tareas en siete fases; 69 completas y 7 pendientes; 23 con `[P]`.
+**Total**: 76 tareas en siete fases; 74 completas y 2 pendientes; 23 con `[P]`.
 
 | Bloque | Cantidad | Rango |
 | --- | --- | --- |
@@ -356,8 +356,7 @@ La secuencia disponible es US2 → recepción integrada de anomalías → US4 �
 con los prerrequisitos y límites de [estado vigente](validation/implementation-status.md).
 No se requiere completar PDF005/008 ni tener VPS/hardware para la validación local.
 
-El diferimiento autorizado de003:T003 permite continuar contra contratos locales, sin
-cerrar conformidad documental de T008/T009/T021. T070 conserva reproducción humana;
+La conformidad documental de T003/T008/T009/T021 se cerró el 2026-12-29. T070 conserva reproducción humana;
 T076 conserva aceptación integral y T072 solo puede acreditar capacidades reales007.
 No se cambian las casillas, requisitos ni dependencias de las tareas por esta revisión.
 
@@ -389,9 +388,9 @@ complementan con las suites de aislamiento, anomalías, lifecycle, totales y run
 
 | Pendiente | Motivo y parte ya comprobada |
 | --- | --- |
-| T003 | Referencia DOCA0172EN-19 diferida explícitamente por el usuario. |
-| T008/T009 | Pruebas locales CSV/JSON pasan; falta contraste documental independiente revisado. |
-| T021 | Generación y runtime --no-dev comprobados; conformidad19 pendiente. CAT-01 integrada está comprobada en US2. |
+| T003 | Completa 2026-12-29 con DOCA0172EN-22; la 19 ya no se publica. |
+| T008/T009 | Completas 2026-12-29: pruebas contra las referencias revisadas. |
+| T021 | Generación y runtime --no-dev comprobados; conformidad con DOCA0172EN-22 completada el 2026-12-29. CAT-01 integrada está comprobada en US2. |
 | T070 | Automatización de reproducción/contraste/parada pasa; falta otra persona. |
 | T072 | Completa2026-11-24: instrumentación propia, continuación durable, parentesco002 y fallo del adaptador verificados; cobertura transversal007 conserva su propietario. |
 | T076 | Matriz/evidencia local consolidadas; cierre integral espera gates anteriores y recorridos de aceptación aún no ejecutados. |

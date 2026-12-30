@@ -1,6 +1,11 @@
 # Estado de implementación003
 
-## Estado revisado2026-11-25
+## Estado revisado 2026-12-29
+
+**74/76 completas; dos pendientes: T070 y T076.** La conformidad documental se comprobó con
+DOCA0172EN-22; [evidencia](us1.md).
+
+## Corte 2026-11-25
 
 **70/76 completas; seis pendientes.** T072 completada en el paso3; [evidencia](telemetry.md).
 Solo quedan T003/T008/T009/T021, T070 y T076. La cobertura007 transversal corresponde al

@@ -11,8 +11,8 @@ instrumentación:90/92 tareas. [Resultados008](../specs/008-notificaciones-progr
 Solo008:T090/personas y008:T091/VPS siguen pendientes en su lista.001:T056 ya verificó
 la integración consumidora003/007/008; [resultados](../specs/001-visualizar-consumo-categorias/validation/local-integrations.md).
 La continuación técnica es007:T059–T065 según sus prerrequisitos;
-los [27 pendientes del proyecto](implementation-priority-plan-2026-11-03.md) incluyen
-además referencia19, personas, impresión y VPS. Este documento centraliza decisiones
+los [23 pendientes del proyecto](implementation-priority-plan-2026-11-03.md) incluyen
+además personas, impresión y VPS. Este documento centraliza decisiones
 compartidas; la evidencia de cada spec acredita únicamente sus verificaciones realizadas.
 La [hoja de ruta](implementation-roadmap.md) asigna propietarios y etapas.
 La constitución local `.specify/memory/constitution.md` conserva su precedencia.
@@ -26,8 +26,8 @@ con el emisor007. La aceptación integral con dependencias externas y personas s
 [Aceptación parcial](../specs/001-visualizar-consumo-categorias/validation/acceptance.md).
 
 003 dispone de generador/transporte independientes, receptor en el monolito y recepción
-real001/002 con recuperación y restauración local verificadas. La referencia PAS600
-DOCA0172EN-19, reproducción por otra persona y aceptación integral siguen pendientes.
+real001/002 con recuperación y restauración local verificadas. Los formatos se
+contrastaron con DOCA0172EN-22; reproducción por otra persona y aceptación integral siguen pendientes.
 La instrumentación propia002/003 y la integración PDF006 se completaron en el paso3;
 [evidencia](../specs/006-acceso-usuarios-rbac/validation/regression.md). [Estado003](../specs/003-simulador-pas600-sftp/validation/implementation-status.md).
 

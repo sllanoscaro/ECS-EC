@@ -1,14 +1,14 @@
 # Quickstart: validación local PAS600/SFTP
 
-**Corte vigente2026-11-24, paso3:** 70/76; referencia19/otra persona/aceptación pendientes. [Evidencia](validation/telemetry.md).
+**Corte vigente 2026-12-29:** 74/76; otra persona y aceptación pendientes. [Evidencia](validation/us1.md).
 Los cortes fechados anteriores se conservan como registro.
 
 [Plan](plan.md), [modelo](data-model.md), [CLI](contracts/cli.md),
 [perfil](contracts/pas600-profile.md), [recepción](contracts/sftp-reception.md).
-**Estado revisado2026-11-25:** implementados validate/generate/test-connection/publish/resend/
+**Estado revisado 2026-12-29:** implementados validate/generate/test-connection/publish/resend/
 report/compare y el módulo backend acquisition con mantenimiento/exportación. La
-conformidad documental19, reproducción por otra persona y cierre integral permanecen
-pendientes; la instrumentación propia007 se verificó en el paso3. [Evidencia](validation/acceptance.md).
+conformidad con DOCA0172EN-22 está comprobada; reproducción por otra persona y cierre
+integral permanecen pendientes; la instrumentación propia007 se verificó en el paso3. [Evidencia](validation/acceptance.md).
 
 ## Prerrequisitos
 
@@ -19,7 +19,7 @@ pendientes; la instrumentación propia007 se verificó en el paso3. [Evidencia](
   002, ya disponibles. Sesión006 para contrastar UI/HTTP protegida, también disponible.
   Ver [prerrequisitos vigentes](validation/prerequisites.md); no completar otras specs desde003.
 - Ejemplos sin secretos del [contrato CLI](contracts/cli.md), descriptores equivalentes
-  CSV/JSON y fixtures sintéticos independientes; revisión documental19 aún diferida.
+  CSV/JSON y [referencias independientes](../../tools/pas600_simulator/tests/fixtures/reference/README.md) de DOCA0172EN-22.
 - Para SFTP habilitar PAS600_SFTP_ENABLED tras instalar un binding de prueba al mismo
   edificio/fuentes001. Host key/credenciales/bytes externos y known_hosts administrado;
   provisión concreta abajo. La identidad técnica no utiliza sesión humana006.
@@ -52,7 +52,7 @@ uv run --project tools/pas600_simulator --locked pytest tools/pas600_simulator/t
 Usar directorios nuevos/vacíos. Esperado: solo los medidores presentes en archivos
 nativos; configuración/oráculo/anomalías/journal en `control/`, nunca publicados. Los dos
 formatos representan mismas mediciones/tiempos; el lector de pruebas
-independiente valida los contratos locales, sin sustituir la revisión documental19.
+independiente los compara con las referencias revisadas de DOCA0172EN-22.
 Repetir en otro output con mismo escenario/semilla: datos y asignaciones idénticos;
 UUID/tiempos reales distintos identificados. Confirmar explícitamente el caso 100/104 kWh
 con un delta de 4 kWh y primera referencia sin consumo.
@@ -242,6 +242,6 @@ Las suites rápidas excluyen real_time/restore por defecto. [Resultados US2](val
 [US3](validation/us3.md), [US4](validation/us4.md) y [restauración](validation/restore.md).
 
 No hace falta PDF005, SMTP008, VPS ni hardware para esos ensayos locales. No marcan
-las verificaciones pendientes de otras specs. T003/T008/T009/T021 siguen abiertas por
-referencia19 diferida; T070 por persona independiente; T072 completada en paso3;
+las verificaciones pendientes de otras specs. T003/T008/T009/T021 completadas el
+2026-12-29 con DOCA0172EN-22; T070 abierta por persona independiente; T072 completada en paso3;
 T076 por aceptación integral. Los checklists de calidad no se modifican.

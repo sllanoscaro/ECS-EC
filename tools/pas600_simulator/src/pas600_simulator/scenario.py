@@ -22,7 +22,7 @@ class StrictModel(BaseModel):
 class Provenance(StrictModel):
     """Descriptor provenance; noninitial capabilities require evidence and checksum."""
     kind: Literal['synthetic', 'documented'] = 'synthetic'
-    revision: str = 'DOCA0172EN-19'
+    revision: str = 'DOCA0172EN-22'
     evidence: str | None = None
     sha256: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
 
@@ -141,6 +141,7 @@ class SimulationScenario(StrictModel):
     """
     schema_version: Literal[1] = 1
     algorithm_version: Literal['sha256-v1'] = 'sha256-v1'
+    # Stable identifier stored with received data; its text does not name the current manual revision.
     profile_id: Literal['pas600-doca0172en19-energy-v1'] = 'pas600-doca0172en19-energy-v1'
     seed: str = 'ecs-ec-example'
     publisher: SimulatedPublisher = Field(default_factory=SimulatedPublisher)

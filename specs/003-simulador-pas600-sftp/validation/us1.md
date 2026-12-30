@@ -1,4 +1,50 @@
-# US1 — evidencia local parcial
+# US1 — evidencia local
+
+## Conformidad con DOCA0172EN-22 — 2026-12-29
+
+T003, T008, T009 y T021 completadas. El usuario aprobó usar la revisión 22 en lugar de la 19,
+que ya no se publica. [Fuente, páginas, SHA-256, revisión visual y límites](../../../tools/pas600_simulator/tests/fixtures/reference/README.md).
+
+| Comprobación | Resultado |
+| --- | --- |
+| CSV y JSON del simulador contra las referencias | Misma estructura; 100 y 104 kWh dan 4 kWh en ambos formatos |
+| Suite completa del simulador | 59 pruebas aprobadas en 15,10 s |
+| Lectores del receptor (`test_native_readers.py`) | 17 pruebas aprobadas |
+| Entorno `--no-dev` | Python 3.14.4, uv 0.11.8, sin pytest ni `ecs_ec`; valida y genera |
+| Medidores ausentes | `partial-no-total.json` genera solo CAT-03 y CAT-05 |
+
+**Defecto encontrado y corregido:** la guía imprime las celdas iniciales de las filas 4 y 5
+como un espacio entre comillas. `csv_reader.py` solo aceptaba celdas sin contenido y
+rechazaba el archivo completo. Con el lector anterior, `test_csv_manual_reference` falla.
+
+Generación en un contenedor Linux con directorios nuevos. En cada ejemplo, el oráculo
+`expected.jsonl` es idéntico byte a byte entre CSV y JSON. Los segundos incluyen el arranque
+del comando y no son un objetivo de rendimiento.
+
+| Ejemplo | Formato | Archivos | Bytes | Intervalos | Segundos |
+| --- | --- | ---: | ---: | ---: | ---: |
+| seven-meters.json | csv | 7 | 30912 | 672 | 0,27 |
+| seven-meters.json | json | 1 | 19033 | 672 | 0,22 |
+| partial-no-total.json | csv | 2 | 8832 | 192 | 0,20 |
+| partial-no-total.json | json | 1 | 5613 | 192 | 0,18 |
+| historical-12m.json | csv | 2555 | 11769246 | 245280 | 13,95 |
+| historical-12m.json | json | 365 | 7469083 | 245280 | 12,82 |
+| anomalies-100.json | csv | 14 | 34804 | 700 | 0,33 |
+| anomalies-100.json | json | 2 | 20387 | 700 | 0,30 |
+
+Comandos, desde la raíz del repositorio (`generate` se repitió por ejemplo y formato):
+
+```sh
+uv sync --project tools/pas600_simulator --locked --no-dev
+uv run --project tools/pas600_simulator --locked --no-dev pas600-sim validate --scenario tools/pas600_simulator/examples/seven-meters.json
+uv run --project tools/pas600_simulator --locked --no-dev pas600-sim generate --scenario tools/pas600_simulator/examples/seven-meters.json --format csv --output /tmp/o/seven-meters-csv
+uv run --project tools/pas600_simulator --locked --group dev pytest -c tools/pas600_simulator/pyproject.toml tools/pas600_simulator/tests
+```
+
+El trabajo `simulator` de [GitHub Actions](../../../.github/workflows/ci.yml) repite la suite,
+la validación y la generación de `seven-meters.json`. No se probó un equipo PAS600 físico.
+
+## Corte del 2026-11-02
 
 **Registro histórico2026-11-02** (el incremento vigente está en [aceptación](acceptance.md)). Paquete independiente con lock propio; Python3.14.4.
 El usuario autorizó diferir T003. No se acredita conformidad documental con

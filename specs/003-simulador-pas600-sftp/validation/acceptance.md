@@ -1,6 +1,13 @@
 # Aceptación local003 — incremento2026-11-03
 
-## Estado vigente — paso3,2026-11-24
+## Estado vigente — 2026-12-29
+
+**74/76 completas; dos pendientes.** T003/T008/T009/T021 completadas con DOCA0172EN-22,
+que sustituye a la 19 por decisión del usuario; [evidencia](us1.md). Siguen abiertas T070
+(otra persona) y T076 (aceptación integral). Lo que los cortes siguientes dicen sobre la
+referencia19 pendiente queda como registro de su fecha.
+
+## Corte del paso3,2026-11-24
 
 **70/76 completas; seis pendientes.** T072 verificada con contexto durable, señales
 seguras, emisor real y fallo de destino. [Evidencia](telemetry.md).

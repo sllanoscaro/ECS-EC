@@ -24,7 +24,8 @@ def read_csv(data:bytes,zone:str)->NativeFile:
         if sampling<=0 or count!=len(rows)-7 or rows[6][:3]!=['Error','UTC Offset (minutes)','Local Time Stamp']:
             raise ValueError()
         headings=rows[4]
-        leading=next((i for i,v in enumerate(headings) if v),len(headings))
+        # Appendix D prints the layout cells as a quoted space, so blank means empty or whitespace.
+        leading=next((i for i,v in enumerate(headings) if v.strip()),len(headings))
         if leading not in (3,4):raise ValueError()
         topics=headings[leading:]
         if len(topics)!=len(rows[6])-3 or not all(topics):raise ValueError()

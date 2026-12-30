@@ -19,14 +19,14 @@ esta entrega marca únicamente001:T056 yconserva las checklists de revisión.
 | --- | ---: | --- | --- |
 | [001 Consumo](../specs/001-visualizar-consumo-categorias/tasks.md) | 58/61 | 001:T059,001:T060,001:T061 | [Aceptación parcial](../specs/001-visualizar-consumo-categorias/validation/acceptance.md) |
 | [002 Historial](../specs/002-registro-retencion-consumo/tasks.md) | 70/71 | 002:T068 | [Aceptación local](../specs/002-registro-retencion-consumo/validation/acceptance.md) |
-| [003 PAS600/SFTP](../specs/003-simulador-pas600-sftp/tasks.md) | 70/76 | 003:T003,003:T008,003:T009,003:T021,003:T070,003:T076 | [Estado y referencia19](../specs/003-simulador-pas600-sftp/validation/implementation-status.md) |
+| [003 PAS600/SFTP](../specs/003-simulador-pas600-sftp/tasks.md) | 74/76 | 003:T070,003:T076 | [Estado y referencia](../specs/003-simulador-pas600-sftp/validation/implementation-status.md) |
 | [004 Costos](../specs/004-costos-tarifa-bt43/tasks.md) | 66/67 | 004:T064 | [Validación local](../specs/004-costos-tarifa-bt43/validation/acceptance.md) |
 | [005 PDF](../specs/005-generar-reportes-pdf/tasks.md) | 60/63 | 005:T037,005:T058,005:T059 | [Entrega técnica](../specs/005-generar-reportes-pdf/validation/acceptance.md) |
 | [006 Acceso](../specs/006-acceso-usuarios-rbac/tasks.md) | 84/87 | 006:T085,006:T086,006:T087 | [Aceptación parcial](../specs/006-acceso-usuarios-rbac/validation/acceptance.md) |
 | [007 Observabilidad](../specs/007-observabilidad-externa/tasks.md) | 58/65 | 007:T059–007:T065 | [Paso4 y límites](../specs/007-observabilidad-externa/validation/step4.md) |
 | [008 Notificaciones](../specs/008-notificaciones-programables/tasks.md) | 90/92 | 008:T090,008:T091 | [Aceptación local](../specs/008-notificaciones-programables/validation/acceptance.md) |
 | [009 Plataforma](../specs/009-fundaciones-plataforma/tasks.md) | 22/23 | 009:T022 | [Base local](../specs/009-fundaciones-plataforma/validation/acceptance.md) |
-| **Total** | **578/605 (95,5 %)** | **27 pendientes** | Casillas, no esfuerzo ni aceptación integral. |
+| **Total** | **582/605 (96,2 %)** | **23 pendientes** | Casillas, no esfuerzo ni aceptación integral. |
 
 Los pasos1–3 verificaron integraciones SFTP consumidoras, el productorPDF y el acceso/
 recepción instrumentados. El paso4 entregó cobertura001–006, métricas, aislamiento y
@@ -104,7 +104,11 @@ pasaron con Node24.21. También hubo un fallo aislado SFTP cuya causa no quedó 
 y pasó en la ejecución posterior. Conservar esas limitaciones y los resultados de cada
 corte; no declarar una suite única sin fallos ni sumar repeticiones como casos distintos.
 
-#### 6.4. Referencia003: vía independiente, diferida hasta tener la fuente
+#### 6.4. Referencia003: completada el 2026-12-29
+
+003:T003, 003:T008, 003:T009 y 003:T021 se completaron con **DOCA0172EN-22**, que sustituye a
+la 19 por decisión del usuario. [Evidencia](../specs/003-simulador-pas600-sftp/validation/us1.md).
+El texto siguiente se conserva como registro del criterio anterior.
 
 Retomar **003:T003 → 003:T008 y003:T009 → 003:T021** al disponer de
 **DOCA0172EN-19** verificable. Registrar procedencia, páginas y SHA-256, revisión visual

@@ -1,13 +1,13 @@
 # Implementation Plan: Simulador PAS600 con publicación SFTP
 
-**Corte vigente2026-11-24, paso3:** 70/76; referencia19/otra persona/aceptación pendientes. [Evidencia](validation/telemetry.md).
+**Corte vigente 2026-12-29:** 74/76; referencia DOCA0172EN-22 contrastada; otra persona y aceptación pendientes. [Evidencia](validation/us1.md).
 Los cortes fechados anteriores se conservan como registro.
 
 **Branch**: `003-simulador-pas600-sftp` (identificador devuelto por Spec Kit);
 rama Git actual `develop`, sin creación de rama.
 **Date**: 2026-11-01 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/003-simulador-pas600-sftp/spec.md`.
-**Estado revisado2026-11-25**: 70/76 [tareas](tasks.md) completas. Recorrido SFTP local, recepción001/002, recuperación, contraste, restauración e instrumentación propia007 verificados; seis tareas conservan referencia19, reproducción por otra persona o aceptación integral pendientes. [Continuidad y límites](validation/implementation-status.md).
+**Estado revisado 2026-12-29**: 74/76 [tareas](tasks.md) completas. Recorrido SFTP local, recepción001/002, recuperación, contraste, restauración e instrumentación propia007 verificados; T070 (reproducción por otra persona) y T076 (aceptación integral) siguen pendientes. [Continuidad y límites](validation/implementation-status.md).
 Al iniciar la planificación no existía `tasks.md` ni borrador de traslado para esta funcionalidad.
 
 ## Contexto compartido del proyecto (ECS-EC)
@@ -23,7 +23,7 @@ configuración, validación, recepción normalizada, historial y consultas de co
 ## Summary
 
 Crear un simulador independiente y opcional que genere energía de medidores iEM3150
-concentrada por un PAS600, en CSV/JSON del perfil documental DOCA0172EN-19. Reproducir
+concentrada por un PAS600, en CSV/JSON del perfil documental DOCA0172EN-22. Reproducir
 valores/anomalías con algoritmo y semilla fijos, conservar un oráculo local separado y
 permitir generación histórica sin red. Las categorías configuradas, incluido un total
 medido opcional, determinan qué medidores se serializan; el simulador no calcula CAT-01.
@@ -122,7 +122,7 @@ specs/003-simulador-pas600-sftp/
 └── checklists/requirements.md   # conservar su estado
 ```
 
-[tasks.md](tasks.md) contiene la lista integral y sus marcas vigentes:70/76 completas.
+[tasks.md](tasks.md) contiene la lista integral y sus marcas vigentes: 74/76 completas.
 La generación original de tareas no acreditó implementación ni aceptación.
 
 ### Source Code (repository root, this feature)
@@ -160,7 +160,7 @@ secuencialmente cuando la capacidad propietaria exista. No se modifica el CLI de
 [research.md](research.md) resuelve perfil/canales, dependencias, sellado, identidad,
 reloj/reintentos, acumulados, anomalías y evidencia. Incluye fuentes primarias y
 alternativas. La investigación de contratos 001/002/009 fue delegada, como indica la skill,
-y se consolidó con la lectura directa de DOCA0172EN-19 y documentación de bibliotecas.
+y se consolidó con la guía DOCA0172EN (contrastada en su revisión 22 el 2026-12-29) y documentación de bibliotecas.
 
 La decisión de frontera SFTP está expresamente limitada al cliente que cumple el contrato;
 no atribuir al fabricante garantía de EOF, número total de fragmentos o rename atómico
@@ -195,11 +195,9 @@ requiere su descriptor/topología con procedencia.
 | Observabilidad007: [spec](../007-observabilidad-externa/spec.md) | Emisor común al instrumentar adquisición; no exige visores disponibles para procesar. |
 
 La [disponibilidad vigente](validation/prerequisites.md) sustituye los bloqueos históricos
-por consultas/cobertura ausentes.003:T003 permanece diferida; los contratos locales
-permiten continuar sin acreditar conformidad documental.003:T023–T048, recepción de
+por consultas/cobertura ausentes. 003:T003 se completó con DOCA0172EN-22. 003:T023–T048, recepción de
 anomalías y las capacidades de US4 ya tienen implementación y evidencia local. Quedan
-T003/T008/T009/T021 por referencia19, T070 por otra persona, T072 por cobertura técnica
-ampliada007 y T076 por aceptación integral. [Criterio para retomar la referencia](../../tools/pas600_simulator/tests/fixtures/reference/README.md).
+T070 por otra persona y T076 por aceptación integral. [Referencia y límites](../../tools/pas600_simulator/tests/fixtures/reference/README.md).
 
 Secuencia de diseño: descriptores/fixtures independientes y contratos → generador/serializadores
 sin red US1 → receptor con staging/sellado, transporte/cadencia y adaptación integrada

@@ -2,7 +2,7 @@
 
 Fuente externa opcional de spec-003, Python3.14, independiente del backend.
 Los identificadores de ejemplo son **sintéticos**; no certifican una instalación física.
-La revisión documental DOCA0172EN-19 queda diferida por instrucción del usuario.
+Los formatos se contrastaron con la guía DOCA0172EN-22; ver [referencias](tests/fixtures/reference/README.md).
 
 Desde la raíz del repositorio:
 
@@ -11,7 +11,7 @@ uv sync --project tools/pas600_simulator --locked
 uv run --directory tools/pas600_simulator --locked pas600-sim validate --scenario examples/seven-meters.json
 uv run --directory tools/pas600_simulator --locked pas600-sim generate --scenario examples/seven-meters.json --output /tmp/pas600-csv --format csv
 uv run --directory tools/pas600_simulator --locked pas600-sim generate --scenario examples/seven-meters.json --output /tmp/pas600-json --format json
-uv run --directory tools/pas600_simulator --locked pytest -c pyproject.toml tests
+uv run --project tools/pas600_simulator --locked pytest -c tools/pas600_simulator/pyproject.toml tools/pas600_simulator/tests
 ```
 
 Los directorios de salida deben ser nuevos o vacíos. Para ejecutar sin pytest usar
