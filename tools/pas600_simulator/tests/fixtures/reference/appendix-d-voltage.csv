@@ -1,0 +1,10 @@
+"Gateway Name","Gateway SN","Gateway IP Address","Gateway MAC Address","Device Name","Device Local ID","Device Type ID","Device Type Name","Logging Interval","Historical Intervals"
+"Panel Server de prueba","REFERENCE-0001","192.0.2.20","02:00:00:00:00:20","Interruptor de prueba","modbus:1_mb_20","F160 3P 3P+N","F160 3P 3P+N","5","3"
+
+" "," "," ","Topic ID1","Topic ID2"
+" "," "," ","modbus:1_mb_VAB","modbus:1_mb_VAN"
+
+"Error","UTC Offset (minutes)","Local Time Stamp","RmsVoltagePhsAB (V)","RmsVoltagePhsAN (V)"
+"0","0","2026-03-10 08:10:00","398.5","229.75"
+"0","0","2026-03-10 08:15:00","399.25","230.5"
+"19","0","2026-03-10 08:20:00","NaN","230.25"

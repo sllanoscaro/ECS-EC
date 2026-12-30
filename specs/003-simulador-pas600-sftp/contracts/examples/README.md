@@ -26,15 +26,14 @@ simulada a las 00:30 UTC, distinta de ambos instantes medidos. CSV declara dos f
 JSON representa esos mismos instantes mediante base UTC y offsets 0/900000 ms.
 
 Contraste documental efectuado en planificación: envoltura/campos y convenciones
-contrastados con DOCA0172EN-19 pp. 126–127 y apéndice D; el ejemplo energético adapta
+contrastados con DOCA0172EN-22 pp. 133–134 y apéndice D; el ejemplo energético adapta
 los valores/identidades configurables y no reproduce el caso documental de IO/tensión.
 Se aplican tres celdas vacías antes de tópico en filas 4/5 CSV, siguiendo la nota de las
-tres comas iniciales del apéndice; al preparar la referencia independiente se debe
-revisar visualmente el original, porque la extracción textual del PDF introduce una
-celda vacía adicional respecto a esa nota. El lector debe aceptar esas variantes de
+tres comas iniciales del apéndice; la revisión visual de la p. 288 confirmó tres celdas,
+impresas con un espacio. La cuarta que sugería la extracción textual no existe. El lector debe aceptar esas variantes de
 presentación y enlazar tópicos por orden, conservando evidencia, sin desplazar las
 columnas de medición de la fila 7.
 
-No se ha enviado ninguno de los archivos ni ejecutado su lector. Los fixtures originales
-revisados y un lector de pruebas independiente siguen siendo necesarios para SC-001;
-estos ejemplos no reemplazan esa evidencia ni certifican los IDs físicos.
+Las [referencias revisadas](../../../../tools/pas600_simulator/tests/fixtures/reference/README.md)
+y su lector de pruebas aportan la evidencia de SC-001; estos ejemplos no la reemplazan ni
+certifican los IDs físicos.

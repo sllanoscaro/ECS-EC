@@ -1,16 +1,176 @@
 {
-  "schema_version": 1,
-  "kind": "synthetic_energy_arithmetic_only",
-  "documentary_conformance_verified": false,
-  "unit": "kWh",
-  "readings": [
-    {"instant": "2026-01-01T00:00:00Z", "value": "100"},
-    {"instant": "2026-01-01T00:15:00Z", "value": "104"}
-  ],
-  "expected_interval": {
-    "start": "2026-01-01T00:00:00Z",
-    "end": "2026-01-01T00:15:00Z",
-    "energy_kwh": "4"
+  "schema_version": 2,
+  "source": {
+    "document": "DOCA0172EN-22",
+    "date": "2026-10",
+    "bytes": 24619352,
+    "sha256": "0aee54c939aee5af71b8c5aabb63bbb1a2bb89e8588eaaa3c0f503ba4c2b0cc9",
+    "pages": {
+      "formats": [
+        133,
+        134
+      ],
+      "csv_table": [
+        288
+      ],
+      "json_table": [
+        289
+      ],
+      "json_example": [
+        290
+      ]
+    }
   },
-  "initial_reading_is_reference_only": true
+  "documentary_structure_verified": true,
+  "physical_device_verified": false,
+  "csv": {
+    "file": "appendix-d-voltage.csv",
+    "quantity": "voltage",
+    "admitted_as_energy": false,
+    "headers": [
+      "Gateway Name",
+      "Gateway SN",
+      "Gateway IP Address",
+      "Gateway MAC Address",
+      "Device Name",
+      "Device Local ID",
+      "Device Type ID",
+      "Device Type Name",
+      "Logging Interval",
+      "Historical Intervals"
+    ],
+    "blank_rows": [
+      3,
+      6
+    ],
+    "padding_cells": 3,
+    "topic_headings": [
+      "Topic ID1",
+      "Topic ID2"
+    ],
+    "topic_ids": [
+      "modbus:1_mb_VAB",
+      "modbus:1_mb_VAN"
+    ],
+    "data_headings": [
+      "Error",
+      "UTC Offset (minutes)",
+      "Local Time Stamp"
+    ],
+    "measurements": [
+      "RmsVoltagePhsAB (V)",
+      "RmsVoltagePhsAN (V)"
+    ],
+    "logging_interval_minutes": 5,
+    "historical_intervals": 3,
+    "rows": [
+      {
+        "error": "0",
+        "instant": "2026-03-10T08:10:00+00:00",
+        "values": [
+          "398.5",
+          "229.75"
+        ]
+      },
+      {
+        "error": "0",
+        "instant": "2026-03-10T08:15:00+00:00",
+        "values": [
+          "399.25",
+          "230.5"
+        ]
+      },
+      {
+        "error": "19",
+        "instant": "2026-03-10T08:20:00+00:00",
+        "values": [
+          "NaN",
+          "230.25"
+        ]
+      }
+    ]
+  },
+  "json": {
+    "file": "appendix-d-io.json",
+    "quantity": "digital_io",
+    "admitted_as_energy": false,
+    "schema": "ESX/EDM/Protocol/Specific/CloudMessaging/DeviceToCloud/Data/CewsMessage",
+    "root_keys": [
+      "$schema",
+      "message"
+    ],
+    "message_keys": [
+      "cewsVersion",
+      "content",
+      "contentType",
+      "remoteId",
+      "timestamp"
+    ],
+    "content_type": "data",
+    "cews_version": "3.0.0",
+    "series_keys": [
+      "records",
+      "timestamp",
+      "valueItemId"
+    ],
+    "record_keys": [
+      "t",
+      "v"
+    ],
+    "optional_record_keys": [
+      "s"
+    ],
+    "series": [
+      {
+        "valueItemId": "io_block:7_iod_827_DO1",
+        "records": [
+          [
+            "2026-03-10T08:15:00+00:00",
+            "Open",
+            null
+          ],
+          [
+            "2026-03-10T08:16:00+00:00",
+            "Open",
+            null
+          ]
+        ]
+      },
+      {
+        "valueItemId": "io_block:10_iod_827_DO1",
+        "records": [
+          [
+            "2026-03-10T08:15:00+00:00",
+            "Disengaged",
+            null
+          ],
+          [
+            "2026-03-10T08:16:00+00:00",
+            "Disengaged",
+            false
+          ]
+        ]
+      }
+    ]
+  },
+  "energy": {
+    "kind": "synthetic_energy_arithmetic_only",
+    "unit": "kWh",
+    "readings": [
+      {
+        "instant": "2026-01-01T00:00:00+00:00",
+        "value": "100"
+      },
+      {
+        "instant": "2026-01-01T00:15:00+00:00",
+        "value": "104"
+      }
+    ],
+    "expected_interval": {
+      "start": "2026-01-01T00:00:00+00:00",
+      "end": "2026-01-01T00:15:00+00:00",
+      "energy_kwh": "4"
+    },
+    "initial_reading_is_reference_only": true
+  }
 }

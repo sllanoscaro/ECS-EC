@@ -69,3 +69,30 @@ def test_csv_sanitized_native_name_matches_explicit_descriptor():
     native=SimpleNamespace(publisher='gateway',device_local_id='dev',device_name='Meter/A',sampling_minutes=15)
     observation=SimpleNamespace(channel='energy',unit='kWh')
     assert resolve_channel(binding,native,observation,'1_mb_Meter~A_20260101003000000_1.csv')==(channel,None)
+
+
+REFERENCE=Path('tools/pas600_simulator/tests/fixtures/reference')
+
+
+def test_csv_manual_reference():
+    """The manual's layout, with blank cells printed as spaces, is readable and keeps its voltage unit."""
+    from datetime import datetime
+    from ecs_ec.acquisition.csv_reader import read_csv
+    result=read_csv((REFERENCE/'appendix-d-voltage.csv').read_bytes(),'Etc/UTC')
+    assert (result.publisher,result.device_local_id,result.sampling_minutes)==('REFERENCE-0001','modbus:1_mb_20',5)
+    assert [r.channel for r in result.readings]==['modbus:1_mb_VAB','modbus:1_mb_VAN']*3
+    assert {r.unit for r in result.readings}=={'V'}
+    assert [r.value for r in result.readings[:4]]==[Decimal(v) for v in ('398.5','229.75','399.25','230.5')]
+    assert result.readings[2].instant==datetime.fromisoformat('2026-03-10T08:15:00Z')
+    assert [r.value for r in result.readings[4:]]==[None,None]
+
+
+def test_json_manual_reference():
+    """The manual's input/output states are readable, dated and never become energy."""
+    from datetime import datetime
+    from ecs_ec.acquisition.json_reader import read_json
+    result=read_json((REFERENCE/'appendix-d-io.json').read_bytes())
+    assert result.publisher=='urn:dev:cer:'+'2'*40
+    assert [r.channel for r in result.readings]==['io_block:7_iod_827_DO1']*2+['io_block:10_iod_827_DO1']*2
+    assert result.readings[0].instant==datetime.fromisoformat('2026-03-10T08:15:00Z')
+    assert [(r.value,r.reason,r.token) for r in result.readings]==[(None,'invalid_value',v) for v in ('Open','Open','Disengaged','Disengaged')]

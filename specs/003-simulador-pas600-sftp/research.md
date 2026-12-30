@@ -7,11 +7,10 @@ y evidencia local posteriores constan en [aceptación](validation/acceptance.md)
 
 ## Fuentes primarias y evidencia disponible
 
-- **S1**: [Schneider Electric, DOCA0172EN-19](https://www.productinfo.schneider-electric.com/ecostruxurepanelserverguide/doca0172-ecostruxure-panel-server-user-guide/English/Panel-Server-User-Guide-DOCA0172EN-19.pdf),
-  publicación SFTP pp. 118–120, formatos pp. 126–127, apéndice D pp. 274–276 y
-  apéndice E p. 277. El registro de planificación consigna esa revisión; la implementación
-  no dispone aún de una copia19 verificable para cotejo independiente. El enlace original
-  devuelve404 y no se sustituye por la revisión actual. [Procedencia, límites y decisión](../../tools/pas600_simulator/tests/fixtures/reference/README.md).
+- **S1**: [Schneider Electric, DOCA0172EN-22](https://www.productinfo.schneider-electric.com/ecostruxurepanelserverguide/doca0172-ecostruxure-panel-server-user-guide/English/Panel-Server-User-Guide-DOCA0172EN-22.pdf),
+  publicación SFTP pp. 127–129, formatos pp. 133–134, apéndice D pp. 288–290 y
+  apéndice E p. 291. La planificación usó DOCA0172EN-19, cuyo enlace devuelve 404; el
+  usuario aprobó sustituirla por la 22 el 2026-12-29. [Procedencia, contraste y límites](../../tools/pas600_simulator/tests/fixtures/reference/README.md).
 - **S2**: [ficha A9MEM3150](https://iportal.se.com/Contents/docs/SQD-A9MEM3150_DATASHEET.PDF),
   2020-03-20: energía activa y comunicación Modbus RTU/RS485.
 - **S3**: [AsyncSSH, documentación oficial](https://asyncssh.readthedocs.io/en/latest/),
@@ -31,7 +30,8 @@ no acredita por sí solo un identificador de energía específico del iEM3150.
 ## R1 — Perfil y correspondencias nativas
 
 **Decisión**: fijar `pas600-doca0172en19-energy-v1`, con contrato en
-[perfil PAS600](contracts/pas600-profile.md). Separar identidad del publicador, identidad
+[perfil PAS600](contracts/pas600-profile.md). El texto `doca0172en19` del identificador se conserva: es una clave estable guardada con
+cada recepción, no la revisión vigente. Separar identidad del publicador, identidad
 local del medidor, canal nativo, unidad y semántica. Las correspondencias son entradas
 explícitas del escenario y de la configuración del adaptador, nunca columnas CAT añadidas
 al archivo. Se admite energía activa acumulada y canales de intervalo solo si su descriptor

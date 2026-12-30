@@ -363,8 +363,9 @@ datos, las anomalías y los informes con los resultados de recepción de la plat
   [ficha oficial A9MEM3150 de Schneider Electric](https://iportal.se.com/Contents/docs/SQD-A9MEM3150_DATASHEET.PDF),
   fechada el 2020-03-20 y consultada el 2026-11-01.
 - **Referencia fija de compatibilidad**: El perfil inicial se basa en la
-  [guía oficial DOCA0172EN-19 de Schneider Electric](https://www.productinfo.schneider-electric.com/ecostruxurepanelserverguide/doca0172-ecostruxure-panel-server-user-guide/English/Panel-Server-User-Guide-DOCA0172EN-19.pdf),
-  secciones de publicación SFTP, formatos y apéndice D, consultada el 2026-10-31.
+  [guía oficial DOCA0172EN-22 de Schneider Electric](https://www.productinfo.schneider-electric.com/ecostruxurepanelserverguide/doca0172-ecostruxure-panel-server-user-guide/English/Panel-Server-User-Guide-DOCA0172EN-22.pdf),
+  secciones de publicación SFTP, formatos y apéndice D, consultada el 2026-12-29.
+  Sustituye a DOCA0172EN-19 por decisión del usuario del 2026-12-29: la 19 ya no se publica.
   Se fija esta revisión reproducible; no se afirma compatibilidad con todas las versiones
   de firmware o variantes del producto.
 - **Alcance de la fidelidad**: Se reproducen los archivos de publicación y sus convenciones

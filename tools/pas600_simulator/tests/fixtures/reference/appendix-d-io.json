@@ -1,0 +1,44 @@
+{
+  "$schema": "ESX/EDM/Protocol/Specific/CloudMessaging/DeviceToCloud/Data/CewsMessage",
+  "message": {
+    "remoteId": "urn:dev:cer:2222222222222222222222222222222222222222",
+    "contentType": "data",
+    "cewsVersion": "3.0.0",
+    "timestamp": "2026-03-10T08:22:13.342Z",
+    "content": {
+      "data": {
+        "timeseries": [
+          {
+            "valueItemId": "io_block:7_iod_827_DO1",
+            "timestamp": "2026-03-10T08:13:00Z",
+            "records": [
+              {
+                "v": "Open",
+                "t": 120000
+              },
+              {
+                "v": "Open",
+                "t": 180000
+              }
+            ]
+          },
+          {
+            "valueItemId": "io_block:10_iod_827_DO1",
+            "timestamp": "2026-03-10T08:13:00Z",
+            "records": [
+              {
+                "v": "Disengaged",
+                "t": 120000
+              },
+              {
+                "v": "Disengaged",
+                "t": 180000,
+                "s": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

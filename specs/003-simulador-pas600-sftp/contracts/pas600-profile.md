@@ -3,13 +3,13 @@
 Perfil `pas600-doca0172en19-energy-v1`. [Investigación](../research.md),
 [modelo](../data-model.md), [recepción](sftp-reception.md).
 Normativo para el diseño del simulador/adaptador; no acredita conformidad ejecutada.
-Referencia externa: [DOCA0172EN-19](https://www.productinfo.schneider-electric.com/ecostruxurepanelserverguide/doca0172-ecostruxure-panel-server-user-guide/English/Panel-Server-User-Guide-DOCA0172EN-19.pdf),
-pp. 126–127 y 274–276. Los nombres de campos son del protocolo del fabricante.
+Referencia externa: [DOCA0172EN-22](https://www.productinfo.schneider-electric.com/ecostruxurepanelserverguide/doca0172-ecostruxure-panel-server-user-guide/English/Panel-Server-User-Guide-DOCA0172EN-22.pdf),
+pp. 133–134 y 288–290. Los nombres de campos son del protocolo del fabricante.
 
-Disponibilidad revisada2026-11-23: el enlace original devuelve404 y no hay una nueva
-copia19 verificable para cotejo independiente. Se conserva la revisión normativa y el
-diferimiento aprobado; ver [registro, límites y criterio de reanudación](../../../tools/pas600_simulator/tests/fixtures/reference/README.md).
-El recorrido SFTP local implementado no sustituye esa conformidad documental.
+La 22 sustituye a DOCA0172EN-19 por decisión del usuario del 2026-12-29, porque la 19 ya
+no se publica. El `profile_id` conserva su texto original: es una clave estable guardada
+con cada recepción y cambiarla invalidaría configuraciones instaladas. Procedencia,
+contraste y límites en las [referencias](../../../tools/pas600_simulator/tests/fixtures/reference/README.md).
 
 ## Alcance y descriptor
 
@@ -78,8 +78,8 @@ La estructura tiene siete filas previas al primer dato:
 | 8+ | Estado, offset, fecha local `YYYY-MM-DD HH:MM:SS` y valores en orden de magnitud. |
 
 El emisor usa tres celdas vacías iniciales en filas 4/5, según la nota de las tres comas
-del apéndice. El lector admite la variante de cuatro celdas vacías de su extracción
-textual y enlaza tópicos por orden, sin desplazar las columnas de medición de la fila 7. No tratarlo como CSV plano
+del apéndice. La guía las muestra como un espacio entre comillas: el lector trata como
+vacía una celda solo con espacios. También admite cuatro celdas vacías y enlaza tópicos por orden, sin desplazar las columnas de medición de la fila 7. No tratarlo como CSV plano
 con una cabecera propia. Una fila válida usa Error 0; Error 19/NaN representa ausencia o
 invalidez, no cero. El lector distingue fallos por celda de estructura ilegible; no debe
 desechar los registros independientes válidos cuando la estructura permite localizarlos.
@@ -120,15 +120,15 @@ Los casos mínimos de referencia a preparar durante implementación son:
 
 | Caso | Oráculo independiente y resultado conocido |
 | --- | --- |
-| CSV documental | Tabla del apéndice D transcrita/revisada con procedencia y hash; metadatos/tópicos/offset/filas conocidos, aunque su magnitud sea tensión y no se incorpore a consumo. |
-| JSON documental | Ejemplo del apéndice D: envoltura, dos series y offsets revisados; IO se identifica como magnitud no admitida para energía. |
+| CSV documental | Estructura, tópicos y encabezados de la tabla del apéndice D, revisados con procedencia y hash; identidades y lecturas propias; metadatos/tópicos/offset/filas conocidos, aunque su magnitud sea tensión y no se incorpore a consumo. |
+| JSON documental | Estructura del ejemplo del apéndice D, con identidades y fechas propias: envoltura, dos series y offsets revisados; IO se identifica como magnitud no admitida para energía. |
 | Energía de prueba | Descriptor declarado sintético, dos lecturas 100/104 kWh a 00:00/00:15 UTC: un consumo 4 kWh, primer extremo solo referencia. CSV y JSON representan exactamente esos mismos instantes/valores. |
 | Instalación | Descriptor/topología real con procedencia y, cuando exista equipo, archivo capturado; no sustituye la revisión documental fija ni se afirma obtenido ahora. |
 | Fragmentación | >24 horas y JSON >256000 bytes: todos los registros una vez, nombres/índices/cortes correctos y equivalencia lógica sin depender del lector ECS-EC. |
 
-Los fixtures revisados viven en `backend/tests/fixtures/pas600/reference/` y
-`tools/pas600_simulator/tests/fixtures/reference/`, con resultados esperados estáticos
+Los fixtures revisados viven en `tools/pas600_simulator/tests/fixtures/reference/` y los
+leen tanto las pruebas del simulador como las del receptor, con resultados esperados estáticos
 revisados contra la fuente, nunca generados con el serializador bajo prueba. Los ejemplos
 de energía adicionales deben contrastarse con reglas documentales, sus descriptores y
 un lector de pruebas independiente; el round-trip emisor/receptor por sí solo no acredita
-FR-004 ni SC-001. No se han creado fixtures de conformidad ejecutada durante el plan.
+FR-004 ni SC-001.

@@ -12,8 +12,8 @@ Paso4: cobertura001–006, métricas, aislamiento y cuotas reales007 verificados
 [estado y continuación](specs/007-observabilidad-externa/validation/step4.md).
 Punto6.1 completado:001:T056,SFTP/consulta/correo/señales locales verificados;
 [evidencia](specs/001-visualizar-consumo-categorias/validation/local-integrations.md).
-Retención24h/GC,recorrido final,personas,impresión,referencia19 yVPS siguen pendientes;
-578/605 tareas completas según la hoja de ruta.
+Retención24h/GC,recorrido final,personas,impresión y VPS siguen pendientes;
+582/605 tareas completas según la hoja de ruta.
 
 - [Arquitectura compartida](docs/architecture.md): stack, módulos, datos y entornos.
 - [Hoja de ruta](docs/implementation-roadmap.md): propietarios, dependencias, estado y uso de Spec Kit.

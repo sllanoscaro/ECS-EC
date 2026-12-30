@@ -86,3 +86,32 @@ jobs:
         run: docker compose down
         env:
           POSTGRES_PASSWORD: synthetic-ci-only
+  # The external simulator: runtime without its test group, then its own suite (spec 003, US1 quickstart).
+  simulator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.8"
+      - run: uv sync --locked --no-dev --project tools/pas600_simulator
+      - name: Validate and generate without pytest or the backend
+        run: |
+          run="uv run --project tools/pas600_simulator --locked --no-dev"
+          examples=tools/pas600_simulator/examples
+          $run python -c "import importlib.util as u; assert not u.find_spec('pytest') and not u.find_spec('ecs_ec')"
+          $run pas600-sim validate --scenario $examples/seven-meters.json
+          for format in csv json; do
+            $run pas600-sim generate --scenario $examples/seven-meters.json --format $format --output "$RUNNER_TEMP/pas600-$format"
+          done
+      - run: uv run --project tools/pas600_simulator --locked --group dev pytest -c tools/pas600_simulator/pyproject.toml tools/pas600_simulator/tests
+  # Server files with a private CA: HTTPS, scheduled backup and automatic restart.
+  production:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ecs-ec-platform:local .
+      - run: deploy/tests/production_smoke.sh
+        env:
+          SMOKE_DAEMON_RESTART: "1"

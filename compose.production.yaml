@@ -1,0 +1,83 @@
+# Server overlay (009). Load it instead of compose.override.yaml, which is the local demo:
+#   COMPOSE_FILE=compose.yaml:compose.production.yaml
+# Settings: deploy/production.env.example. Procedure: deploy/README.md.
+services:
+  db:
+    restart: unless-stopped
+  migrate:
+    environment: &production_environment
+      ENVIRONMENT: production
+      PUBLIC_URL: https://${SITE_DOMAIN:?Set the public domain, without https://}
+      APP_PUBLIC_BASE_URL: https://${SITE_DOMAIN}
+      IDENTITY_ENABLED: "true"
+      IDENTITY_DEVELOPMENT_HTTP: "false"
+      # Only this proxy address may state that a request arrived over HTTPS.
+      IDENTITY_TRUSTED_PROXIES: '${IDENTITY_TRUSTED_PROXIES:-["${EDGE_PROXY_IP:-172.30.9.2}/32"]}'
+  app:
+    restart: unless-stopped
+    environment:
+      <<: *production_environment
+    networks:
+      default: {}
+      technical_ingest: {}
+      public_edge: {}
+  # Omit the https profile when the server already has its own TLS proxy.
+  proxy:
+    profiles: [https]
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and keys: keep this volume, or every start requests new ones.
+      - proxy_data:/data
+      - proxy_config:/config
+    networks:
+      public_edge:
+        ipv4_address: ${EDGE_PROXY_IP:-172.30.9.2}
+    depends_on:
+      app:
+        condition: service_healthy
+  backup:
+    image: postgres:18.3-bookworm@sha256:80630f83606d8db77d30b3851b16a9f78be2d0d4dda6f7b82a1fdca5ebe3acba
+    restart: unless-stopped
+    entrypoint: [/bin/sh, /deploy/backup_schedule.sh]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-ecs_local}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set an external PostgreSQL password}
+      PGDATABASE: ${POSTGRES_DB:-ecs_local}
+      TZ: ${BUILDING_TIMEZONE:-America/Santiago}
+      BACKUP_TIME: ${BACKUP_TIME:-02:30}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./deploy/backup.sh:/deploy/backup.sh:ro
+      - ./deploy/backup_schedule.sh:/deploy/backup_schedule.sh:ro
+      - ${BACKUP_DIRECTORY:?Set an absolute server directory for backups}:/backups
+    # Unhealthy when the newest backup is older than 26 hours.
+    healthcheck:
+      test: [CMD-SHELL, "find /backups -maxdepth 1 -name 'ecs-ec-*.dump' -mmin -1560 | grep -q ."]
+      interval: 1m
+      timeout: 5s
+      retries: 3
+      start_period: 15m
+      start_interval: 5s
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+networks:
+  public_edge:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.30.9.0/24}
+          ip_range: ${EDGE_DYNAMIC_RANGE:-172.30.9.128/25}
+volumes:
+  proxy_data:
+  proxy_config:

@@ -1,51 +1,51 @@
-# Referencias independientes — preparación incompleta (T003)
+# Referencias independientes del formato PAS600 (003:T003)
 
-`expected.json` es un oráculo aritmético escrito manualmente: 104−100=4 kWh.
-No fue producido por un serializador; no es una muestra de hardware ni una
-transcripción del caso documental de tensión/IO.
+## Fuente
 
-La tarea exige DOCA0172EN-19 pp.126–127 y 274–276. El enlace original del
-[perfil](../../../../../specs/003-simulador-pas600-sftp/contracts/pas600-profile.md)
-devolvió HTTP404 el 2026-11-02. El intento de descarga histórica desde
-`download.schneider-electric.com` con ese nombre de archivo también devolvió404.
-La copia alternativa en
-<https://www.tekdok.dk/flipbooks/DOCA0172EN/content/DOCA0172EN.pdf>
-se descargó correctamente (SHA-256
-`707755c132e86b60b4b95c78461a19ecb9ee46777e122ac8d694bea8badc079f`),
-pero sus páginas llevan DOCA0172EN-20; no se usa
-para acreditar conformidad con la revisión19. Los resultados indexados del buscador
-que indicaban19 no coinciden con el archivo servido actualmente.
+| Dato | Valor |
+| --- | --- |
+| Documento | EcoStruxure Panel Server, guía de usuario, DOCA0172EN-22, octubre de 2026 |
+| Origen | [Sitio oficial de Schneider Electric](https://www.productinfo.schneider-electric.com/ecostruxurepanelserverguide/doca0172-ecostruxure-panel-server-user-guide/English/Panel-Server-User-Guide-DOCA0172EN-22.pdf), descargado el 2026-12-29 |
+| Tamaño y SHA-256 | 24.619.352 bytes, `0aee54c939aee5af71b8c5aabb63bbb1a2bb89e8588eaaa3c0f503ba4c2b0cc9` |
+| Páginas | 133–134 (archivos CSV y JSON), 288 (tabla CSV), 289 (tabla JSON), 290 (ejemplo JSON) |
 
-Pendientes: obtener revisión19 verificable, registrar SHA-256 y procedencia,
-revisar visualmente filas CSV y convenciones JSON, preparar fixtures documentales
-independientes y confirmar las tres celdas iniciales de presentación.
-Los identificadores físicos requieren descriptor/topología propios; el documento
-no prueba que el firmware físico cumpla la frontera de sesión SFTP del contrato003.
+La revisión 22 sustituye a DOCA0172EN-19 por decisión del usuario del 2026-12-29: los
+enlaces de las revisiones 19, 20 y 21 devuelven 404. El PDF no se guarda en el repositorio.
+No hubo una copia de la 19 con la que comparar ambas revisiones.
 
-El2026-11-02 el usuario autorizó saltar temporalmente esta revisión y continuar con
-los contratos locales. T003 permanece pendiente; no se declara conformidad documental.
+## Archivos
 
-## Revisión del bloqueo — 2026-11-23
+| Archivo | Tomado de la guía | Propio de este repositorio |
+| --- | --- | --- |
+| `appendix-d-voltage.csv` | Encabezados, orden de filas, celdas vacías, tópicos, nombres de medida, modelo, período de 5 minutos y significado de Error 0/19 | Identidad del equipo, fechas, lecturas y cantidad de filas |
+| `appendix-d-io.json` | Envoltura, nombres de campos, identificadores de series, estados y desplazamientos en milisegundos | Identidad del equipo, fechas, cantidad de registros y ubicación de `s: false` |
+| `expected.json` | Hechos anteriores, anotados a mano | Caso de energía 100/104 kWh, que da 4 kWh |
 
-Se hizo una búsqueda acotada de la revisión19 y se volvió a consultar el enlace
-oficial fijado: devuelve404. La descarga oficial con nombre explícito19 no fue
-accesible mediante la herramienta de consulta. La búsqueda también devuelve la
-[guía oficial genérica DOCA0172EN](https://download.se.com/files?p_Doc_Ref=DOCA0172EN&p_enDocType=User+guide),
-indexada como revisión22; su descarga excedió el límite de lectura de la herramienta.
-No se obtuvo ni se inspeccionó una nueva copia19, ni se calculó un nuevo checksum.
-Los resultados indexados no acreditan la revisión del archivo servido. No se repitió
-la descarga de la copia20 cuyo hash histórico se registra arriba.
+Ninguno se generó con los serializadores del simulador. Tensión y entradas/salidas prueban
+la estructura y no se admiten como energía. El caso 100/104 es sintético.
 
-La revisión exigida ya está definida; no es una ambigüedad que necesite resolver
-`speckit-clarify` ahora. Conviene aclarar el alcance del bloqueo y mantener diferido
-el cotejo independiente, conforme a la decisión previa: el desarrollo y las
-integraciones sintéticas con003 pueden continuar, pero T003/T008/T009/T021 y su
-aceptación asociada siguen pendientes.
+## Revisión visual del 2026-12-29
 
-Retomar al obtener una copia19 verificable y antes de cerrar la conformidad documental
-o003:T076. Registrar procedencia/SHA-256, revisar visualmente pp.126–127 y274–276,
-preparar fixtures independientes y ejecutar los contratos sin generar el oráculo con
-el writer. Antes de conectar hardware real, verificar además descriptor/topología,
-firmware y frontera de sesión. Si se propone otra revisión documental, acordar y
-documentar primero el cambio del perfil, contratos, ejemplos y pruebas; esta revisión
-no autoriza sustituir19 ni acredita conformidad física.
+La hizo Claude sobre las páginas 288 y 289 convertidas en imagen y sobre la imagen original
+de la página 290. No la ha repetido otra persona.
+
+- Las filas 4 y 5 del CSV tienen tres celdas iniciales, no cuatro. La guía las imprime como
+  un espacio entre comillas. El receptor rechazaba esa forma y se corrigió.
+- Las filas 3 y 6 están vacías; los encabezados y su orden coinciden con el emisor.
+- La envoltura JSON coincide con la del emisor, y `s: false` indica medida inválida.
+
+## Límites
+
+- La página 133 define la fecha del nombre con milisegundos, pero su ejemplo solo llega a los
+  minutos. El receptor exige milisegundos: comprobarlo con un archivo del equipo real.
+- Error 19 indica que al menos una medida de la fila es inválida. El receptor descarta toda la
+  fila. Si el equipo publica energía junto a otras medidas, una falla ajena descartaría una
+  lectura de energía válida: decidirlo con un archivo real.
+- Los identificadores de los medidores instalados requieren su propia topología
+  (`diagnostic_topology.txt`). La guía no prueba cómo cierra el equipo la sesión SFTP.
+
+## Historial
+
+El 2026-11-02 y el 2026-11-23 se buscó la revisión 19 sin éxito. Una copia alternativa
+resultó ser la 20 (SHA-256 `707755c132e86b60b4b95c78461a19ecb9ee46777e122ac8d694bea8badc079f`)
+y no se usó. El usuario autorizó entonces continuar con contratos locales.

@@ -1,0 +1,4 @@
+# Shell scripts run inside Linux containers, also when the checkout is on Windows.
+*.sh text eol=lf
+# Reference files are compared byte by byte, including their CRLF line endings.
+tools/pas600_simulator/tests/fixtures/reference/*.csv -text
