@@ -11,7 +11,7 @@ instrumentación:90/92 tareas. [Resultados008](../specs/008-notificaciones-progr
 Solo008:T090/personas y008:T091/VPS siguen pendientes en su lista.001:T056 ya verificó
 la integración consumidora003/007/008; [resultados](../specs/001-visualizar-consumo-categorias/validation/local-integrations.md).
 La continuación técnica es007:T059–T065 según sus prerrequisitos;
-los [22 pendientes del proyecto](implementation-priority-plan-2026-11-03.md) incluyen
+los [21 pendientes del proyecto](implementation-priority-plan-2026-11-03.md) incluyen
 además personas, impresión y VPS. Este documento centraliza decisiones
 compartidas; la evidencia de cada spec acredita únicamente sus verificaciones realizadas.
 La [hoja de ruta](implementation-roadmap.md) asigna propietarios y etapas.
