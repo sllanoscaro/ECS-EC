@@ -4,7 +4,7 @@ Estado revisado el 2026-12-31: 586/605 tareas completas y 19 pendientes. Platafo
 identidad006, consumo001/002, costos004 y receptor003 tienen implementación local;
 007 es parcial;005 tiene entrega técnica real con pendientes físicos/humanos;008 tiene
 entrega técnica verificada, también en el servidor real,91/92 tareas. El punto6.1/001:T056 está verificado;
-retención/GC007,recorrido/cierre007,personas,impresión y VPS siguen pendientes. Esta hoja coordina las
+retención/GC007,recorrido/cierre007,personas e impresión siguen pendientes. Esta hoja coordina las
 funcionalidades; las tareas ejecutables se mantienen en sus archivos nativos `tasks.md`.
 El [plan priorizado actualizado](implementation-priority-plan-2026-11-03.md) detalla el
 orden restante. Las cifras cuentan tareas, no esfuerzo ni aceptación integral.
