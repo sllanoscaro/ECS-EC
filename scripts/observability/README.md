@@ -69,7 +69,8 @@ uv run python scripts/observability/retention_probe.py start \
   --root /raíz/privada/test --project ecs007-ensayo \
   --image ecs007-host-tools:local --url https://localhost:3446 \
   --password-file /raíz/privada/test/probe-password
-uv run python scripts/observability/retention_probe.py run --root /raíz/privada/test
+uv run python scripts/observability/retention_probe.py run --root /raíz/privada/test \
+  --image ecs007-host-tools:local
 uv run python scripts/observability/retention_probe.py status --root /raíz/privada/test
 ```
 
@@ -80,6 +81,10 @@ contraseñas. `run` usa UTC real/CLOCK_BOOTTIME, espera en intervalos<=60s y pue
 reiniciarse. No ejecutar simultáneamente fallos/cuotas, alterar reloj, recrear datos
 ni desmontar recursos del ensayo. Mantener el emisor técnico para heartbeat/TTL de
 spool y snapshot de cuotas; sin snapshot fresco ingesta se cierra507.
+
+Con `--image`, `run` ejecuta una vez `compact_traces.py` después de vencer las consultas
+y sigue leyendo hasta que falten los archivos originales o termine el plazo. Ese
+mantenimiento también se usa fuera del ensayo: ver [conservación](../../deploy/observability/README.md).
 
 `expired_query_confirmed_physical_review_pending` no acepta GC. Los dos casos
 real_time de test_retention_sampling.py revisan expiración consultable y retirada de

@@ -89,6 +89,22 @@ Badger: una instancia, consistencia y directorios persistentes, mantenimiento10m
 Retención normal168h/test24h; cambios de TTL no se presumen retroactivos. Consulta
 404 no certifica liberación física. [Ensayo prolongado](../../specs/007-observabilidad-externa/validation/retention.md)
 conserva por separado consulta, spool y GC, con verificación hasta60min tras TTL.
+
+Loki necesita el `/tmp` temporal que declara `compose.yaml`: sin él la retención falla y
+los registros vencidos no se borran. Badger libera las trazas vencidas solo al compactar,
+lo que no ocurre con poco tráfico. Para borrarlas del disco, ejecutar en el host, una vez
+al día o cuando se requiera:
+
+```sh
+uv run python scripts/observability/compact_traces.py --root "$OBS_RESOURCE_ROOT" \
+  --project ecs-ec --image ecs-ec-platform:local
+```
+
+Reinicia solo Jaeger, hasta ocho veces; en el servidor de prueba bastaron cuatro y tardó
+31s. Conserva las trazas vigentes, agrega una traza `ecs-ec-maintenance` por reinicio y
+puede perder las que lleguen en ese lapso, sin afectar las funciones de la aplicación.
+Termina con error si queda alguna tabla inicial. No está programado automáticamente.
+
 Los doce meses funcionales y el historial006 conservan sus propias políticas.
 
 ## Consultar y diagnosticar

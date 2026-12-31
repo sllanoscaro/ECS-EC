@@ -63,7 +63,12 @@ def test_real_retention_original_physical_segments_removed():
         original = {
             item["path"]
             for item in baseline["files"]
-            if signal == "logs" or Path(item["path"]).suffix in {".sst", ".vlog"}
+            # Loki's delete-request database is permanent and holds no log content.
+            if (
+                not item["path"].startswith("index/delete_requests/")
+                if signal == "logs"
+                else Path(item["path"]).suffix in {".sst", ".vlog"}
+            )
         }
         assert original, (
             "No original physical data files were captured; query-only evidence is insufficient"
