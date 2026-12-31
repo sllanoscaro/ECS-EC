@@ -1,9 +1,14 @@
 """SMTP protocol boundaries distinguish explicit rejection, lost DATA confirmation and accepted QUIT failure."""
 
 import ssl
+import threading
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from ecs_ec.notifications.settings import NotificationSettings
 from ecs_ec.notifications.transports import SMTPTransport
 
@@ -150,3 +155,115 @@ def test_production_tls_verifies_certificate_and_hostname_before_authentication(
         dict(subject="Resumen", text="Prueba", html="<p>Prueba</p>"),
     )
     assert result.outcome == "aceptada"
+
+
+@pytest.fixture
+def tls_relay(tmp_path):
+    """Run one real STARTTLS conversation on loopback with a disposable certificate for `localhost`."""
+    import socket
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "localhost")])
+    now = datetime.now(UTC)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=5))
+        .not_valid_after(now + timedelta(hours=1))
+        .add_extension(
+            x509.SubjectAlternativeName([x509.DNSName("localhost")]), critical=False
+        )
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(key, hashes.SHA256())
+    )
+    authority = tmp_path / "relay.pem"
+    authority.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+    private = tmp_path / "relay.key"
+    private.write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(authority, private)
+    listener = socket.create_server(("127.0.0.1", 0))
+    listener.settimeout(10)
+    commands = []
+
+    def serve():
+        """Record command verbs only; close as soon as the client leaves or rejects the certificate."""
+        try:
+            peer, _ = listener.accept()
+            peer.settimeout(10)
+            peer.sendall(b"220 ready\r\n")
+            secure = False
+            stream = peer.makefile("rb")
+            while line := stream.readline():
+                verb = line.split()[0].upper().decode()
+                commands.append((verb, secure))
+                if verb == "EHLO":
+                    offer = b"AUTH PLAIN" if secure else b"STARTTLS"
+                    peer.sendall(b"250-localhost\r\n250 " + offer + b"\r\n")
+                elif verb == "STARTTLS":
+                    peer.sendall(b"220 go\r\n")
+                    peer = context.wrap_socket(peer, server_side=True)
+                    stream, secure = peer.makefile("rb"), True
+                elif verb == "AUTH":
+                    peer.sendall(b"235 ok\r\n")
+                elif verb == "DATA":
+                    peer.sendall(b"354 go\r\n")
+                    while stream.readline() not in (b".\r\n", b""):
+                        pass
+                    peer.sendall(b"250 queued\r\n")
+                elif verb == "QUIT":
+                    peer.sendall(b"221 bye\r\n")
+                    break
+                else:
+                    peer.sendall(b"250 ok\r\n")
+            peer.close()
+        except OSError:
+            pass
+
+    worker = threading.Thread(target=serve, daemon=True)
+    worker.start()
+    yield SimpleNamespace(
+        port=listener.getsockname()[1], authority=authority, commands=commands
+    )
+    worker.join(10)
+    listener.close()
+
+
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [("localhost", "aceptada"), ("127.0.0.1", "no_aceptada_definitiva")],
+)
+def test_real_starttls_checks_relay_name(tls_relay, monkeypatch, host, expected):
+    """The actual smtplib client authenticates only inside TLS issued for the configured relay name."""
+    real = ssl.create_default_context
+    monkeypatch.setattr(
+        "ecs_ec.notifications.transports.ssl.create_default_context",
+        lambda: real(cafile=str(tls_relay.authority)),
+    )
+    options = SimpleNamespace(
+        mail_transport="smtp_produccion",
+        mail_from="ecs@example.com",
+        smtp_host=host,
+        smtp_port=tls_relay.port,
+        smtp_username="synthetic",
+        smtp_password=SimpleNamespace(get_secret_value=lambda: "synthetic-test-only"),
+        smtp_attempt_timeout=10,
+        smtp_socket_timeout=5,
+    )
+    result = SMTPTransport(options).send(
+        "recipient@example.com",
+        "<one@example.com>",
+        dict(subject="Resumen", text="Prueba", html="<p>Prueba</p>"),
+    )
+    assert result.outcome == expected
+    sensitive = [s for verb, s in tls_relay.commands if verb in {"AUTH", "MAIL", "DATA"}]
+    assert sensitive == ([True] * 3 if expected == "aceptada" else [])

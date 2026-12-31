@@ -29,6 +29,11 @@ class BudgetSMTP(smtplib.SMTP):
         self.deadline, self.socket_timeout = deadline, socket_timeout
         super().__init__(local_hostname="ecs-ec.local", timeout=socket_timeout)
 
+    def connect(self, host="localhost", port=0, source_address=None):
+        """Keep the relay name: Python 3.14 STARTTLS verifies it, but only the constructor stores it."""
+        self._host = host
+        return super().connect(host, port, source_address)
+
     def refresh(self):
         """A late stage cannot receive another full socket timeout after the total budget expires."""
         remaining = self.deadline - time.monotonic()
