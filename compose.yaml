@@ -165,6 +165,8 @@ services:
     volumes:
       - ./deploy/observability/loki.yaml:/etc/loki/config.yaml:ro
       - ${OBS_RESOURCE_ROOT:-/tmp/ecs-observability-disabled}/data/loki:/loki
+    #Retention rewrites its index in /tmp; without it expired logs are never deleted.
+    tmpfs: ["/tmp:size=64m,mode=1777"]
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

@@ -2,12 +2,12 @@
 
 [Plan](plan.md), [modelo](data-model.md), [HTTP](contracts/http.md),
 [integraciones](contracts/integrations.md), [arquitectura](../../docs/architecture.md).
-Estado revisado2026-11-25:58/61 tareas completas; consulta/API, administración, períodos/
+Estado revisado2026-12-30:59/61 tareas completas; consulta/API, administración, períodos/
 estados ampliados y telemetría propia disponibles sobre002/006/007 reales.
 [Evidencia vigente y pendientes](validation/acceptance.md). Receptor003, stack007 y
 correo008 disponibles y verificados localmente por sus propietarios;
-integración transversal001:T056 con003/007/008 verificada. Personas,VPS y aceptación
-integral siguen pendientes; [resultados y reproducción](validation/local-integrations.md).
+integración transversal001:T056 con003/007/008 verificada. T060 verificada en el
+[servidor real](validation/vps.md). Personas y aceptación integral siguen pendientes; [resultados y reproducción](validation/local-integrations.md).
 
 ## Comandos disponibles ahora
 
@@ -192,7 +192,7 @@ CONSUMPTION_LOCAL_INTEGRATIONS=1 .venv/bin/pytest backend/tests/integration/cons
 
 El flag no sustituye PostgreSQL/Mailpit/stack007/exportación web configurados en esa
 guía. Sin selección explícita los dos casos se omiten; una omisión no acreditaT056.
-Personas yVPS continúan enT059/T060,consolidados después enT061.
+Personas continúa enT059, consolidada después enT061. T060 está [verificada](validation/vps.md).
 
 Para SC-006, ejecutar además escenarios locales de 003 con SFTP/archivos nativos CSV y JSON,
 007 con sus receptores/visores y 008 con SMTP/Mailpit, según los procedimientos de cada
