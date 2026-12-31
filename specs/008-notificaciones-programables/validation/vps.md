@@ -41,7 +41,7 @@ muestra la misma secuencia.
 - **Un enlace ajeno ocultaba el historial propio.** El 404 se mostraba como un error general. Ahora
   se explica la falta de acceso y se conserva el historial.
 
-Las dos últimas correcciones tienen pruebas automáticas y aún no se instalan en el servidor.
+Las dos últimas correcciones tienen pruebas automáticas y se instalaron en el servidor el mismo día, con la versión 3813ed4.
 
 ## Límites
 
