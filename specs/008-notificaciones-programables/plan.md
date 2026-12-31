@@ -114,7 +114,7 @@ deploy/observability/grafana/dashboards/notifications.json
 La estructura general y los manifiestos son de [plataforma009](../009-fundaciones-plataforma/plan.md).
 Las migraciones propias se enlazan al head existente y no crean tablas de audit/identity/consumption.
 Notificaciones añade rutas, participante de identidad y servicios internos al registro común;
-el registro ampliable y el frontend base ya existen en plataforma009. El código propio de notificaciones tiene90/92 tareas verificadas: US1–US4,
+el registro ampliable y el frontend base ya existen en plataforma009. El código propio de notificaciones tiene91/92 tareas verificadas: US1–US4,
 instrumentación y regresión local; personas y VPS siguen pendientes. Identidad006, consumo001/002, costos004, PDF005 y emisor007
 están disponibles. [Evidencia y pendientes](validation/acceptance.md).
 

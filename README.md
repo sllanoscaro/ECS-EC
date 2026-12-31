@@ -5,7 +5,7 @@ Estado actual: plataforma009, identidad006, consumo001/002, costos004 y recepci�
 PAS600/SFTP003 implementados y validados localmente en sus alcances registrados.
 Observabilidad007 parcial; PDF005 con entrega técnica de generación real y pendientes
 físicos/humanos; notificaciones008 con US1–US4, SMTP local, historial/reenvíos e
-instrumentación verificados:90/92 tareas; personas y VPS pendientes.
+instrumentación verificados:91/92 tareas, con correo y enlaces en el servidor real; personas pendiente.
 [Resultados008](specs/008-notificaciones-programables/validation/acceptance.md). Paso3 completado: acceso/PDF real,
 actividad, administración e instrumentación durable002/003. [Evidencia](specs/006-acceso-usuarios-rbac/validation/regression.md).
 Paso4: cobertura001–006, métricas, aislamiento y cuotas reales007 verificados;
