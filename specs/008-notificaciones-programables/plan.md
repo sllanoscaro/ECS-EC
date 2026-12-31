@@ -16,7 +16,7 @@ Solo el Administrador técnico configura y reenvía; el Operador consulta sus pr
 FastAPI sirve la API y la exportación estática React/Next.js desde una única imagen.
 Planificación, evaluación y despacho viven en el monolito; PostgreSQL conserva sus estados.
 Docker Compose integra las dependencias de datos, correo local y observabilidad externa.
-Implementación local verificada,90/92 tareas;008:T090/personas y008:T091/VPS pendientes.
+Implementación local verificada,91/92 tareas;008:T091 [verificada en el servidor](validation/vps.md) y008:T090/personas pendiente.
 [Trabajo propio](tasks.md) y [evidencia](validation/acceptance.md).
 La base común está implementada en plataforma009; identidad en006, consumo en001/002
 y emisores/visores técnicos en 007. Esta spec integra esas capacidades sin construirlas.

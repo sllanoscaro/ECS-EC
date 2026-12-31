@@ -24,9 +24,9 @@ esta entrega marca únicamente001:T056 yconserva las checklists de revisión.
 | [005 PDF](../specs/005-generar-reportes-pdf/tasks.md) | 60/63 | 005:T037,005:T058,005:T059 | [Entrega técnica](../specs/005-generar-reportes-pdf/validation/acceptance.md) |
 | [006 Acceso](../specs/006-acceso-usuarios-rbac/tasks.md) | 85/87 | 006:T085,006:T087 | [Aceptación parcial](../specs/006-acceso-usuarios-rbac/validation/acceptance.md) |
 | [007 Observabilidad](../specs/007-observabilidad-externa/tasks.md) | 58/65 | 007:T059–007:T065 | [Paso4 y límites](../specs/007-observabilidad-externa/validation/step4.md) |
-| [008 Notificaciones](../specs/008-notificaciones-programables/tasks.md) | 90/92 | 008:T090,008:T091 | [Aceptación local](../specs/008-notificaciones-programables/validation/acceptance.md) |
+| [008 Notificaciones](../specs/008-notificaciones-programables/tasks.md) | 91/92 | 008:T090 | [Aceptación local](../specs/008-notificaciones-programables/validation/acceptance.md) |
 | [009 Plataforma](../specs/009-fundaciones-plataforma/tasks.md) | 23/23 | — | [Base local](../specs/009-fundaciones-plataforma/validation/acceptance.md) y [servidor real](../specs/009-fundaciones-plataforma/validation/vps.md) |
-| **Total** | **585/605 (96,7 %)** | **20 pendientes** | Casillas, no esfuerzo ni aceptación integral. |
+| **Total** | **586/605 (96,9 %)** | **19 pendientes** | Casillas, no esfuerzo ni aceptación integral. |
 
 Los pasos1–3 verificaron integraciones SFTP consumidoras, el productorPDF y el acceso/
 recepción instrumentados. El paso4 entregó cobertura001–006, métricas, aislamiento y
@@ -147,7 +147,7 @@ su componente físico pendiente aunque la apertura sin red ya haya aprobado.
 **009:T022, verificada el 2026-12-30** en el [servidor real](../specs/009-fundaciones-plataforma/validation/vps.md), valida el entorno común: dominio/HTTPS, secretos externos, zona/recursos,
 red y persistencia/restauración. Luego **006:T086**, [verificada](../specs/006-acceso-usuarios-rbac/validation/vps.md) el mismo día, comprueba desde otra red la frontera
 HTTPS/proxy, sesión, cookies, permisos y descargas de ambos perfiles. Sobre esa base,
-**001:T060**, [verificada](../specs/001-visualizar-consumo-categorias/validation/vps.md) también, contrasta las consultas y **008:T091** comprueba enlaces protegidos y
+**001:T060**, [verificada](../specs/001-visualizar-consumo-categorias/validation/vps.md) también, contrasta las consultas y **008:T091**, [verificada](../specs/008-notificaciones-programables/validation/vps.md) el 2026-12-31, comprueba enlaces protegidos y
 relay de producción autenticado587 con STARTTLS/certificado/hostname verificados.
 Estas dos verificaciones consumidoras pueden prepararse en paralelo.
 

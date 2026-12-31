@@ -7,11 +7,11 @@ pruebas consumidoras de aislamiento SFTP quedaron verificadas en006:T069/T077;
 La integración PDF de006 ya fue verificada en el paso3. [Evidencia006](../specs/006-acceso-usuarios-rbac/validation/technical-separation.md). PDF005 tiene entrega técnica verificada de generación/persistencia/API/interfaz:60/63tareas.
 [Resultados y pendientes físicos/humanos](../specs/005-generar-reportes-pdf/validation/acceptance.md).
 008 verifica localmente US1–US4, SMTP, recuperación/reenvíos, conservación e
-instrumentación:90/92 tareas. [Resultados008](../specs/008-notificaciones-programables/validation/acceptance.md).
-Solo008:T090/personas y008:T091/VPS siguen pendientes en su lista.001:T056 ya verificó
+instrumentación:91/92 tareas. [Resultados008](../specs/008-notificaciones-programables/validation/acceptance.md).
+008:T091 se verificó en el [servidor real](../specs/008-notificaciones-programables/validation/vps.md); solo008:T090/personas sigue pendiente.001:T056 ya verificó
 la integración consumidora003/007/008; [resultados](../specs/001-visualizar-consumo-categorias/validation/local-integrations.md).
 La continuación técnica es007:T059–T065 según sus prerrequisitos;
-los [20 pendientes del proyecto](implementation-priority-plan-2026-11-03.md) incluyen
+los [19 pendientes del proyecto](implementation-priority-plan-2026-11-03.md) incluyen
 además personas, impresión y VPS. Este documento centraliza decisiones
 compartidas; la evidencia de cada spec acredita únicamente sus verificaciones realizadas.
 La [hoja de ruta](implementation-roadmap.md) asigna propietarios y etapas.
