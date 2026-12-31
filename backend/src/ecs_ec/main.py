@@ -1,5 +1,7 @@
 """Single FastAPI/Uvicorn composition root for API and exported Next assets."""
 
+from urllib.parse import urlsplit
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -13,6 +15,15 @@ from ecs_ec.core.settings import Settings
 
 class WebFiles(StaticFiles):
     """Revalidate exported pages so a new build never runs the scripts of a previously cached page."""
+
+    async def get_response(self, path, scope):
+        """Add the final slash on the same origin; behind the HTTPS proxy an absolute URL would say http."""
+        response = await super().get_response(path, scope)
+        if location := response.headers.get("location"):
+            target = urlsplit(location)
+            # A single leading slash: "//name" would be read as another host.
+            response.headers["location"] = "/" + target.path.lstrip("/") + ("?" + target.query if target.query else "")
+        return response
 
     def file_response(self, full_path, *args, **kwargs):
         """Mark only HTML; scripts and styles have content hashes in their names."""
