@@ -111,4 +111,6 @@ SMTP_PASSWORD=
 SMTP_STARTTLS=true
 ```
 
-La aceptación por el relay no acredita la llegada a la bandeja:008:T091 conserva esa revisión.
+La aceptación por el relay no acredita la llegada a la bandeja. DuckDNS admite un solo registro TXT
+y no permite autorizar el remitente: Brevo lo reemplaza hasta contar con un subdominio de la empresa.
+[Comprobación en el servidor de prueba](../specs/008-notificaciones-programables/validation/vps.md).

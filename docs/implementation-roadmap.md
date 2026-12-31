@@ -1,10 +1,10 @@
 # Hoja de ruta de implementación
 
-Estado revisado el 2026-12-30: 585/605 tareas completas y 20 pendientes. Plataforma009,
+Estado revisado el 2026-12-31: 586/605 tareas completas y 19 pendientes. Plataforma009,
 identidad006, consumo001/002, costos004 y receptor003 tienen implementación local;
 007 es parcial;005 tiene entrega técnica real con pendientes físicos/humanos;008 tiene
-entrega técnica local verificada,90/92 tareas. El punto6.1/001:T056 está verificado;
-retención/GC007,recorrido/cierre007,personas,impresión y VPS siguen pendientes. Esta hoja coordina las
+entrega técnica verificada, también en el servidor real,91/92 tareas. El punto6.1/001:T056 está verificado;
+retención/GC007,recorrido/cierre007,personas e impresión siguen pendientes. Esta hoja coordina las
 funcionalidades; las tareas ejecutables se mantienen en sus archivos nativos `tasks.md`.
 El [plan priorizado actualizado](implementation-priority-plan-2026-11-03.md) detalla el
 orden restante. Las cifras cuentan tareas, no esfuerzo ni aceptación integral.
@@ -13,7 +13,7 @@ La [arquitectura](architecture.md) es la referencia compartida, no el plan de la
 001:T056 ya verificó la integración con003/007/008 en [dos recorridos reales](../specs/001-visualizar-consumo-categorias/validation/local-integrations.md).
 La continuación es conservar/revisar el ensayo007:T059 en su plazo real. Después sigue
 007:T060 y su cadena final. La [secuencia pendiente](implementation-priority-plan-2026-11-03.md)
-enumera las 20 tareas y sus condiciones; la [revisión documental](documentation-review-2026-11-25.md)
+enumera las 19 tareas y sus condiciones; la [revisión documental](documentation-review-2026-11-25.md)
 registra el recorrido por las nueve specs, sin cambiar marcas ni acreditar suites nuevas.
 
 ## Propiedad y estado documental
@@ -28,7 +28,7 @@ registra el recorrido por las nueve specs, sin cambiar marcas ni acreditar suite
 | [004 Costos](../specs/004-costos-tarifa-bt43/spec.md) | Cálculos BT4.3, boletas, resultados persistidos, snapshot y `cost.failed`. | 66/67 [tareas](../specs/004-costos-tarifa-bt43/tasks.md) completas sobre001/002/006/009 reales: US1–US4, API/UI, calendario completo, revisiones/capturas reproducibles y eventos atómicos. [Validación local](../specs/004-costos-tarifa-bt43/validation/acceptance.md); T064/personas pendiente, tarifas reales por configurar. Puertos productores para consumidores005/008 disponibles; sus integraciones pertenecen a esas specs. |
 | [005 PDF](../specs/005-generar-reportes-pdf/spec.md) | Generación, persistencia, descarga y `pdf.failed`. | 60/63 [tareas](../specs/005-generar-reportes-pdf/tasks.md) verificadas técnicamente. [Resultados](../specs/005-generar-reportes-pdf/validation/acceptance.md): generación real, API/UI, geometría, costo/contraste, calidad y offline. T037/T058/T059 conservan impresión/personas y revisión física pendientes. |
 | [007 Observabilidad](../specs/007-observabilidad-externa/spec.md) | Logging/tracing comunes, recolectores/visores, acceso Programador y política técnica. | 58/65 [tareas](../specs/007-observabilidad-externa/tasks.md) completas: acceso/PDF, productores001–006, métricas/continuidad, privacidad y cuotas físicas verificadas. [Paso4](../specs/007-observabilidad-externa/validation/step4.md). T059/TTL24h y GC, T060/recorrido final y T061–T065/personas/revisión/aceptación pendientes. Ensayo real reanudable documentado, sin cierre anticipado. |
-| [008 Notificaciones](../specs/008-notificaciones-programables/spec.md) | Reglas, calendario, evaluación, entregas, SMTP, historial e instrumentación propia. | 90/92 [tareas](../specs/008-notificaciones-programables/tasks.md) completas: US1–US4, Mailpit, productores reales001/002/004/005, historial/reenvíos, conservación e instrumentación verificados localmente. T090/personas y T091/VPS pendientes. [Aceptación local](../specs/008-notificaciones-programables/validation/acceptance.md). |
+| [008 Notificaciones](../specs/008-notificaciones-programables/spec.md) | Reglas, calendario, evaluación, entregas, SMTP, historial e instrumentación propia. | 91/92 [tareas](../specs/008-notificaciones-programables/tasks.md) completas: US1–US4, Mailpit, productores reales001/002/004/005, historial/reenvíos, conservación e instrumentación verificados localmente. T091 verificada en el [servidor real](../specs/008-notificaciones-programables/validation/vps.md); T090/personas pendiente. [Aceptación local](../specs/008-notificaciones-programables/validation/acceptance.md). |
 
 La spec-009 es una funcionalidad técnica de soporte: conserva el formato nativo de Spec Kit
 para que la infraestructura tenga tareas ejecutables propias. El número no determina el

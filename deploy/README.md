@@ -2,8 +2,8 @@
 
 La plataforma es una imagen con un proceso Uvicorn y PostgreSQL 18 externo.
 Identidad006 y observabilidad007 están incorporadas desde sus propietarios;
-SMTP008 y urgencias/historial están verificados con Mailpit local; relay de producción
-y enlaces externos008:T091 siguen pendientes.
+SMTP008 y urgencias/historial están verificados con Mailpit local; el relay de producción
+y los enlaces externos, en el [servidor real](../specs/008-notificaciones-programables/validation/vps.md).
 
 Consumo 001 entrega contexto/fuentes, configuración versionada, reglas puras y consulta
 web de detalle sobre recepción/almacenamiento 002 real. Para migración `cb63a76198be`, bootstrap
@@ -358,8 +358,9 @@ HTTPS real, `SMTP_PORT=587`, `SMTP_STARTTLS=true` y usuario/contraseña externos
 El adaptador exige verificación estándar de certificado y hostname, sin downgrade.
 Timeout de socket10s y presupuesto total30s; una llamada de envío activa conserva
 su plaza hasta finalizar. No se guardan respuestas SMTP ni credenciales en historial.
-La configuración/certificado del relay real y los enlaces desde otra red siguen
-pendientes de008:T091; una prueba local no los acredita.
+La configuración/certificado del relay real y los enlaces desde otra red se
+[verificaron en el servidor de prueba](../specs/008-notificaciones-programables/validation/vps.md);
+cada instalación nueva debe repetirlos.
 
 Solo no aceptación temporal confirmada permite hasta tres intentos, con esperas de
 uno y cinco minutos desde el fin del anterior. DATA aceptado sigue aceptado aunque

@@ -1,8 +1,8 @@
 # Aceptación local008 —2026-11-25
 
-Alcance técnico local completado: **90/92 tareas**. US1–US4, integración de productores
+Alcance técnico local completado: **91/92 tareas**. US1–US4, integración de productores
 reales, SMTP local, historial/reenvíos, conservación e instrumentación están verificadas.
-008:T090/personas y008:T091/VPS permanecen pendientes. La checklist adicional conserva
+008:T091 se verificó después en el [servidor real](vps.md);008:T090/personas permanece pendiente. La checklist adicional conserva
 sus36 marcadores sin revisar, conforme a la autorización expresa del usuario.
 
 Resultados observados, sin sumar ejecuciones repetidas como pruebas distintas:

@@ -56,5 +56,49 @@ después de reiniciarlo. Usa un proyecto Docker propio, sin base de datos ni dat
 
 `ecs007-ensayo-monitor` ejecuta `retention_probe.py run`; `ecs007-ensayo-archivos` anota cada
 5min los archivos físicos en `physical-files.log`. Ambos son unidades transitorias de systemd.
+
+### Resultado: no aprobado
+
+Revisado el 2026-12-31. El servidor no se reinició y los contenedores siguieron activos, así que
+el tiempo medido es válido. Se hicieron 58 lecturas entre el vencimiento y el límite.
+
+| Señal | Consulta tras vencer | Archivos originales al límite |
+| --- | --- | --- |
+| Registros y operaciones (Loki) | seguían los 10 y 10 | los 4 fragmentos seguían en disco |
+| Trazas (Jaeger/Badger) | 404 desde la primera lectura | `000001.sst` y los `.vlog` seguían en disco |
+| Spool | no aplica | retirado a las 01:04:39Z, dentro del plazo |
+
+**Causa en Loki.** El contenedor es de solo lectura y no tenía `/tmp`. La retención reescribe ahí
+su índice, y las 11 ejecuciones fallaron con `failed to create marker writer: open /tmp/…:
+read-only file system`. Con esa configuración, los registros técnicos no se habrían borrado nunca.
+`compose.yaml` ahora le da un `/tmp` temporal de 64MiB.
+
+**Causa en Badger.** Oculta la traza vencida de inmediato, pero solo libera sus bytes al compactar.
+Con poco tráfico no se juntan las cinco tablas que inician una compactación.
+`scripts/observability/compact_traces.py` la provoca con reinicios limpios y acotados de Jaeger.
+
+**Comprobación sobre los mismos datos**, ya fuera del plazo, por lo que no aprueba el ensayo:
+
+- Loki se recreó a las 02:59Z con el cambio. Entre las 03:18Z y las 03:23Z retiró los fragmentos
+  originales, conservó los que no vencían y la consulta pasó a cero, sin errores de retención.
+- Jaeger se compactó a las 03:44Z con cuatro reinicios en 31s. `000001.sst` y los `.vlog`
+  originales ya no están.
+
+`index/delete_requests/delete_requests.gz` permanece siempre: es la base de solicitudes de borrado
+de Loki y no contiene registros. El programa y la prueba ya no la cuentan como dato original.
+
+## Tercer ensayo, con las correcciones
+
+Mismo servidor, proyecto y raíz. Tras vencer la consulta, `run --image` ejecuta una vez el
+mantenimiento de trazas y sigue leyendo hasta que falten los archivos originales o llegue el límite.
+
+| Elemento | Valor (UTC) |
+| --- | --- |
+| Inicio | 2026-12-31T04:00:08Z |
+| Señales antes y después de reiniciar Loki/Jaeger | 10 registros, 10 operaciones y 10 trazas en ambos casos |
+| Lectura previa al vencimiento | 2027-01-01T03:50:14Z |
+| Vencimiento esperado | 2027-01-01T04:00:26Z |
+| Límite de comprobación | 2027-01-01T05:00:14Z |
+
 **No reiniciar el servidor antes del límite**: invalidaría el tiempo medido. T059 sigue
 pendiente hasta revisar el vencimiento y la retirada física de los archivos.

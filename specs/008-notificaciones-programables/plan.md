@@ -16,7 +16,7 @@ Solo el Administrador técnico configura y reenvía; el Operador consulta sus pr
 FastAPI sirve la API y la exportación estática React/Next.js desde una única imagen.
 Planificación, evaluación y despacho viven en el monolito; PostgreSQL conserva sus estados.
 Docker Compose integra las dependencias de datos, correo local y observabilidad externa.
-Implementación local verificada,90/92 tareas;008:T090/personas y008:T091/VPS pendientes.
+Implementación local verificada,91/92 tareas;008:T091 [verificada en el servidor](validation/vps.md) y008:T090/personas pendiente.
 [Trabajo propio](tasks.md) y [evidencia](validation/acceptance.md).
 La base común está implementada en plataforma009; identidad en006, consumo en001/002
 y emisores/visores técnicos en 007. Esta spec integra esas capacidades sin construirlas.
@@ -114,8 +114,8 @@ deploy/observability/grafana/dashboards/notifications.json
 La estructura general y los manifiestos son de [plataforma009](../009-fundaciones-plataforma/plan.md).
 Las migraciones propias se enlazan al head existente y no crean tablas de audit/identity/consumption.
 Notificaciones añade rutas, participante de identidad y servicios internos al registro común;
-el registro ampliable y el frontend base ya existen en plataforma009. El código propio de notificaciones tiene90/92 tareas verificadas: US1–US4,
-instrumentación y regresión local; personas y VPS siguen pendientes. Identidad006, consumo001/002, costos004, PDF005 y emisor007
+el registro ampliable y el frontend base ya existen en plataforma009. El código propio de notificaciones tiene91/92 tareas verificadas: US1–US4,
+instrumentación y regresión local, y correo en el servidor real; personas sigue pendiente. Identidad006, consumo001/002, costos004, PDF005 y emisor007
 están disponibles. [Evidencia y pendientes](validation/acceptance.md).
 
 ## Phase 0: Research

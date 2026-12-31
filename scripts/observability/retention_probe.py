@@ -132,6 +132,22 @@ def storage(root):
     return result
 
 
+def originals_left(state, observed, signal):
+    """List baseline data files still on disk; Loki's delete-request database holds no log content."""
+    before = {
+        file["path"]
+        for file in state["physical_baseline"][signal]["files"]
+        if (
+            not file["path"].startswith("index/delete_requests/")
+            if signal == "logs"
+            else Path(file["path"]).suffix in {".sst", ".vlog"}
+        )
+    }
+    if not before:
+        raise ValueError()
+    return sorted(before & {file["path"] for file in observed[signal]["files"]})
+
+
 def readings(root, state):
     """Query the original finite window under current Basic authorization; unavailable never means absent."""
     password = Path(state["password_file"]).read_text().strip()
@@ -316,8 +332,11 @@ def start(root, project, image, url, password_file):
         raise
 
 
-def run(root):
-    """Wait on actual elapsed time and collect post-TTL evidence; physical deletion always requires review."""
+def run(root, image=None):
+    """Wait on actual elapsed time and collect post-TTL evidence; physical deletion always requires review.
+
+    With an application image, run the documented trace maintenance once after the queries expire.
+    """
     state = json.loads((root / STATE).read_text())
     validate(root, state["project"], Path(state["password_file"]))
     if state["phase"] not in {"waiting_real_ttl", "observing_expiration"}:
@@ -375,26 +394,39 @@ def run(root):
                     and observation["traces"] == [404] * 10
                 ):
                     state["phase"] = "expired_query_confirmed_physical_review_pending"
-                    before = {
-                        file["path"]
-                        for file in state["physical_baseline"]["logs"]["files"]
+                    left = {
+                        signal: originals_left(state, observation["storage"], signal)
+                        for signal in ("logs", "traces")
                     }
-                    after = {
-                        file["path"] for file in observation["storage"]["logs"]["files"]
-                    }
-                    state["loki_original_files_removed"] = bool(
-                        before
-                    ) and not before.intersection(after)
+                    state["loki_original_files_removed"] = not left["logs"]
                     state["physical_badger_accepted"] = False
-                    save(root, state)
-                    return
+                    if left["traces"] and image and "trace_maintenance" not in state:
+                        # Imported here because the maintenance reuses this module's ownership check.
+                        from compact_traces import compact
+
+                        state["trace_maintenance"] = {"started_at": stamp(now())}
+                        save(root, state)
+                        try:
+                            state["trace_maintenance"].update(
+                                compact(root, state["project"], image)
+                            )
+                        except (OSError, ValueError, subprocess.SubprocessError):
+                            state["trace_maintenance"]["failed"] = True
+                        save(root, state)
+                        continue
+                    # Files are removed after the query expires; keep observing within the budget.
+                    if not left["logs"] and not left["traces"]:
+                        save(root, state)
+                        return
             except httpx.HTTPError:
                 state["last_query_failure"] = stamp(current)
             save(root, state)
             time.sleep(min(60, max(0, (deadline - now()).total_seconds())))
         else:
             time.sleep(min(60, max(1, (expiry - current).total_seconds())))
-    state["phase"] = "verification_deadline_missed_or_retention_failed"
+    # An expired query with files left keeps its own phase; the physical test rejects it.
+    if state["phase"] != "expired_query_confirmed_physical_review_pending":
+        state["phase"] = "verification_deadline_missed_or_retention_failed"
     save(root, state)
 
 
@@ -414,7 +446,7 @@ def main():
                 args.root, args.project, args.image, args.url, args.password_file
             )
         elif args.action == "run":
-            run(args.root)
+            run(args.root, args.image)
             state = json.loads((args.root / STATE).read_text())
         else:
             state = json.loads((args.root / STATE).read_text())
