@@ -1,11 +1,11 @@
 # Aceptación007 parcial — paso4
 
-2026-11-24. 58/65 tareas completas; cobertura técnica local001–006, métricas, privacidad y cuotas verificadas. T059–T065 siguen pendientes: ensayo24h/GC, recorrido final, personas y revisión/aceptación. No aceptación integral ni VPS.
+2027-01-01. 59/65 tareas completas; cobertura técnica local001–006, métricas, privacidad y cuotas verificadas. T059, [ensayo24h/GC](retention.md), verificada en el servidor de prueba. T060–T065 siguen pendientes: recorrido final, personas y revisión/aceptación. No aceptación integral ni VPS.
 [Resultados y límites actuales](step4.md); [continuación](implementation-checkpoint-2026-11-24.md).
 
 Revisión2026-11-25:008 ya integró sus señales y dashboard sobre el emisor007,
 con [pruebas reales separadas](../../008-notificaciones-programables/validation/observability.md).
-Esto no completa007:T059–T065 ni sustituye su ensayo físico24h/GC activo.
+Esto no completa007:T060–T065.
 
 ## Matriz actual de aceptación técnica local
 

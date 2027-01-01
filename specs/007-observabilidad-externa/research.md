@@ -10,7 +10,7 @@ solas. La instalación y validación local posteriores del emisor/acceso constan
 
 Las decisiones R7 y acceso local/VPS conservan sus títulos/anclajes para enlaces de008.
 Los cinco trabajos trasladados de007 se incorporaron al diseño y a tareas integrales;
-su estado vigente está en [tasks.md](tasks.md),58/65 completas. No confundir el traslado
+su estado vigente está en [tasks.md](tasks.md),59/65 completas. No confundir el traslado
 inicial con evidencia de implementación.
 
 ## R1. Límites de propiedad y despliegue

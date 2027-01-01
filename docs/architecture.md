@@ -10,8 +10,8 @@ La integración PDF de006 ya fue verificada en el paso3. [Evidencia006](../specs
 instrumentación:91/92 tareas. [Resultados008](../specs/008-notificaciones-programables/validation/acceptance.md).
 008:T091 se verificó en el [servidor real](../specs/008-notificaciones-programables/validation/vps.md); solo008:T090/personas sigue pendiente.001:T056 ya verificó
 la integración consumidora003/007/008; [resultados](../specs/001-visualizar-consumo-categorias/validation/local-integrations.md).
-La continuación técnica es007:T059–T065 según sus prerrequisitos;
-los [19 pendientes del proyecto](implementation-priority-plan-2026-11-03.md) incluyen
+La continuación técnica es007:T060–T065 según sus prerrequisitos;
+los [18 pendientes del proyecto](implementation-priority-plan-2026-11-03.md) incluyen
 además personas, impresión y VPS. Este documento centraliza decisiones
 compartidas; la evidencia de cada spec acredita únicamente sus verificaciones realizadas.
 La [hoja de ruta](implementation-roadmap.md) asigna propietarios y etapas.

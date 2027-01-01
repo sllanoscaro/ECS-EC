@@ -6,11 +6,11 @@ description: "Tareas integrales de observabilidad externa; conserva el traslado 
 
 ## Contexto compartido del proyecto (ECS-EC)
 
-**Generado**:2026-11-02. **Estado revisado2026-11-24**:58/65 tareas con evidencia.
+**Generado**:2026-11-02. **Estado revisado2027-01-01**:59/65 tareas con evidencia.
 [Resultados del paso4](validation/step4.md), [cobertura](validation/coverage.md) y
 [checkpoint reanudable](validation/implementation-checkpoint-2026-11-24.md).
 T022/T028–T030 yT033–T058 cerradas sobre proveedores reales; T031/T032 ya verificadas.
-T059 conserva ensayo real24h/GC pendiente; T060–T065 mantienen su grafo, incluidos
+T059 cerrada con el [ensayo real de24h](validation/retention.md); T060–T065 mantienen su grafo, incluidos
 recorrido final, personas y revisión documental/aceptación. Sin cierre anticipadoT065.
 La generación original sustituyó el borrador parcial de cinco tareas. Checklists intactas.
 
@@ -200,7 +200,7 @@ identifican operación/resultado/etapa sin ayuda; sin participantes, queda pendi
 - [X] T056 [US4] Aplicar cuotas reales o volúmenes de tamaño fijo y rechazo de ingesta técnica al>=90% en `compose.yaml`, `deploy/observability/loki.yaml`, `deploy/observability/jaeger.yaml`, `deploy/observability/alloy.alloy` y `backend/src/ecs_ec/observability/logging.py`: spool128MiB, posiciones64MiB, Loki2GiB, Badger2GiB y Grafana256MiB por entorno; medir overhead/RAM aparte, preservar presupuesto OTLP5s/reintentos y no bloquear ni borrar negocio cuando el destino esté lleno. Documentar mecanismo de cuota comprobable y descartes, no confiar solo en TTL. Prerrequisitos de007: T055.
 - [X] T057 [US4] Completar configuración de retención/GC por perfil en `deploy/observability/loki.yaml`, `deploy/observability/jaeger.yaml` y worker de `backend/src/ecs_ec/observability/logging.py`:168h normal/24h desechable, spool<=retención, compactor10min y demora de borrado10min, persistencia y límite de verificación60min tras TTL; sin montaje o retirada de volúmenes funcionales ni cambio retroactivo supuesto. Prerrequisitos de007: T056.
 - [X] T058 [US4] Ejecutar privacidad/aislamiento bajo fallos de emisor, recolector y visor, agotamiento de colas/disco y shutdown contra productores reales; registrar marcadores únicamente sintéticos, resultados/commits comparados, límites y pérdidas, revocación y puertos denegados en `specs/007-observabilidad-externa/validation/isolation.md`; corregir filtraciones en configuración/allowlist propia antes de aceptar. Prerrequisitos de007: T057.
-- [ ] T059 [US4] Ejecutar casos de muestreo, persistencia y retención real24h desechable (prueba prolongada) y comprobación de configuración168h; registrar tiempos previos/posteriores aTTL, consulta/disco/GC y protección funcional en `specs/007-observabilidad-externa/validation/retention.md`. No acreditar borrado físico con un test de reloj, ni marcar terminado si no venció/verificó la prueba real. Prerrequisitos de007: T058.
+- [X] T059 [US4] Ejecutar casos de muestreo, persistencia y retención real24h desechable (prueba prolongada) y comprobación de configuración168h; registrar tiempos previos/posteriores aTTL, consulta/disco/GC y protección funcional en `specs/007-observabilidad-externa/validation/retention.md`. No acreditar borrado físico con un test de reloj, ni marcar terminado si no venció/verificó la prueba real. Prerrequisitos de007: T058.
 - [ ] T060 [US4] Ejecutar recorrido local de tres señales con imágenes ya descargadas y salida a observabilidad remota bloqueada, autorización Programador y denegaciones funcionales, sin sesión humana para recolectar; repetir arranque/operaciones reales sin perfil `observability` y registrar SC-009/FR-024 en `specs/007-observabilidad-externa/validation/local.md`, sin convertir VPS en prerrequisito local. Prerrequisitos de007: T059.
 - [ ] T061 [US4] Preparar y ejecutar diez tareas de diagnóstico con Programadores representativos, sin ayuda: localizar operación/resultado/etapa y reconocer límites; registrar sujetos opacos, éxito y obstáculos por tarea en `specs/007-observabilidad-externa/validation/usability.md`, exigir>=9/10 para SC-008. Mantener esta tarea pendiente si faltan participantes/resultados; E2E no sustituye la evaluación. Prerrequisitos de007: T060.
 

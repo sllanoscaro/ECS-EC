@@ -9,8 +9,7 @@ Referencias: [arquitectura](architecture.md), [hoja de ruta](implementation-road
 **Punto6.1 completado:001:T056.** Los recorridos CSV/JSON verifican SFTP003,consulta
 001/002,Mailpit008 yLoki/Jaeger/Grafana007 reales;209 pruebas de regresión aprobadas.
 [Evidencia](../specs/001-visualizar-consumo-categorias/validation/local-integrations.md).
-La siguiente continuación técnica es6.2,007:T059 en su plazo real,y6.3 después de su
-verificación. Los estados proceden de las tareas y evidencia de cada propietario;
+El punto6.2,007:T059, se verificó el 2027-01-01; la siguiente continuación técnica es6.3. Los estados proceden de las tareas y evidencia de cada propietario;
 esta entrega marca únicamente001:T056 yconserva las checklists de revisión.
 
 ## Estado contrastado
@@ -23,10 +22,10 @@ esta entrega marca únicamente001:T056 yconserva las checklists de revisión.
 | [004 Costos](../specs/004-costos-tarifa-bt43/tasks.md) | 66/67 | 004:T064 | [Validación local](../specs/004-costos-tarifa-bt43/validation/acceptance.md) |
 | [005 PDF](../specs/005-generar-reportes-pdf/tasks.md) | 60/63 | 005:T037,005:T058,005:T059 | [Entrega técnica](../specs/005-generar-reportes-pdf/validation/acceptance.md) |
 | [006 Acceso](../specs/006-acceso-usuarios-rbac/tasks.md) | 85/87 | 006:T085,006:T087 | [Aceptación parcial](../specs/006-acceso-usuarios-rbac/validation/acceptance.md) |
-| [007 Observabilidad](../specs/007-observabilidad-externa/tasks.md) | 58/65 | 007:T059–007:T065 | [Paso4 y límites](../specs/007-observabilidad-externa/validation/step4.md) |
+| [007 Observabilidad](../specs/007-observabilidad-externa/tasks.md) | 59/65 | 007:T060–007:T065 | [Paso4 y límites](../specs/007-observabilidad-externa/validation/step4.md) |
 | [008 Notificaciones](../specs/008-notificaciones-programables/tasks.md) | 91/92 | 008:T090 | [Aceptación local](../specs/008-notificaciones-programables/validation/acceptance.md) |
 | [009 Plataforma](../specs/009-fundaciones-plataforma/tasks.md) | 23/23 | — | [Base local](../specs/009-fundaciones-plataforma/validation/acceptance.md) y [servidor real](../specs/009-fundaciones-plataforma/validation/vps.md) |
-| **Total** | **586/605 (96,9 %)** | **19 pendientes** | Casillas, no esfuerzo ni aceptación integral. |
+| **Total** | **587/605 (97,0 %)** | **18 pendientes** | Casillas, no esfuerzo ni aceptación integral. |
 
 Los pasos1–3 verificaron integraciones SFTP consumidoras, el productorPDF y el acceso/
 recepción instrumentados. El paso4 entregó cobertura001–006, métricas, aislamiento y
@@ -61,7 +60,10 @@ reales, que están disponibles. No cerrarla solo por las pruebas individuales de
 
 #### 6.2. Continuar el paso4 en su ventana real:007:T059
 
-El ensayo `ecs007-step4-quotas` permanece activo, fase `waiting_real_ttl`, observado
+**Completado el 2027-01-01** con otro ensayo en el servidor de prueba, tras corregir Loki y
+Badger. [Resultado](../specs/007-observabilidad-externa/validation/retention.md). Lo que sigue conserva el plan original.
+
+El ensayo `ecs007-step4-quotas` permanecía activo, fase `waiting_real_ttl`, observado
 el2026-11-25. Plazos originales, en `America/Santiago` (UTC-03:00 en esa fecha):
 
 | Hito | Fecha/hora local | UTC |

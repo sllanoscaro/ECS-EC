@@ -4,7 +4,7 @@
 
 **Rama Git real**: `develop`; setup resuelve el identificador de funcionalidad, sin crear
 ni cambiar una rama Git. **Estado revisado2026-11-25**: diseño y revisión de consistencia
-completados;58/65 tareas completas al cierre técnico del paso4. Cobertura001–006,
+completados;59/65 tareas completas, incluido el ensayo de24h posterior al paso4. Cobertura001–006,
 métricas, aislamiento y cuotas comprobadas; retención real/GC y aceptación integral pendientes. [Evidencia](validation/acceptance.md).
 
 **Actualización2026-11-24**: la capacidad común de terminales/continuación usada por005
