@@ -7,7 +7,7 @@
 
 [Plan](plan.md), [modelo](data-model.md), [señales](contracts/signals.md),
 [emisión](contracts/integrations.md), [acceso/políticas](contracts/technical-access.md).
-Guía del alcance completo, con58/65 tareas completas. Emisor, cobertura001–006,
+Guía del alcance completo, con59/65 tareas completas. Emisor, cobertura001–006,
 métricas/continuidad y cuotas reales tienen [evidencia local](validation/step4.md).
 Retención24h/GC, recorrido final y personas siguen pendientes; disponer de esta guía
 no acredita ejecutar todos sus escenarios. Estado revisado2026-11-24.

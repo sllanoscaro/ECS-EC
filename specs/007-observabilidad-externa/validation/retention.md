@@ -1,6 +1,7 @@
 # Persistencia, muestreo y retención real — paso4
 
-Corte2026-11-24. **007:T059 permanece pendiente.** No se acredita vencimiento24h/GC
+**007:T059 verificada el 2027-01-01** con el [tercer ensayo](#tercer-ensayo-con-las-correcciones).
+Este primer apartado conserva el corte2026-11-24, cuando aún estaba pendiente. No se acredita vencimiento24h/GC
 con reloj de pruebas, TTL configurado, consulta404 ni reinicio solamente.
 [Estado reanudable y recursos](implementation-checkpoint-2026-11-24.md).
 
@@ -100,5 +101,26 @@ mantenimiento de trazas y sigue leyendo hasta que falten los archivos originales
 | Vencimiento esperado | 2027-01-01T04:00:26Z |
 | Límite de comprobación | 2027-01-01T05:00:14Z |
 
-**No reiniciar el servidor antes del límite**: invalidaría el tiempo medido. T059 sigue
-pendiente hasta revisar el vencimiento y la retirada física de los archivos.
+### Resultado: aprobado
+
+Revisado el 2027-01-01. El identificador de arranque no cambió durante el ensayo. Las dos pruebas
+`real_time` de `test_retention_sampling.py` pasaron sobre esta evidencia.
+
+| Momento (UTC) | Observación |
+| --- | --- |
+| 01:04:37Z | Segmento original del spool retirado; su límite era 02:02:52Z |
+| 03:50:40Z | Antes de vencer: 10 registros, 10 operaciones y 10 trazas |
+| 04:00:29Z | Primera lectura tras vencer: las 10 trazas dan 404; Loki aún responde 10 y 10 |
+| 04:16:13Z | Loki ya no devuelve registros ni operaciones; empieza el mantenimiento de trazas |
+| 04:17:03Z | No queda ningún archivo original de trazas, tras cuatro reinicios de Jaeger |
+| 04:22:18Z | No queda ningún archivo original de registros, 38min antes del límite |
+
+Loki retira los datos en dos pasos: primero dejan de consultarse y unos minutos después se borran
+sus archivos. Las trazas se borran del disco solo con el mantenimiento. No está programado, así que
+en uso normal hay que [ejecutarlo](../../../deploy/observability/README.md).
+
+**Política normal.** Sin definir `OBS_RETENTION`, `docker compose config` entrega 168h a Loki, Jaeger
+y el emisor; con el perfil del ensayo, 24h a los tres.
+
+**Protección funcional.** Ningún contenedor del ensayo monta la base de datos, los respaldos ni los
+archivos de la aplicación, que siguió funcionando en el mismo servidor con su año de consumo simulado.
